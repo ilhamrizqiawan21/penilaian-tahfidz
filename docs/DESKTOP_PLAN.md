@@ -97,6 +97,8 @@ Fitur di luar cakupan (tetap): multi-pengguna, sinkronisasi antar perangkat, aku
 
 - [x] B9 — 19 Desember 2026. Arsip terenkripsi, pratinjau dan pemulihan atomik dengan cadangan otomatis. Tes kegagalan transaksi menemukan berkas otomatis tertinggal, lalu lulus setelah pembersihan ditambahkan. Lulus 63 tes core termasuk pemulihan lintas instalasi, 7 tes adapter, Clippy kedua crate dan `npm run check`. Audit tetap bisa ditambah saja.
 
+- [x] B10 — 19 Desember 2026. Tipe API dan 80 fungsi klien, detail error serta [panduan 20 layar](desktop/HANDOFF_FRONTEND.md). Dua tes simulasi IPC awal gagal pada nama command dan detail validasi, kemudian lulus. Lulus 63 tes core, 7 tes adapter, Clippy kedua crate dan `npm run check`. UI dan dialog berkas masih bagian pekerjaan frontend.
+
 ### D0 — 19 Desember 2026 (selesai lokal)
 
 - [x] Scaffold Tauri 2 + React/TS di `desktop/`; nama, identifier, CSP ketat, target bundle NSIS/AppImage/deb/rpm.

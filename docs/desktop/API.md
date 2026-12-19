@@ -6,7 +6,7 @@ Kontrak ini mengikat kedua sisi. Perubahan nama, field, atau error **wajib** dip
 
 ## Aturan umum
 
-- Frontend memanggil lewat `call<T>(command, { input })` di `desktop/src/api/client.ts`. Setiap command menerima **satu argumen bernama `input`** (objek) atau tanpa argumen.
+- Frontend mengimpor fungsi bernama sama dengan command dari `desktop/src/api/client.ts`. Klien membungkus objek menjadi **satu argumen bernama `input`** atau memanggil command tanpa argumen.
 - JSON memakai **camelCase** di kedua arah. Di Rust gunakan DTO dengan `#[serde(rename_all = "camelCase")]`. Struct domain di `core` (mis. `scoring::ScoreResult`) dipetakan ke DTO, bukan diserialisasi langsung.
 - Tanggal kalender `"YYYY-MM-DD"`, waktu ISO-8601 UTC. Desimal dikirim sebagai **string** (`"86.00"`, `"1.5"`), tidak pernah sebagai `number`.
 - Ayat dirujuk dengan **`AyahKey`** berupa string `"surah:ayah"` (`"2:255"`). Backend menerjemahkannya ke `ayahs.id` pada dataset aktif. ID internal ayat tidak pernah dikirim ke frontend.
@@ -36,7 +36,7 @@ type ApiErrorBody = {
 | `io` | Gagal baca/tulis berkas (backup, CSV) | Banner dengan pesan |
 | `internal` | Bug; detail hanya di log | Banner umum + sarankan backup |
 
-`client.ts` perlu diperbarui agar `ApiError` menyimpan `code`, `fields`, dan `current`.
+`ApiError` di `client.ts` menyimpan `command`, `code`, `message`, `fields`, dan `current`.
 
 ### Idempotensi
 
