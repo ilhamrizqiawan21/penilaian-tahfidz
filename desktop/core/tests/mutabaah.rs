@@ -212,3 +212,53 @@ fn validation_and_pagination() {
     assert_eq!(log["range"]["start"], "1:1");
     assert!(log["summary"].get("union").is_none());
 }
+#[test]
+fn juz_maps_match_progress_on_board_and_in_batches() {
+    let (mut c, s, _) = setup();
+    for (day, kind, a, b) in [
+        ("2020-01-01", "ziyadah", "78:1", "114:6"),
+        ("2020-01-02", "ziyadah", "1:1", "1:7"),
+        ("2020-01-02", "murajaah", "4:1", "4:20"),
+    ] {
+        create(&mut c, input(&s, day, kind, a, b)).unwrap();
+    }
+    let mut repeat = input(&s, "2020-01-03", "ziyadah", "2:1", "2:5");
+    repeat.data.fluency_level_id = Some(
+        c.query_row(
+            "SELECT id FROM fluency_levels WHERE needs_repeat=1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap(),
+    );
+    create(&mut c, repeat).unwrap();
+    let voided = create(&mut c, input(&s, "2020-01-03", "ziyadah", "3:1", "3:5")).unwrap();
+    void(&mut c, &voided.id, "Salah santri").unwrap();
+    let other = students::save_student(
+        &mut c,
+        None,
+        students::StudentInput {
+            code: "B".into(),
+            name: "Bilal".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+
+    let expected = serde_json::to_value(progress(&c, &s, None).unwrap().juz_map).unwrap();
+    let maps = juz_maps(&c, &[s.clone(), other.id.clone()]).unwrap();
+    assert_eq!(serde_json::to_value(&maps[&s]).unwrap(), expected);
+    assert_eq!(maps[&s][29].status, "memorized");
+    assert_eq!((maps[&s][0].status, maps[&s][0].percent), ("partial", 4));
+    assert_eq!(maps[&s][2].status, "none");
+    assert_eq!(maps[&s][3].status, "none");
+    assert_eq!(maps[&other.id].len(), 30);
+    assert!(maps[&other.id].iter().all(|j| j.status == "none"));
+
+    let board = board(&c, Some("2020-01-03"), None).unwrap();
+    let row = board.rows.iter().find(|r| r.student.id == s).unwrap();
+    assert_eq!(serde_json::to_value(&row.juz_map).unwrap(), expected);
+
+    let empty = db::open(":memory:".as_ref()).unwrap();
+    assert!(juz_maps(&empty, &["x".into()]).unwrap()["x"].is_empty());
+}

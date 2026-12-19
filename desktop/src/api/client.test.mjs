@@ -42,3 +42,22 @@ test('klien menjaga detail validasi dan konflik serta menyembunyikan error menta
         });
     }
 });
+
+test('dialog berkas memberi ekstensi, menghormati batal, dan membungkus kegagalan', async () => {
+    const calls = [];
+    let answer = '/home/guru/cadangan';
+    mockIPC((command, args) => { calls.push({ command, args }); return answer; });
+    assert.equal(await api.pick_save_path('backup', 'cadangan.mtbackup'), '/home/guru/cadangan.mtbackup');
+    assert.equal(calls[0].command, 'plugin:dialog|save');
+    assert.deepEqual(calls[0].args.options.filters[0].extensions, ['mtbackup']);
+    answer = '/home/guru/rekap.CSV';
+    assert.equal(await api.pick_save_path('csv', 'rekap.csv'), '/home/guru/rekap.CSV');
+    answer = '/home/guru/lama.mtbackup';
+    assert.equal(await api.pick_open_path('backup'), '/home/guru/lama.mtbackup');
+    assert.equal(calls[2].command, 'plugin:dialog|open');
+    answer = null;
+    assert.equal(await api.pick_save_path('csv', 'rekap.csv'), null);
+    assert.equal(await api.pick_open_path('backup'), null);
+    mockIPC(() => Promise.reject('izin ditolak'));
+    await assert.rejects(api.pick_open_path('backup'), (error) => error instanceof api.ApiError && error.code === 'io');
+});

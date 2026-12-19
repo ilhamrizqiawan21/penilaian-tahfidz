@@ -71,6 +71,7 @@ pub struct BoardRow {
     pub next_start: Option<String>,
     pub targets: Vec<TargetProgress>,
     pub streak: usize,
+    pub juz_map: Vec<JuzStatus>,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -134,6 +135,7 @@ fn next_keys(c: &Connection, history: &HashMap<String, Vec<Log>>) -> Result<Hash
 }
 fn board_row(
     keys: &HashMap<i32, String>,
+    bounds: &[(i32, i32)],
     cal: &Calendar,
     day: NaiveDate,
     student: StudentRef,
@@ -141,6 +143,7 @@ fn board_row(
     targets: Vec<students::RecitationTarget>,
 ) -> Result<BoardRow> {
     let streak = cal.streak(&logs, day);
+    let juz_map = map_spans(bounds, &memorized(&logs));
     let targets = targets::achieved(cal, day, &logs, targets)?;
     let last = logs.iter().find(|l| l.kind == "ziyadah");
     let next_start = last.and_then(|l| keys.get(&(l.span.1 + 1)).cloned());
@@ -165,6 +168,7 @@ fn board_row(
         next_start,
         targets,
         streak,
+        juz_map,
     })
 }
 pub fn board(c: &Connection, date: Option<&str>, group: Option<&str>) -> Result<Board> {
@@ -177,12 +181,13 @@ pub fn board(c: &Connection, date: Option<&str>, group: Option<&str>) -> Result<
     let students = roster(c, group)?;
     let mut history = grouped(c, None, day)?;
     let keys = next_keys(c, &history)?;
+    let bounds = juz_bounds(c)?;
     let mut targets = targets::load(c, None, day, day)?;
     let mut rows = vec![];
     for student in students {
         let logs = history.remove(&student.id).unwrap_or_default();
         let goals = targets.remove(&student.id).unwrap_or_default();
-        rows.push(board_row(&keys, &cal, day, student, logs, goals)?);
+        rows.push(board_row(&keys, &bounds, &cal, day, student, logs, goals)?);
     }
     let done = rows.iter().filter(|r| !r.today_logs.is_empty()).count();
     let is_off_day = cal.off(day);

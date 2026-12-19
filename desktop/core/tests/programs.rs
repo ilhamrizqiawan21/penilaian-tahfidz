@@ -81,6 +81,7 @@ fn immutable_versions_and_unique_targets() {
     let p = create(&mut c, input()).unwrap();
     let v = &p.versions[0];
     assert_eq!(v.summary.ayah_count, 4);
+    assert_eq!(v.range_ayah_counts, [3, 3]);
     publish(&mut c, &p.id, &v.id).unwrap();
     assert!(matches!(
         update(&mut c, &p.id, &v.id, input()),
@@ -101,10 +102,13 @@ fn immutable_versions_and_unique_targets() {
     publish(&mut c, &p.id, &next.id).unwrap();
     let all = get(&c, &p.id).unwrap().program.versions;
     assert_eq!(all[0].summary.ayah_count, 3);
+    assert_eq!(all[0].range_ayah_counts, [3]);
     assert_eq!(all[1].name, "Awal");
     assert_eq!(all[1].status, "retired");
     assert_eq!(all[1].ranges, v.ranges);
-    assert!(list(&c, false).unwrap()[0].versions[1].ranges.is_empty());
+    let compact = &list(&c, false).unwrap()[0].versions[1];
+    assert!(compact.ranges.is_empty());
+    assert!(compact.range_ayah_counts.is_empty());
 }
 fn student(c: &mut Connection, code: &str) -> String {
     students::save_student(

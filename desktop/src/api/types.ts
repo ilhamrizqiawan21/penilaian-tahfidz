@@ -40,6 +40,7 @@ export type Student = {
   guardianName: string | null; guardianPhone: string | null; notes: string | null;
   archived: boolean; groups: { id: string; name: string }[];
 };
+export type StudentListItem = Student & { juzMap: JuzStatus[] };   // [] bila Al-Qur'an belum siap
 export type StudentInput = Omit<Student, 'id' | 'archived' | 'groups'> & { groupIds: string[] };
 
 export type RecitationKind = 'ziyadah' | 'murajaah' | 'tasmi';
@@ -73,6 +74,7 @@ export type TodayBoard = {
     nextStart: AyahKey | null;
     targets: TargetProgress[];
     streak: number;
+    juzMap: JuzStatus[];             // 30 elemen per tanggal board; [] bila Al-Qur'an belum siap
   }[];
 };
 export type JuzStatus = { juz: number; percent: number; status: 'memorized' | 'partial' | 'none' };
@@ -96,7 +98,9 @@ export type GuardianReport = {
 export type ProgramVersion = {
   id: string; version: number; status: 'draft' | 'published' | 'retired';
   name: string; description: string | null; startDate: DateString | null; targetDate: DateString | null;
-  ranges: AyahRange[]; summary: RangeSummary; publishedAt: Timestamp | null;
+  ranges: AyahRange[];
+  rangeAyahCounts: number[];     // jumlah ayat tiap baris ranges, urutan sama; [] bila ranges dikosongkan
+  summary: RangeSummary; publishedAt: Timestamp | null;
 };
 export type Program = { id: string; name: string; archived: boolean; versions: ProgramVersion[]; activeEnrollments: number };
 export type Enrollment = { id: string; programId: string; programName: string; version: number; studentId: string; startedAt: Timestamp; endedAt: Timestamp | null };

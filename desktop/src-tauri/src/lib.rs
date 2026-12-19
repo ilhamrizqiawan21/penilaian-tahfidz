@@ -24,6 +24,7 @@ fn import_resources(state: &AppState, dir: &std::path::Path) -> error::AppResult
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let data_path = app.path().app_data_dir()?.join(DATABASE_FILE);
             let mut conn = tahfidz_core::db::open(&data_path)?;

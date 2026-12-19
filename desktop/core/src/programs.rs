@@ -31,6 +31,8 @@ pub struct ProgramVersion {
     pub start_date: Option<String>,
     pub target_date: Option<String>,
     pub ranges: Vec<AyahRange>,
+    /// Jumlah ayat tiap baris `ranges`, berurutan sama; tumpang tindih antarbaris tidak dikurangi.
+    pub range_ayah_counts: Vec<i32>,
     pub summary: RangeSummary,
     pub published_at: Option<String>,
 }
@@ -97,18 +99,21 @@ fn validate(data: &ProgramInput) -> Result<()> {
     Ok(())
 }
 
-fn load_ranges(c: &Connection, id: &str) -> Result<Vec<AyahRange>> {
+fn load_ranges(c: &Connection, id: &str) -> Result<Vec<(AyahRange, i32)>> {
     Ok(c.prepare(
-        "SELECT s.number||':'||a.number,t.number||':'||b.number
+        "SELECT s.number||':'||a.number,t.number||':'||b.number,b.global_order-a.global_order+1
  FROM program_ranges r JOIN ayahs a ON a.id=r.start_ayah_id JOIN surahs s ON s.id=a.surah_id
  JOIN ayahs b ON b.id=r.end_ayah_id JOIN surahs t ON t.id=b.surah_id
  WHERE r.program_version_id=? ORDER BY r.sort_order",
     )?
     .query_map([id], |r| {
-        Ok(AyahRange {
-            start: r.get(0)?,
-            end: r.get(1)?,
-        })
+        Ok((
+            AyahRange {
+                start: r.get(0)?,
+                end: r.get(1)?,
+            },
+            r.get(2)?,
+        ))
     })?
     .collect::<rusqlite::Result<_>>()?)
 }
@@ -124,7 +129,7 @@ fn version(c: &Connection, p: &str, id: &str) -> Result<ProgramVersion> {
     if r.get::<_, String>(7)? != dataset(c)? {
         return Err(CoreError::QuranNotReady);
     }
-    let ranges = load_ranges(c, id)?;
+    let (ranges, range_ayah_counts): (Vec<_>, Vec<_>) = load_ranges(c, id)?.into_iter().unzip();
     Ok(ProgramVersion {
         id: id.into(),
         version: r.get(0)?,
@@ -136,6 +141,7 @@ fn version(c: &Connection, p: &str, id: &str) -> Result<ProgramVersion> {
         published_at: r.get(6)?,
         summary: ranges::summary(c, &ranges)?,
         ranges,
+        range_ayah_counts,
     })
 }
 
@@ -148,7 +154,8 @@ fn program(c: &Connection, id: &str, compact: bool) -> Result<Program> {
     for row in stmt.query_map([id], |r| r.get::<_, String>(0))? {
         let mut v = version(c, id, &row?)?;
         if compact && v.status == "retired" {
-            v.ranges.clear()
+            v.ranges.clear();
+            v.range_ayah_counts.clear();
         }
         item.versions.push(v);
     }
