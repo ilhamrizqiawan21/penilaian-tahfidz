@@ -22,7 +22,7 @@ Dokumen ini menjelaskan keputusan yang tidak terlihat dari DDL. Bila ERD web dan
 ## Konvensi
 
 - **ID**: ULID string, dibuat di Rust (crate `ulid`). Jangan memakai `INTEGER PRIMARY KEY` untuk data aplikasi, agar backup/restore tidak bertabrakan.
-- **Waktu**: `TEXT` ISO-8601 UTC dengan milidetik dan sufiks `Z`. Tanggal kalender (`logged_on`, `effective_from`, `off_days.day`) memakai `YYYY-MM-DD` menurut zona `settings.timezone` (default `Asia/Jakarta`). Konversi hanya di lapisan Rust.
+- **Waktu**: `TEXT` ISO-8601 UTC dengan milidetik dan sufiks `Z`. Tanggal kalender (`logged_on`, `effective_from`, `off_days.day`) memakai `YYYY-MM-DD` menurut zona `settings.timezone` (default `Asia/Jakarta`). Konversi untuk data dan filter di lapisan Rust; tampilan memakai zona yang sama lewat `setTimeZone` di `desktop/src/lib/format.ts`, bukan zona perangkat.
 - **Desimal**: simpan hasil `Decimal::normalize().to_string()` untuk konfigurasi (`"85"`, `"12.5"`). Kolom hasil skor (`computed_raw`, `normalized_score`, `weighted_score`, `final_score`) menyimpan string 8 desimal persis seperti keluaran `scoring::calculate`. Jangan pernah membandingkan atau mengurutkan desimal dengan SQL. Muat ke Rust, lalu hitung.
 - **Enum** berupa `TEXT` dengan `CHECK`, dipetakan ke enum Rust dengan `serde(rename_all = "snake_case")`.
 - **STRICT**: semua tabel memakai `STRICT` sehingga tipe salah ditolak SQLite.

@@ -9,7 +9,7 @@ import {
     setup_status,
 } from '../api/client';
 import type { BackupRun, FluencyLevel, Group, Settings, SetupStatus, SurahInfo } from '../api/types';
-import { localTodayISO } from '../lib/format';
+import { localTodayISO, setTimeZone } from '../lib/format';
 import { describeApiError } from '../lib/errors';
 
 type AppContextValue = {
@@ -169,6 +169,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 fluency_levels_list(),
                 backups_list().catch(() => [] as BackupRun[]),
             ]);
+            const todayBefore = localTodayISO();
+            setTimeZone(s.timezone);
+            setActiveDate((curr) => (curr === todayBefore ? localTodayISO() : curr));
             setSettings(s);
             setGroups(g);
             setActiveGroupId((curr) => (curr && g.some((item) => item.id === curr) ? curr : ''));
@@ -197,6 +200,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const saveSettings = useCallback(async (patch: Partial<Settings>) => {
         const next = await settings_update(patch);
+        setTimeZone(next.timezone);
         setSettings(next);
         return next;
     }, []);

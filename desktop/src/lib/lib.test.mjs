@@ -11,7 +11,10 @@ import {
     formatDateLong,
     formatDateShortDay,
     formatDayMonth,
+    formatDateTime,
     localDatePart,
+    localTodayISO,
+    setTimeZone,
     formatDecimal,
     formatTime,
     isoWeekdayOf,
@@ -44,7 +47,7 @@ test('format tanggal dan angka mengikuti konvensi Indonesia', () => {
     assert.equal(formatDecimal(null), '—');
     assert.equal(formatApproxPages('1.5'), '≈ 1,5 hlm');
     assert.equal(formatApproxPages(null), '—');
-    assert.equal(formatTime(new Date(2026, 11, 19, 6, 52)), '06.52');
+    assert.equal(formatTime('2026-12-18T23:52:00.000Z'), '06.52');
 });
 
 test('perhitungan tanggal, pekan, dan kunci ayat', () => {
@@ -225,20 +228,31 @@ test('naskah lisensi tampil tanpa tanda komentar dan tetap utuh', () => {
     assert.ok(text.includes('CHANGING IT IS NOT ALLOWED'));
 });
 
-test('stempel waktu UTC ditampilkan pada tanggal setempat', () => {
+test('tanggal dan jam mengikuti zona waktu pengaturan, bukan zona perangkat', () => {
     const before = process.env.TZ;
-    process.env.TZ = 'Asia/Jakarta';
+    const ts = '2026-12-18T18:30:00.000Z';
     try {
-        const ts = '2026-12-18T18:30:00.000Z';
-        assert.equal(localDatePart(ts), '2026-12-19');
+        for (const device of ['Asia/Jakarta', 'UTC', 'America/New_York', 'Pacific/Kiritimati']) {
+            process.env.TZ = device;
+            setTimeZone('Asia/Jakarta');
+            assert.equal(localDatePart(ts), '2026-12-19', device);
+            assert.equal(formatDateLong(ts), 'Sabtu, 19 Desember 2026', device);
+            assert.equal(formatDateShortDay(ts), 'Sab, 19 Des 2026', device);
+            assert.equal(formatDayMonth(ts, '2026-12-19'), 'Hari ini', device);
+            assert.equal(formatDateTime(ts), '19 Des 2026, 01.30', device);
+            assert.equal(localTodayISO(new Date(ts)), '2026-12-19', device);
+            assert.equal(formatDate('2026-12-19'), '19 Des 2026', device);
+            assert.equal(addDays('2026-12-31', 1), '2027-01-01', device);
+            setTimeZone('America/New_York');
+            assert.equal(formatDateTime(ts), '18 Des 2026, 13.30', device);
+        }
+        setTimeZone('Asia/Jakarta');
+        setTimeZone('Zona/Salah');
         assert.equal(formatDate(ts), '19 Des 2026');
-        assert.equal(formatDateShortDay(ts), 'Sab, 19 Des 2026');
-        assert.equal(formatDateLong(ts), 'Sabtu, 19 Desember 2026');
-        assert.equal(formatDayMonth(ts, '2026-12-19'), 'Hari ini');
-        process.env.TZ = 'America/New_York';
-        assert.equal(formatDate('2026-12-19'), '19 Des 2026');
         assert.equal(formatDate('rusakT'), '—');
+        assert.equal(formatTime('rusakT'), '—');
     } finally {
+        setTimeZone('Asia/Jakarta');
         if (before === undefined) delete process.env.TZ;
         else process.env.TZ = before;
     }

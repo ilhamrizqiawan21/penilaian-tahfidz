@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { BrandMark, IconButton } from '../ui';
 import { useApp } from '../../state/AppContext';
-import { diffDays, formatDateShortDay, formatDateTimeShort, localDatePart, localTodayISO } from '../../lib/format';
+import { addDays, diffDays, formatDateShortDay, formatDateTimeShort, localDatePart, localTodayISO } from '../../lib/format';
 
 export type Crumb = { label: string; to?: string };
 
@@ -243,9 +243,7 @@ export function AppShell({
                                 onClick={() => {
                                     if (onShiftDate) onShiftDate(-1);
                                     else {
-                                        const dt = new Date(`${activeDate}T00:00:00`);
-                                        dt.setDate(dt.getDate() - 1);
-                                        setActiveDate(localTodayISO(dt));
+                                        setActiveDate(addDays(activeDate, -1));
                                     }
                                 }}
                             >
@@ -258,9 +256,7 @@ export function AppShell({
                                 onClick={() => {
                                     if (onShiftDate) onShiftDate(1);
                                     else {
-                                        const dt = new Date(`${activeDate}T00:00:00`);
-                                        dt.setDate(dt.getDate() + 1);
-                                        setActiveDate(localTodayISO(dt));
+                                        setActiveDate(addDays(activeDate, 1));
                                     }
                                 }}
                             >

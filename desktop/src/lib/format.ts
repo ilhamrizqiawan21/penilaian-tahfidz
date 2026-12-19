@@ -8,11 +8,45 @@ const MONTHS_LONG = [
 const WEEKDAYS_SHORT = ['Ahd', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const WEEKDAYS_LONG = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
+function zoneFormatter(timeZone: string): Intl.DateTimeFormat {
+    return new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
+// Sama dengan bawaan `settings.timezone` di backend; diganti setelah pengaturan dimuat
+let zone = zoneFormatter('Asia/Jakarta');
+
+/** Pakai zona waktu pengaturan agar tanggal di layar sama dengan hitungan backend. */
+export function setTimeZone(timeZone: string): void {
+    try {
+        zone = zoneFormatter(timeZone);
+    } catch (err) {
+        console.error(`Zona waktu "${timeZone}" tidak dikenali tampilan; zona sebelumnya tetap dipakai.`, err);
+    }
+}
+
+/** Tanggal dan jam suatu saat menurut zona waktu pengaturan. */
+function zoned(instant: Date): { date: string; time: string } | null {
+    if (Number.isNaN(instant.getTime())) return null;
+    const part = Object.fromEntries(zone.formatToParts(instant).map((p) => [p.type, p.value]));
+    return { date: `${part.year}-${part.month}-${part.day}`, time: `${part.hour}.${part.minute}` };
+}
+
+function calendarISO(date: Date): string {
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${m}-${d}`;
+}
+
 export function localTodayISO(now: Date = new Date()): string {
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    return zoned(now)?.date ?? '';
 }
 
 export function parseLocalDate(iso: string): Date {
@@ -23,7 +57,7 @@ export function parseLocalDate(iso: string): Date {
 export function addDays(iso: string, delta: number): string {
     const dt = parseLocalDate(iso);
     dt.setDate(dt.getDate() + delta);
-    return localTodayISO(dt);
+    return calendarISO(dt);
 }
 
 export function diffDays(fromIso: string, toIso: string): number {
@@ -43,9 +77,9 @@ export function monthLabel(ym: string): string {
     return `${MONTHS_LONG[(m || 1) - 1]} ${y}`;
 }
 
-/** Tanggal setempat: stempel waktu dikonversi ke zona waktu perangkat, tanggal polos dipakai apa adanya. */
+/** Tanggal setempat: stempel waktu dikonversi ke zona waktu pengaturan, tanggal polos dipakai apa adanya. */
 export function localDatePart(value: string): string {
-    return value.includes('T') ? localTodayISO(new Date(value)) : value.slice(0, 10);
+    return (value.includes('T') && zoned(new Date(value))?.date) || value.slice(0, 10);
 }
 
 /** Contoh: "19 Des 2026" */
@@ -92,27 +126,21 @@ export function formatCompactDayMonth(iso: string): string {
 /** Contoh: "06.52" dari ISO timestamp UTC atau Date */
 export function formatTime(input: string | Date | null | undefined): string {
     if (!input) return '—';
-    const dt = typeof input === 'string' ? new Date(input) : input;
-    if (Number.isNaN(dt.getTime())) return '—';
-    const h = String(dt.getHours()).padStart(2, '0');
-    const m = String(dt.getMinutes()).padStart(2, '0');
-    return `${h}.${m}`;
+    return zoned(typeof input === 'string' ? new Date(input) : input)?.time ?? '—';
 }
 
 /** Contoh: "18 Des 2026, 21.10" */
 export function formatDateTime(ts: string | null | undefined): string {
     if (!ts) return '—';
-    const dt = new Date(ts);
-    if (Number.isNaN(dt.getTime())) return '—';
-    return `${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]} ${dt.getFullYear()}, ${formatTime(dt)}`;
+    const at = zoned(new Date(ts));
+    return at ? `${formatDate(at.date)}, ${at.time}` : '—';
 }
 
 /** Contoh: "18 Des, 21.10" */
 export function formatDateTimeShort(ts: string | null | undefined): string {
     if (!ts) return '—';
-    const dt = new Date(ts);
-    if (Number.isNaN(dt.getTime())) return '—';
-    return `${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}, ${formatTime(dt)}`;
+    const at = zoned(new Date(ts));
+    return at ? `${formatCompactDayMonth(at.date)}, ${at.time}` : '—';
 }
 
 /** Format desimal string ke koma Indonesia, mis. "87.50" -> "87,50", trimZeros: "87.50" -> "87,5" */
