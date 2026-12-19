@@ -248,7 +248,7 @@ Port dari `RubricController`, `RubricVersions`, `ScoreCalculator` (sudah di `cor
 type MistakeRule = { id: string; name: string; severityLabel: string | null; deductionPoints: Decimal };
 type Criterion = {
   id: string; name: string; description: string | null; method: 'direct' | 'deduction';
-  minScore: Decimal; maxScore: Decimal; weight: Decimal; minPassNormalized: Decimal | null;
+  minScore: Decimal; maxScore: Decimal; weight: Decimal /* data lama, tidak dihitung */; minPassNormalized: Decimal | null;
   rules: MistakeRule[];
 };
 type GradeBand = { id: string; label: string; lowerBound: Decimal; upperBound: Decimal };
@@ -266,7 +266,7 @@ type RubricDraftInput = Omit<RubricVersion, 'id' | 'version' | 'status' | 'publi
 | `rubric_get` | `{ id }` | `Rubric` |
 | `rubric_create` | `{ name; preset?: 'blank' \| 'tahfidz_basic' }` | `Rubric` (versi 1 draf) |
 | `rubric_version_update` | `{ rubricId; versionId; draft: RubricDraftInput }` | `RubricVersion` |
-| `rubric_version_publish` | `{ rubricId; versionId }` | `RubricVersion` (validasi CAP-03: bobot = 100, max > min, potongan > 0, band tanpa overlap dan menutup 0–100) |
+| `rubric_version_publish` | `{ rubricId; versionId }` | `RubricVersion` (validasi CAP-03: max > min, potongan > 0, band tanpa overlap dan menutup 0–100) |
 | `rubric_version_clone` | `{ rubricId; fromVersionId }` | `RubricVersion` |
 | `rubric_archive` | `{ id }` | `Rubric` |
 | `rubric_preview` | `{ draft: RubricDraftInput; input: ScoreInputDto }` | `ScoreResultDto` (tidak menyimpan apa pun) |
@@ -284,7 +284,7 @@ type ScoreInputDto = { direct: Record<string, string>; overrides: Record<string,
 type ScoreResultDto = {
   complete: boolean; unroundedScore: Decimal | null; displayScore: Decimal | null; passed: boolean | null; grade: string | null;
   criteria: { id: string; name: string; method: 'direct' | 'deduction'; computedRaw: Decimal | null; effectiveRaw: Decimal | null;
-              normalized: Decimal | null; weighted: Decimal | null; deductions: { eventId: string; ruleId: string; name: string; points: Decimal }[] }[];
+              normalized: Decimal | null; deductions: { eventId: string; ruleId: string; name: string; points: Decimal }[] }[];
 };
 type Annotation = {
   clientEventId: string; ayah: AyahKey; wordId: string | null; kind: 'note' | 'penalty';

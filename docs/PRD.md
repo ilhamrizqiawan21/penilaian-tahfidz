@@ -47,10 +47,10 @@ Guru membutuhkan satu tempat untuk materi, penilaian, dan catatan lokasi kesalah
 
 ### CAP-03 — Rubrik dan konfigurasi
 
-- Guru menentukan kriteria, deskripsi, urutan, metode, min/max, bobot, ambang per kriteria, ambang akhir, dan predikat.
+- Guru menentukan kriteria, deskripsi, urutan, metode, min/max, ambang per kriteria, ambang akhir, dan predikat.
 - Metode MVP: `direct` dan `deduction`. Keduanya dapat digunakan dalam satu rubrik.
 - Jenis kesalahan: nama, tingkat berupa label, kriteria tujuan, nilai potongan per kejadian. Tujuan hanya kriteria deduction.
-- Publikasi memvalidasi bobot tepat 100%, max > min, potongan positif, ambang 0–100, dan predikat tidak overlap. Bila dipakai, predikat harus mencakup 0–100.
+- Publikasi memvalidasi max > min, potongan positif, ambang 0–100, dan predikat tidak overlap. Bila dipakai, predikat harus mencakup 0–100.
 - Published immutable; clone untuk versi baru. Template contoh opsional, bukan standar resmi.
 - Lulus verifikasi bila rubrik baru dapat dibuat tanpa perubahan kode dan sesi lama tetap memakai versi sebelumnya.
 
@@ -62,17 +62,18 @@ Untuk kriteria i, min = a, max = b:
 2. Deduction: raw = max(a, b − jumlah potongan kejadian aktif). Nilai awal b.
 3. Bila guru override: raw efektif = override dalam [a,b], wajib alasan; raw hasil hitung tetap disimpan.
 4. Normalisasi n = 100 × (raw efektif − a) / (b − a).
-5. Nilai akhir = Σ(n × bobot/100). Semua kriteria wajib lengkap pada finalisasi; draft boleh belum lengkap.
+5. Nilai akhir = max(0, dasar − Σ(b − raw efektif) seluruh kriteria deduction). Dasar = 100, atau rata-rata n kriteria direct bila ada. Tidak ada bobot: potongan 2 poin mengurangi nilai akhir tepat 2 poin (98 menjadi 96). Semua kriteria wajib lengkap pada finalisasi; draft boleh belum lengkap.
 6. Kelulusan: nilai akhir >= ambang akhir DAN seluruh ambang kriteria yang diatur terpenuhi. Evaluasi sebelum pembulatan.
-7. Tampilan nilai akhir dua desimal, round-half-up. Gunakan decimal presisi tinggi dalam perhitungan; jangan membulatkan subtotal untuk menentukan lulus.
+7. Nilai akhir dibulatkan ke dua desimal, round-half-up; aplikasi desktop menyembunyikan nol di belakang koma (96, bukan 96,00). Gunakan decimal presisi tinggi dalam perhitungan; jangan membulatkan subtotal untuk menentukan lulus.
 8. Predikat memakai nilai akhir sebelum pembulatan, interval [bawah, atas), kecuali interval terakhir mencakup 100.
 
 Contoh uji wajib (bukan standar penilaian):
 
 | Kasus | Hasil yang diharapkan |
 |---|---|
-| Kelancaran deduction 0–100 bobot 50%, dua kesalahan masing-masing 5; tajwid deduction 0–100 bobot 30%, satu kesalahan 20; fashahah direct 0–100 bobot 20%, input 85 | 90×0,5 + 80×0,3 + 85×0,2 = 86,00 |
-| Ambang akhir 80, ambang tajwid 85 pada kasus di atas | Tidak lulus walau nilai akhir 86 |
+| Seluruh kriteria deduction 0–100, satu kesalahan 2 poin | 100 − 2 = 98 |
+| Kelancaran deduction 0–100, dua kesalahan masing-masing 5; tajwid deduction 0–100, satu kesalahan 20; fashahah direct 0–100, input 85 | 85 − 10 − 20 = 55,00 |
+| Ambang akhir 50, ambang tajwid 85 pada kasus di atas | Tidak lulus walau nilai akhir 55 |
 | Direct skala 1–5, input 4 | Normalisasi 75 |
 | Potongan 120 pada skala 0–100 | Raw 0, tidak negatif |
 | Nilai direct belum diisi | Draft boleh, finalisasi ditolak |

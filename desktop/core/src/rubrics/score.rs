@@ -45,7 +45,6 @@ pub(super) fn validate(d: &Draft, publish: bool) -> Result<scoring::Rubric> {
     if d.criteria.len() > 30 {
         return Err(invalid("criteria"));
     }
-    let mut total = Decimal::ZERO;
     let mut criteria = vec![];
     let mut ids = HashSet::new();
     for (i, c) in d.criteria.iter().enumerate() {
@@ -62,7 +61,8 @@ pub(super) fn validate(d: &Draft, publish: bool) -> Result<scoring::Rubric> {
         }
         let min_score = number(&c.min_score, &format!("{p}.minScore"))?;
         let max_score = number(&c.max_score, &format!("{p}.maxScore"))?;
-        let weight = number(&c.weight, &format!("{p}.weight"))?;
+        // Bobot hanya data lama: tidak dipakai menghitung, tetapi formatnya tetap harus sah
+        number(&c.weight, &format!("{p}.weight"))?;
         let min_pass_normalized = c
             .min_pass_normalized
             .as_ref()
@@ -75,17 +75,10 @@ pub(super) fn validate(d: &Draft, publish: bool) -> Result<scoring::Rubric> {
                     &format!("Nilai tertinggi {} harus lebih besar dari nilai terendahnya.", c.name.trim()),
                 ));
             }
-            if weight.is_zero() {
-                return Err(reject(
-                    &format!("{p}.weight"),
-                    &format!("Bobot {} belum diisi.", c.name.trim()),
-                ));
-            }
             if min_pass_normalized.is_some_and(|v| v > hundred) {
                 return Err(invalid(&format!("{p}.minPassNormalized")));
             }
         }
-        total += weight;
         if c.rules.len() > 100 || (publish && c.method == Method::Direct && !c.rules.is_empty()) {
             return Err(invalid(&format!("{p}.rules")));
         }
@@ -122,16 +115,9 @@ pub(super) fn validate(d: &Draft, publish: bool) -> Result<scoring::Rubric> {
             method: c.method,
             min_score,
             max_score,
-            weight,
             min_pass_normalized,
             rules,
         });
-    }
-    if publish && total != hundred {
-        return Err(reject(
-            "criteria",
-            &format!("Jumlah bobot harus 100, sekarang {}.", total.normalize().to_string().replace('.', ",")),
-        ));
     }
     if d.bands.len() > 30 {
         return Err(invalid("bands"));
@@ -213,7 +199,6 @@ pub struct Item {
     pub computed_raw: Option<String>,
     pub effective_raw: Option<String>,
     pub normalized: Option<String>,
-    pub weighted: Option<String>,
     pub deductions: Vec<Deduction>,
 }
 
@@ -244,7 +229,6 @@ impl From<scoring::ScoreResult> for ScoreResultDto {
                     computed_raw: c.computed_raw,
                     effective_raw: c.effective_raw,
                     normalized: c.normalized,
-                    weighted: c.weighted,
                     deductions: c
                         .deductions
                         .into_iter()

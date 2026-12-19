@@ -759,26 +759,6 @@ fieldset.master-card > legend { font-size: 1.1rem; font-weight: 650; padding: 0 
 }
 
 /* Rubrics & Builder Enhancements */
-.weight-indicator {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    margin: 12px 0 18px;
-}
-.weight-indicator.valid {
-    background: #e8f5e9;
-    border: 1px solid #a5d6a7;
-    color: #2e7d32;
-}
-.weight-indicator.invalid {
-    background: #ffebee;
-    border: 1px solid #ef9a9a;
-    color: #c62828;
-}
 .preset-buttons-bar {
     display: flex;
     flex-wrap: wrap;

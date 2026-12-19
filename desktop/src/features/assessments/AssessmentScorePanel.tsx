@@ -1,6 +1,7 @@
+import { X } from 'lucide-react';
 import type { AssessmentWork, ScoreResultDto } from '../../api/types';
 import { formatDecimal } from '../../lib/format';
-import { Card, Field, TextInput } from '../../components/ui';
+import { Card, IconButton, TextInput } from '../../components/ui';
 
 export function AssessmentScorePanel({
     work,
@@ -9,6 +10,8 @@ export function AssessmentScorePanel({
     onDirectChange,
     fieldErrors,
     readOnly = false,
+    wordTexts,
+    onRemoveAnnotation,
 }: {
     work: Pick<AssessmentWork, 'rubric' | 'annotations'>;
     preview: ScoreResultDto;
@@ -16,25 +19,17 @@ export function AssessmentScorePanel({
     onDirectChange?: (criterionId: string, value: string) => void;
     fieldErrors?: Record<string, string>;
     readOnly?: boolean;
+    /** Teks kata per id, untuk menunjukkan kata yang ditandai. */
+    wordTexts: ReadonlyMap<string, string>;
+    onRemoveAnnotation?: (clientEventId: string) => void;
 }) {
     const activePenalties = work.annotations.filter((a) => a.active && a.kind === 'penalty');
-    const totalDeductions = preview.criteria.reduce(
-        (sum, c) => sum + c.deductions.reduce((s, d) => s + Number(d.points), 0),
-        0,
-    );
-
-    const ruleNameById = new Map<string, string>();
-    for (const c of work.rubric.criteria) {
-        for (const r of c.rules) {
-            ruleNameById.set(r.id, r.name);
-        }
-    }
 
     return (
-        <Card title="Nilai sementara" className="stack-sm">
+        <Card title={readOnly ? 'Nilai akhir' : 'Nilai sementara'} className="stack-sm">
             <div className="row-inline" style={{ gap: 12, alignItems: 'center' }}>
                 <span className="tnum" style={{ fontSize: 36, fontWeight: 700, lineHeight: 1.1 }}>
-                    {formatDecimal(preview.displayScore)}
+                    {formatDecimal(preview.displayScore, { trimZeros: true })}
                 </span>
                 <div>
                     <div
@@ -60,15 +55,19 @@ export function AssessmentScorePanel({
                 {work.rubric.criteria.map((c) => {
                     const scored = preview.criteria.find((sc) => sc.id === c.id);
                     const errMsg = fieldErrors?.[`direct.${c.id}`];
-                    const methodLabel = c.method === 'deduction'
-                        ? `${formatDecimal(c.maxScore, { trimZeros: true })} − ${scored?.deductions.length ?? 0} kesalahan`
-                        : `isi langsung ${formatDecimal(c.minScore, { trimZeros: true })}–${formatDecimal(c.maxScore, { trimZeros: true })}`;
+                    const deductions = scored?.deductions ?? [];
+                    const lost = deductions.reduce((sum, d) => sum + Number(d.points), 0);
+                    const detail = c.method === 'direct'
+                        ? `Isi nilai ${formatDecimal(c.minScore, { trimZeros: true })}–${formatDecimal(c.maxScore, { trimZeros: true })}`
+                        : deductions.length > 0
+                            ? `${deductions.length} kesalahan, −${formatDecimal(lost, { trimZeros: true })}`
+                            : 'Belum ada kesalahan';
                     return (
                         <div
                             key={c.id}
                             style={{
                                 display: 'grid',
-                                gridTemplateColumns: 'minmax(0, 1fr) 72px 48px',
+                                gridTemplateColumns: 'minmax(0, 1fr) 72px',
                                 gap: 10,
                                 alignItems: 'center',
                                 padding: '8px 0',
@@ -78,7 +77,7 @@ export function AssessmentScorePanel({
                             <div style={{ minWidth: 0 }}>
                                 <div style={{ fontSize: 13, fontWeight: 600 }}>{c.name}</div>
                                 <div className="tnum" style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                                    {methodLabel} · bobot {formatDecimal(c.weight, { trimZeros: true })}%
+                                    {detail}
                                 </div>
                                 {errMsg && (
                                     <div role="alert" style={{ fontSize: 12, color: 'var(--destructive)', marginTop: 2 }}>
@@ -101,9 +100,6 @@ export function AssessmentScorePanel({
                                     {formatDecimal(scored?.effectiveRaw, { trimZeros: true })}
                                 </span>
                             )}
-                            <span className="tnum" style={{ fontSize: 13, fontWeight: 500, color: 'var(--muted-foreground)', textAlign: 'right' }}>
-                                {formatDecimal(scored?.weighted, { decimals: 2 })}
-                            </span>
                         </div>
                     );
                 })}
@@ -111,30 +107,43 @@ export function AssessmentScorePanel({
 
             <div className="stack-sm" style={{ paddingTop: 4 }}>
                 <div className="row-between">
-                    <span style={{ fontSize: 13, fontWeight: 600 }}>Kesalahan hafalan</span>
+                    <span style={{ fontSize: 13, fontWeight: 600 }}>Kesalahan yang ditandai</span>
                     <span className="tnum" style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                        {activePenalties.length} tanda{totalDeductions > 0 ? ` · −${formatDecimal(totalDeductions, { trimZeros: true })} poin` : ''}
+                        {activePenalties.length}
                     </span>
                 </div>
                 {activePenalties.length === 0 ? (
                     <p style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                        Belum ada tanda kesalahan. Klik kata atau nomor ayat pada lembar di kiri.
+                        {readOnly ? 'Tidak ada kesalahan yang ditandai.' : 'Belum ada.'}
                     </p>
                 ) : (
-                    <div className="stack-sm" style={{ gap: 4, maxHeight: 220, overflowY: 'auto' }}>
+                    <div className="stack-sm" style={{ gap: 10, maxHeight: 280, overflowY: 'auto' }}>
                         {activePenalties.map((ann) => {
                             const rule = work.rubric.criteria.flatMap((c) => c.rules).find((r) => r.id === ann.ruleId);
                             const errKey = `annotations.${ann.clientEventId}`;
+                            const word = ann.wordId ? wordTexts.get(ann.wordId) : undefined;
+                            const ruleName = rule?.name ?? 'Kesalahan';
                             return (
                                 <div key={ann.clientEventId}>
-                                    <div className="row-between" style={{ fontSize: 13, minHeight: 26 }}>
-                                        <span className="tnum" style={{ fontWeight: 500 }}>{ann.ayah}</span>
-                                        <span style={{ color: 'var(--muted-foreground)', marginLeft: 'auto', marginRight: 8 }}>
-                                            {ann.ruleId ? (ruleNameById.get(ann.ruleId) ?? 'Kesalahan') : 'Catatan'}
-                                        </span>
-                                        <span className="tnum" style={{ fontWeight: 600, color: 'var(--accent-attention)', minWidth: 24, textAlign: 'right' }}>
+                                    <div className="mistake-row">
+                                        <div style={{ minWidth: 0 }}>
+                                            <div style={{ fontWeight: 500 }}>{ruleName}</div>
+                                            <div className="mistake-row-place">
+                                                <span className="tnum">Ayat {ann.ayah}</span>
+                                                {word && <span className="mistake-word" lang="ar" dir="rtl">{word}</span>}
+                                            </div>
+                                        </div>
+                                        <span className="tnum mistake-row-points">
                                             {rule ? `−${formatDecimal(rule.deductionPoints, { trimZeros: true })}` : ''}
                                         </span>
+                                        {onRemoveAnnotation && (
+                                            <IconButton
+                                                label={`Hapus ${ruleName}, ayat ${ann.ayah}`}
+                                                onClick={() => onRemoveAnnotation(ann.clientEventId)}
+                                            >
+                                                <X size={14} strokeWidth={1.75} aria-hidden="true" />
+                                            </IconButton>
+                                        )}
                                     </div>
                                     {fieldErrors?.[errKey] && (
                                         <p role="alert" style={{ fontSize: 11, color: 'var(--destructive)' }}>
@@ -147,12 +156,6 @@ export function AssessmentScorePanel({
                     </div>
                 )}
             </div>
-
-            {!readOnly && (
-                <Field label="Catatan guru" htmlFor="sheet-notes">
-                    <span className="sr-only">Catatan disimpan otomatis bersama draf</span>
-                </Field>
-            )}
         </Card>
     );
 }

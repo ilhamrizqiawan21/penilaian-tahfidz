@@ -5,7 +5,7 @@ Status: aturan implementasi v0.1, 21 September 2026. Baca bersama [PRD](PRD.md),
 ## 1. Batas produk
 
 - Satu guru pemilik per instalasi MVP; banyak santri. Kelompok belajar opsional.
-- Kriteria, bobot, kesalahan, predikat, jenis kegiatan, target dan urutan materi adalah konfigurasi database. Tidak ada daftar domain yang wajib di-hardcode.
+- Kriteria, kesalahan, predikat, jenis kegiatan, target dan urutan materi adalah konfigurasi database. Tidak ada daftar domain yang wajib di-hardcode.
 - State sistem dan metode perhitungan boleh berupa enum terbatas. Pengguna tidak mengeksekusi kode atau ekspresi bebas.
 - Teks Al-Qur'an dan struktur kanonis bukan CRUD pengguna. Pengguna memilih rentang dari referensi, bukan mendefinisikan ulang juz/surah.
 - Contoh rubrik hanya template opsional yang disalin dan disimpan; jangan menyebutnya standar resmi.
@@ -21,8 +21,8 @@ Status: aturan implementasi v0.1, 21 September 2026. Baca bersama [PRD](PRD.md),
 
 ## 3. Skor dan histori
 
-- Ikuti CAP-04 persis: metode langsung/pengurangan per kriteria; normalisasi; bobot total 100%; pembulatan akhir; batas minimum; kelulusan menggunakan hasil belum dibulatkan.
-- Gunakan decimal/fixed-point untuk bobot, skor, dan potongan. Jangan memakai floating-point biner sebagai sumber nilai final.
+- Ikuti CAP-04 persis: metode langsung/pengurangan per kriteria; normalisasi; tanpa bobot, potongan mengurangi nilai akhir apa adanya; pembulatan akhir; batas minimum; kelulusan menggunakan hasil belum dibulatkan.
+- Gunakan decimal/fixed-point untuk skor dan potongan. Jangan memakai floating-point biner sebagai sumber nilai final.
 - Nilai kosong bukan nol. Larang finalisasi jika kriteria wajib belum diisi atau cakupan aktual kosong.
 - Satu anotasi penalti MVP menunjuk satu aturan kesalahan dan satu kriteria pengurangan; catatan biasa tidak memotong nilai.
 - Published rubric immutable. Perubahan membuat versi draft baru. Sesi mengikat versi dan edisi sejak dibuat.
@@ -57,7 +57,7 @@ Status: aturan implementasi v0.1, 21 September 2026. Baca bersama [PRD](PRD.md),
 
 ## 6. Verifikasi
 
-- Unit: skor, bobot, potongan, pembulatan, overlap rentang, agregasi progres.
+- Unit: skor, potongan, pembulatan, overlap rentang, agregasi progres.
 - Integrasi: ownership, immutable version, finalisasi atomik, retry idempotent, konflik revision, revisi current final, restore.
 - Browser: tambah santri → pilih materi → anotasi mushaf → nilai langsung → simpan final → lihat progres; juga refresh/gangguan jaringan dan ponsel/tablet.
 - Mushaf: validasi otomatis seluruh mapping dan review visual sampel representatif; tinjauan guru kompeten sebelum rilis.

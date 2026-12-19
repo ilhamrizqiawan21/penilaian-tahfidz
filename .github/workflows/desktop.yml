@@ -1,10 +1,12 @@
 name: Desktop
 
 on:
+  workflow_dispatch:
   push:
-    branches: [main, feat/desktop-tauri]
+    branches: [main, feat/desktop-tauri, feat/desktop-ui]
     paths: ['desktop/**', '.github/workflows/desktop.yml']
   pull_request:
+    branches: [main, feat/desktop-tauri, feat/desktop-ui]
     paths: ['desktop/**', '.github/workflows/desktop.yml']
 
 permissions:

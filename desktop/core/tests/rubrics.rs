@@ -2,8 +2,8 @@ use serde_json::json;
 use tahfidz_core::{db, error::CoreError, rubrics::*};
 fn draft() -> Draft {
     serde_json::from_value(json!({"name":"Tahfidz","passThreshold":"80","criteria":[
-{"id":"new:a","name":"Kelancaran","method":"deduction","minScore":"0","maxScore":"100","weight":"60","rules":[{"id":"new:r","name":"Terhenti","severityLabel":"Ringan","deductionPoints":"5"}]},
-{"id":"new:b","name":"Fashahah","method":"direct","minScore":"1","maxScore":"5","weight":"40","rules":[]}],
+{"id":"new:a","name":"Kelancaran","method":"deduction","minScore":"0","maxScore":"100","weight":"0","rules":[{"id":"new:r","name":"Terhenti","severityLabel":"Ringan","deductionPoints":"5"}]},
+{"id":"new:b","name":"Fashahah","method":"direct","minScore":"1","maxScore":"5","weight":"0","rules":[]}],
 "bands":[{"id":"new:d","label":"Perlu latihan","lowerBound":"0","upperBound":"80"},{"id":"new:e","label":"Baik","lowerBound":"80","upperBound":"100"}]})).unwrap()
 }
 #[test]
@@ -15,7 +15,6 @@ fn publish_checks_saved_draft() {
         matches!(publish(&mut c, &r.id, v), Err(CoreError::Validation(e)) if e.message.contains("minimal satu kriteria"))
     );
     for (path, value, field) in [
-        ("/criteria/1/weight", json!("39.9999"), "criteria"),
         ("/criteria/1/maxScore", json!("1"), "criteria.1.maxScore"),
         (
             "/criteria/1/minPassNormalized",
@@ -101,7 +100,7 @@ fn preview_uses_transient_ids_and_counts_once() {
         json!({"kind":"penalty","id":"once","criterionId":"new:a","ruleId":"new:r","active":true});
     let input=serde_json::from_value(json!({"direct":{"new:b":"4"},"overrides":{},"events":[event,event,{"kind":"note","id":"note","active":true},{"kind":"penalty","id":"off","criterionId":"new:a","ruleId":"new:r","active":false}]})).unwrap();
     let result = json!(preview(&draft(), input).unwrap());
-    assert_eq!(result["displayScore"], "87.00");
+    assert_eq!(result["displayScore"], "70.00");
     assert_eq!(result["criteria"][0]["deductions"][0]["eventId"], "once");
     assert!(!preview(&draft(), Default::default()).unwrap().complete);
 }

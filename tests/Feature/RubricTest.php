@@ -17,24 +17,21 @@ class RubricTest extends TestCase
         return [
             'name' => 'Rubrik tahfidz', 'pass_threshold' => '80',
             'criteria' => [
-                ['name' => 'Kelancaran', 'method' => 'deduction', 'min_score' => '0', 'max_score' => '100', 'weight' => '60', 'min_pass_normalized' => null, 'rules' => [['name' => 'Terhenti', 'severity_label' => 'Ringan', 'deduction_points' => '5']]],
-                ['name' => 'Fashahah', 'method' => 'direct', 'min_score' => '1', 'max_score' => '5', 'weight' => '40', 'min_pass_normalized' => null, 'rules' => []],
+                ['name' => 'Kelancaran', 'method' => 'deduction', 'min_score' => '0', 'max_score' => '100', 'min_pass_normalized' => null, 'rules' => [['name' => 'Terhenti', 'severity_label' => 'Ringan', 'deduction_points' => '5']]],
+                ['name' => 'Fashahah', 'method' => 'direct', 'min_score' => '1', 'max_score' => '5', 'min_pass_normalized' => null, 'rules' => []],
             ],
             'bands' => [['label' => 'Perlu latihan', 'lower_bound' => '0', 'upper_bound' => '80'], ['label' => 'Baik', 'lower_bound' => '80', 'upper_bound' => '100']],
         ];
     }
 
-    public function test_publishing_validates_weights_scale_rules_thresholds_and_bands(): void
+    public function test_publishing_validates_scale_rules_thresholds_and_bands(): void
     {
         $owner = User::factory()->create();
         $payload = $this->payload();
-        $payload['criteria'][1]['weight'] = '30';
         $this->actingAs($owner)->post('/rubrics', $payload)->assertRedirect('/rubrics');
         $rubric = DB::table('rubrics')->sole();
         $version = DB::table('rubric_versions')->sole();
-        $this->actingAs($owner)->post("/rubrics/{$rubric->id}/versions/{$version->id}/publish")->assertSessionHasErrors('criteria');
 
-        $payload['criteria'][1]['weight'] = '40';
         $payload['criteria'][1]['max_score'] = '1';
         $this->actingAs($owner)->put("/rubrics/{$rubric->id}/versions/{$version->id}", $payload)->assertRedirect('/rubrics');
         $this->actingAs($owner)->post("/rubrics/{$rubric->id}/versions/{$version->id}/publish")->assertSessionHasErrors('criteria.1.max_score');
@@ -94,7 +91,7 @@ class RubricTest extends TestCase
                 ['id' => 'undone', 'criterion_id' => $criteria[0]->id, 'rule_id' => $rule->id, 'active' => false],
             ],
             'final' => true,
-        ])->assertOk()->assertJsonPath('display_score', '87.00')->assertJsonPath('criteria.0.deductions.0.event_id', 'once');
+        ])->assertOk()->assertJsonPath('display_score', '70.00')->assertJsonPath('criteria.0.deductions.0.event_id', 'once');
         $this->actingAs($owner)->postJson("/rubrics/{$rubric->id}/versions/{$version->id}/preview", ['final' => true])->assertUnprocessable()->assertJsonValidationErrors("direct.{$criteria[1]->id}");
         $other = User::factory()->make(['id' => 999]);
         $this->actingAs($other)->postJson("/rubrics/{$rubric->id}/versions/{$version->id}/preview", [])->assertNotFound();

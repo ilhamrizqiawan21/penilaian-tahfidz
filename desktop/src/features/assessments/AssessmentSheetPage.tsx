@@ -35,7 +35,9 @@ import { AssessmentScorePanel } from './AssessmentScorePanel';
 import { useAyahPages } from './useAyahPages';
 import { VoidRecordDialog } from './VoidRecordDialog';
 import { splitOpening } from '../../lib/quranText';
-import { RulePicker } from './RulePicker';
+import { MistakeMenu } from './MistakeMenu';
+
+type MarkTarget = { anchor: HTMLElement; ayahKey: string; wordId: string | null; title: string };
 
 export function AssessmentSheetPage() {
     const { assessmentId = '' } = useParams();
@@ -53,7 +55,7 @@ export function AssessmentSheetPage() {
     const [annotations, setAnnotations] = useState<Annotation[]>([]);
     const [preview, setPreview] = useState<ScoreResultDto | null>(null);
     const [, setLockVersion] = useState(0);
-    const [selectedRuleId, setSelectedRuleId] = useState('');
+    const [markTarget, setMarkTarget] = useState<MarkTarget | null>(null);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [conflictCurrent, setConflictCurrent] = useState<AssessmentWork | null>(null);
     const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
@@ -91,8 +93,7 @@ export function AssessmentSheetPage() {
         dirtyRef.current = false;
         dispatchSave({ type: 'RESET_SAVED', at: formatTime(new Date()) });
 
-        const allRules = w.rubric.criteria.flatMap((c) => c.rules);
-        setSelectedRuleId((curr) => (curr && allRules.some((r) => r.id === curr) ? curr : allRules[0]?.id ?? ''));
+        setMarkTarget(null);
 
         const range = w.actual[0] ?? w.planned[0];
         if (range) await openRange(range);
@@ -221,11 +222,11 @@ export function AssessmentSheetPage() {
         dispatchSave({ type: 'CHANGE' });
     };
 
-    const handleToggleWordMark = (ayahKey: string, wordId: string | null) => {
-        if (mode !== 'draft' || !selectedRuleId) return;
+    const toggleMark = (ayahKey: string, wordId: string | null, ruleId: string) => {
+        if (mode !== 'draft') return;
         const prev = annotationsRef.current;
         const existingIdx = prev.findIndex(
-            (a) => a.active && a.ayah === ayahKey && a.wordId === wordId && a.ruleId === selectedRuleId,
+            (a) => a.active && a.ayah === ayahKey && a.wordId === wordId && a.ruleId === ruleId,
         );
         const next = existingIdx >= 0
             ? prev.map((a, i) => (i === existingIdx ? { ...a, active: false } : a))
@@ -236,7 +237,7 @@ export function AssessmentSheetPage() {
                     ayah: ayahKey,
                     wordId,
                     kind: 'penalty' as const,
-                    ruleId: selectedRuleId,
+                    ruleId,
                     note: null,
                     active: true,
                 },
@@ -244,6 +245,18 @@ export function AssessmentSheetPage() {
         annotationsRef.current = next;
         setAnnotations(next);
         markDirty();
+    };
+
+    const handleRemoveAnnotation = (clientEventId: string) => {
+        const next = annotationsRef.current.map((a) => (a.clientEventId === clientEventId ? { ...a, active: false } : a));
+        annotationsRef.current = next;
+        setAnnotations(next);
+        markDirty();
+    };
+
+    // Klik kedua pada kata yang sama menutup menu
+    const openMarkMenu = (target: MarkTarget) => {
+        setMarkTarget((curr) => (curr?.anchor === target.anchor ? null : target));
     };
 
     const handleUndoAnnotation = useCallback(() => {
@@ -335,10 +348,14 @@ export function AssessmentSheetPage() {
         }
     };
 
-    const activeRules = useMemo(() => {
-        const src = mode === 'draft' ? work?.rubric : finalResult?.rubric;
-        return src?.criteria.flatMap((c) => c.rules) ?? [];
-    }, [mode, work, finalResult]);
+    const criteria = work?.rubric.criteria ?? [];
+    const canMark = mode === 'draft' && criteria.some((c) => c.rules.length > 0);
+    const hasDirect = criteria.some((c) => c.method === 'direct');
+
+    const wordTexts = useMemo(
+        () => new Map(ayahs.flatMap((a) => a.words.map((w) => [w.id, w.text] as const))),
+        [ayahs],
+    );
 
     const markedMap = useMemo(() => {
         const list = mode === 'draft' ? annotations : (finalResult?.annotations ?? []);
@@ -350,6 +367,11 @@ export function AssessmentSheetPage() {
         }
         return map;
     }, [mode, annotations, finalResult]);
+
+    const ruleNames = (marks: Annotation[]) => {
+        const rules = (work ?? finalResult)?.rubric.criteria.flatMap((c) => c.rules) ?? [];
+        return marks.map((m) => rules.find((r) => r.id === m.ruleId)?.name ?? m.note ?? 'Catatan').join(', ');
+    };
 
     const quranSize = settings?.quranFontSize ?? 28;
     const changeFontSize = (delta: number) => {
@@ -452,20 +474,33 @@ export function AssessmentSheetPage() {
                     <div className="split-assessment">
                         <section className="card" aria-label="Lembar ayat" style={{ gap: 12 }}>
                             <div className="toolbar" style={{ paddingBottom: 12, borderBottom: '1px solid var(--border)' }}>
-                                {mode === 'draft' && activeRules.length > 0 ? (
-                                    <RulePicker
-                                        criteria={work?.rubric.criteria ?? []}
-                                        value={selectedRuleId}
-                                        onChange={setSelectedRuleId}
-                                    />
+                                {mode === 'draft' ? (
+                                    <div className="sheet-guide">
+                                        <strong>
+                                            {canMark ? 'Klik kata yang salah, lalu pilih kesalahannya' : 'Isi nilai di panel kanan'}
+                                        </strong>
+                                        <span>
+                                            {canMark && 'Nilai berkurang otomatis. Untuk kesalahan satu ayat, klik nomor ayatnya. '}
+                                            {canMark && (hasDirect
+                                                ? 'Kriteria tanpa daftar kesalahan diisi di panel kanan.'
+                                                : 'Bila bacaan benar semua, langsung simpan.')}
+                                        </span>
+                                    </div>
                                 ) : (
                                     <span style={{ fontSize: 13, fontWeight: 600 }}>Teks ayat penilaian</span>
                                 )}
                                 <div className="row-inline" style={{ gap: 6 }}>
-                                    {mode === 'draft' && (
-                                        <IconButton label="Batalkan tanda terakhir" onClick={handleUndoAnnotation}>
-                                            <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
-                                        </IconButton>
+                                    {canMark && (
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            icon={<RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />}
+                                            title="Batalkan tanda terakhir (Ctrl+Z)"
+                                            disabled={!annotations.some((a) => a.active)}
+                                            onClick={handleUndoAnnotation}
+                                        >
+                                            Urungkan
+                                        </Button>
                                     )}
                                     <IconButton label="Perkecil huruf Arab" onClick={() => changeFontSize(-2)} disabled={quranSize <= 22}>
                                         <Minus size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -493,11 +528,14 @@ export function AssessmentSheetPage() {
                                                         <button
                                                             key={w.id}
                                                             type="button"
-                                                            disabled={mode !== 'draft'}
+                                                            disabled={!canMark}
                                                             className={wMarks.length > 0 ? 'word-token is-marked' : 'word-token'}
-                                                            onClick={() => handleToggleWordMark(ayah.key, w.id)}
-                                                            aria-pressed={wMarks.length > 0}
-                                                            title={wMarks.length > 0 ? 'Ditandai kesalahan' : 'Tandai kata'}
+                                                            onClick={(e) => openMarkMenu({
+                                                                anchor: e.currentTarget, ayahKey: ayah.key, wordId: w.id, title: w.text,
+                                                            })}
+                                                            aria-haspopup="menu"
+                                                            aria-expanded={markTarget?.ayahKey === ayah.key && markTarget.wordId === w.id}
+                                                            title={wMarks.length > 0 ? ruleNames(wMarks) : undefined}
                                                         >
                                                             {w.text}
                                                         </button>
@@ -505,10 +543,15 @@ export function AssessmentSheetPage() {
                                                 })}
                                                 <button
                                                     type="button"
-                                                    disabled={mode !== 'draft'}
+                                                    disabled={!canMark}
                                                     className={ayahMarks.length > 0 ? 'ayah-marker is-marked' : 'ayah-marker'}
-                                                    onClick={() => handleToggleWordMark(ayah.key, null)}
+                                                    onClick={(e) => openMarkMenu({
+                                                        anchor: e.currentTarget, ayahKey: ayah.key, wordId: null, title: `Ayat ${ayah.number}`,
+                                                    })}
+                                                    aria-haspopup="menu"
+                                                    aria-expanded={markTarget?.ayahKey === ayah.key && markTarget.wordId === null}
                                                     aria-label={`Ayat ${ayah.number}`}
+                                                    title={ayahMarks.length > 0 ? ruleNames(ayahMarks) : undefined}
                                                 >
                                                     {ayah.number}
                                                 </button>
@@ -537,6 +580,8 @@ export function AssessmentSheetPage() {
                                 <>
                                     <AssessmentScorePanel
                                         work={{ rubric: work.rubric, annotations }}
+                                        wordTexts={wordTexts}
+                                        onRemoveAnnotation={handleRemoveAnnotation}
                                         preview={preview}
                                         direct={direct}
                                         fieldErrors={fieldErrors}
@@ -569,6 +614,7 @@ export function AssessmentSheetPage() {
                                 <>
                                     <AssessmentScorePanel
                                         work={{ rubric: finalResult.rubric, annotations: finalResult.annotations }}
+                                        wordTexts={wordTexts}
                                         preview={finalResult.result}
                                         direct={finalResult.direct}
                                         readOnly
@@ -582,6 +628,24 @@ export function AssessmentSheetPage() {
                             )}
                         </div>
                     </div>
+
+                    {markTarget && canMark && (
+                        <MistakeMenu
+                            key={`${markTarget.ayahKey}|${markTarget.wordId ?? ''}`}
+                            anchor={markTarget.anchor}
+                            title={markTarget.title}
+                            titleIsArabic={markTarget.wordId !== null}
+                            criteria={criteria}
+                            markedRuleIds={new Set(
+                                (markedMap.get(`${markTarget.ayahKey}|${markTarget.wordId ?? ''}`) ?? []).flatMap((a) => a.ruleId ?? []),
+                            )}
+                            onPick={(ruleId) => {
+                                toggleMark(markTarget.ayahKey, markTarget.wordId, ruleId);
+                                setMarkTarget(null);
+                            }}
+                            onClose={() => setMarkTarget(null)}
+                        />
+                    )}
 
                     <Dialog
                         open={leaveGuard.blocked && saveFailed}

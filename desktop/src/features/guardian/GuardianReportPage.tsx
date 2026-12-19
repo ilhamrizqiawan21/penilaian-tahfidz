@@ -281,7 +281,7 @@ export function GuardianReportPage() {
                                                 {a.activityName} · {formatDate(a.assessedAt)}
                                             </span>
                                             <strong className="tnum">
-                                                {formatDecimal(a.displayScore)}{a.grade ? ` · ${a.grade}` : ''}
+                                                {formatDecimal(a.displayScore, { trimZeros: true })}{a.grade ? ` · ${a.grade}` : ''}
                                             </strong>
                                         </div>
                                     ))}

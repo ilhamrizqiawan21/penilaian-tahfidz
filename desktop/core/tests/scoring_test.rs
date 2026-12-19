@@ -20,17 +20,17 @@ fn rubric() -> Rubric {
         criteria: vec![
             Criterion {
                 id: "fluency".into(), name: "Kelancaran".into(), method: Method::Deduction,
-                min_score: dec!(0), max_score: dec!(100), weight: dec!(50), min_pass_normalized: None,
+                min_score: dec!(0), max_score: dec!(100), min_pass_normalized: None,
                 rules: vec![rule("pause", "Terhenti", dec!(5))],
             },
             Criterion {
                 id: "tajwid".into(), name: "Tajwid".into(), method: Method::Deduction,
-                min_score: dec!(0), max_score: dec!(100), weight: dec!(30), min_pass_normalized: Some(dec!(85)),
+                min_score: dec!(0), max_score: dec!(100), min_pass_normalized: Some(dec!(85)),
                 rules: vec![rule("makhraj", "Makhraj", dec!(20))],
             },
             Criterion {
                 id: "fashahah".into(), name: "Fashahah".into(), method: Method::Direct,
-                min_score: dec!(0), max_score: dec!(100), weight: dec!(20), min_pass_normalized: None,
+                min_score: dec!(0), max_score: dec!(100), min_pass_normalized: None,
                 rules: vec![],
             },
         ],
@@ -46,7 +46,7 @@ fn single_criterion(method: Method, min: rust_decimal::Decimal, max: rust_decima
         pass_threshold: dec!(80),
         criteria: vec![Criterion {
             id: "direct".into(), name: "Langsung".into(), method,
-            min_score: min, max_score: max, weight: dec!(100), min_pass_normalized: None, rules,
+            min_score: min, max_score: max, min_pass_normalized: None, rules,
         }],
         bands: vec![],
     }
@@ -86,14 +86,13 @@ fn cap04_example_and_criterion_threshold() {
         penalty("undone", "tajwid", "makhraj", false),
     ]), Mode::Final).unwrap();
 
-    assert_eq!(result.display_score.as_deref(), Some("86.00"));
-    assert_eq!(result.unrounded_score.as_deref(), Some("86.00000000"));
+    assert_eq!(result.display_score.as_deref(), Some("55.00"));
+    assert_eq!(result.unrounded_score.as_deref(), Some("55.00000000"));
     assert_eq!(result.criteria[0].computed_raw.as_deref(), Some("90.00000000"));
     assert_eq!(result.criteria[1].computed_raw.as_deref(), Some("80.00000000"));
     assert_eq!(result.criteria[2].normalized.as_deref(), Some("85.00000000"));
-    assert_eq!(result.criteria[0].weighted.as_deref(), Some("45.00000000"));
     assert_eq!(result.passed, Some(false), "tajwid 80 < ambang kriteria 85");
-    assert_eq!(result.grade.as_deref(), Some("Baik"));
+    assert_eq!(result.grade.as_deref(), Some("Perlu latihan"));
     assert_eq!(result.criteria[0].deductions.len(), 2);
     assert_eq!(result.criteria[1].deductions.len(), 1);
     assert_eq!(result.criteria[1].deductions[0].event_id, "m1");
@@ -236,4 +235,35 @@ fn repeating_fraction_is_truncated_like_bcmath() {
 
     assert_eq!(result.criteria[0].normalized.as_deref(), Some("33.33333333"));
     assert_eq!(result.display_score.as_deref(), Some("33.33"));
+}
+
+#[test]
+fn deduction_points_reduce_the_final_score_one_to_one() {
+    let base = rubric();
+    let rubric = Rubric { criteria: base.criteria[..2].to_vec(), bands: vec![], ..base };
+    let score = |events| calculate(&rubric, &input(&[], events), Mode::Final).unwrap().display_score;
+
+    assert_eq!(score(vec![]).as_deref(), Some("100.00"));
+    assert_eq!(score(vec![penalty("a", "fluency", "pause", true)]).as_deref(), Some("95.00"));
+    assert_eq!(
+        score(vec![penalty("a", "fluency", "pause", true), penalty("b", "tajwid", "makhraj", true)]).as_deref(),
+        Some("75.00"),
+    );
+}
+
+#[test]
+fn direct_scores_are_averaged_and_final_never_goes_below_zero() {
+    let mut rubric = single_criterion(Method::Direct, dec!(0), dec!(100), vec![]);
+    let second = Criterion { id: "second".into(), ..rubric.criteria[0].clone() };
+    let cut = Criterion {
+        id: "cut".into(), method: Method::Deduction, rules: vec![rule("large", "Besar", dec!(90))], ..second.clone()
+    };
+    rubric.criteria.extend([second, cut]);
+    let values = [("direct", "80"), ("second", "90")];
+
+    let clean = calculate(&rubric, &input(&values, vec![]), Mode::Final).unwrap();
+    let floored = calculate(&rubric, &input(&values, vec![penalty("a", "cut", "large", true)]), Mode::Final).unwrap();
+
+    assert_eq!(clean.display_score.as_deref(), Some("85.00"));
+    assert_eq!(floored.display_score.as_deref(), Some("0.00"));
 }
