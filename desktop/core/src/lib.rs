@@ -5,6 +5,7 @@ pub mod db;
 pub mod decimal;
 pub mod error;
 pub mod ids;
+pub mod programs;
 pub mod quran;
 pub mod scoring;
 pub mod seed;

@@ -87,6 +87,8 @@ Fitur di luar cakupan (tetap): multi-pengguna, sinkronisasi antar perangkat, aku
 - [x] B2 — 19 Desember 2026. Impor latar Tanzil dengan koneksi tulis sementara agar status tetap terbaca, enam command Al-Qur’an, gabungan rentang dan estimasi halaman. Kedua checksum cocok dan seluruh 6.236 teks ayat sama dengan sumber. Lulus 30 tes core, 4 tes adapter, Clippy kedua crate dan `npm run check`.
 - [x] B3 — 19 Desember 2026. Santri, halaqah, riwayat keanggotaan, kegiatan, kelancaran dan data awal satu kali termasuk peningkatan dari B2. Keanggotaan diatur lewat `groupIds` santri sesuai API desktop. Tes akun web tidak berlaku untuk instalasi satu pengguna. Lulus 37 tes core, 4 tes adapter, Clippy kedua crate dan `npm run check`.
 
+- [x] B4 — 19 Desember 2026. Sepuluh command program berversi, pendaftaran massal atomik, transfer eksplisit dan riwayat peserta. Lulus 42 tes core, 5 tes adapter, Clippy kedua crate dan `npm run check`. Status versi lama dihitung saat dibaca.
+
 ### D0 — 19 Desember 2026 (selesai lokal)
 
 - [x] Scaffold Tauri 2 + React/TS di `desktop/`; nama, identifier, CSP ketat, target bundle NSIS/AppImage/deb/rpm.
@@ -109,3 +111,7 @@ Fase D1–D6 di atas digantikan fase B1–B10 (backend) lalu fase frontend. Kepu
 ### Sudah dikerjakan Claude sebelum serah terima
 
 - `desktop/core/src/scoring.rs` + `validation.rs`: port `ScoreCalculator.php`. 15 test lulus. Uji silang 2.000 kasus acak terhadap PHP: 1.998 identik; 2 berbeda hanya pada event `note` yang membawa field `criterion_id` liar, yang tidak bisa terjadi lewat `AssessmentDrafts.php` (event catatan dinormalisasi lebih dulu) maupun lewat tipe Rust.
+
+## Pertanyaan terbuka
+
+- B4 — Apakah status historis perlu disimpan terpisah? Laravel mengubah versi terbit menjadi `retired`, sedangkan arsitektur desktop dan trigger SQLite melarang pembaruan itu. Usulan yang diterapkan di `programs.rs` menghitung `retired` bila sudah ada versi terbit lebih baru. Hanya versi terbit terbaru menerima pendaftaran dan transfer. Peserta lama tetap terdaftar sampai dipindahkan atau diakhiri secara eksplisit. Query berikutnya yang memerlukan versi aktif perlu memakai aturan yang sama.
