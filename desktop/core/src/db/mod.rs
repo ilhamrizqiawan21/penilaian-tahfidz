@@ -15,6 +15,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/0005_assessments.sql"),
     include_str!("migrations/0006_mutabaah.sql"),
     include_str!("migrations/0007_backup.sql"),
+    include_str!("migrations/0008_fk_indexes.sql"),
 ];
 
 /// Versi skema yang dipahami build ini.

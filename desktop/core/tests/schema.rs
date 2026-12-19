@@ -40,7 +40,7 @@ fn upgrade_from_v1_preserves_metadata_and_installs_all_tables() {
         .unwrap();
     drop(c);
     let c = db::open(&p).unwrap();
-    assert_eq!(db::schema_version(&c).unwrap(), 7);
+    assert_eq!(db::schema_version(&c).unwrap(), db::SCHEMA_VERSION);
     assert_eq!(
         c.query_row(
             "SELECT count(*) FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'",
@@ -97,4 +97,42 @@ fn published_versions_and_children_are_frozen() {
                 .contains("published")
         );
     }
+}
+
+/// Restore inserts children before parents with deferred foreign keys. Each
+/// parent insert then searches its child columns, so an unindexed child column
+/// makes restore quadratic. Every foreign key needs an index that starts with it.
+#[test]
+fn every_foreign_key_column_is_indexed() {
+    let c = db::open(":memory:".as_ref()).unwrap();
+    let tables: Vec<String> = c
+        .prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    let mut missing = Vec::new();
+    for table in &tables {
+        let fks: Vec<String> = c
+            .prepare(&format!("SELECT \"from\" FROM pragma_foreign_key_list('{table}')"))
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        // First column of each index, plus the INTEGER/TEXT primary key column.
+        let leading: Vec<String> = c
+            .prepare(&format!(
+                "SELECT ii.name FROM pragma_index_list('{table}') il, pragma_index_info(il.name) ii WHERE ii.seqno=0
+                 UNION SELECT name FROM pragma_table_info('{table}') WHERE pk=1"
+            ))
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        missing.extend(fks.into_iter().filter(|f| !leading.contains(f)).map(|f| format!("{table}.{f}")));
+    }
+    assert!(missing.is_empty(), "foreign key columns without index: {missing:?}");
 }

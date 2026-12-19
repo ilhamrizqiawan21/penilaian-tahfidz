@@ -74,7 +74,7 @@ Seluruh bagian "Integritas transaksi" dan "Query dan progres" di [../ERD.md](../
 
 ## Indeks dan performa
 
-Target data uji: 200 santri, 10.000 sesi, 100.000 anotasi, 50.000 setoran. Indeks di `schema.sql` mencakup query halaman Hari ini, profil santri, dan sesi penilaian. Tambahkan indeks hanya setelah `EXPLAIN QUERY PLAN` menunjukkan scan penuh pada data uji.
+Target data uji: 200 santri, 10.000 sesi, 100.000 anotasi, 50.000 setoran. Indeks di `schema.sql` mencakup query halaman Hari ini, profil santri, dan sesi penilaian. Tambahkan indeks hanya setelah `EXPLAIN QUERY PLAN` menunjukkan scan penuh pada data uji. Pengecualian: setiap kolom foreign key anak wajib berindeks (migrasi 0008, dijaga `tests/schema.rs`). Tanpa indeks itu, pemulihan 12 ribu penilaian butuh 5 detik untuk tabel `assessments` saja karena SQLite memindai tabel anak setiap kali induk disisipkan dengan FK tertunda.
 
 ## Migrasi
 
