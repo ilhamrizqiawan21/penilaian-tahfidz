@@ -1,0 +1,208 @@
+use rusqlite::Connection;
+use serde_json::{Value, json};
+use tahfidz_core::{db, ids, mutabaah::*, quran, settings, students};
+fn setup() -> (Connection, String, String) {
+    let mut c = db::open(":memory:".as_ref()).unwrap();
+    quran::install(
+        &mut c,
+        include_str!("../../src-tauri/resources/quran/quran-uthmani.txt"),
+        include_str!("../../src-tauri/resources/quran/quran-data.xml"),
+    )
+    .unwrap();
+    let g = students::save_group(&mut c, None, "Pagi").unwrap();
+    let s = students::save_student(
+        &mut c,
+        None,
+        students::StudentInput {
+            code: "A".into(),
+            name: "Ali".into(),
+            group_ids: vec![g.id.clone()],
+            guardian_phone: Some("08123456789".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    (c, s.id, g.id)
+}
+fn input(s: &str, day: &str, kind: &str, a: &str, b: &str) -> Create {
+    serde_json::from_value(json!({"studentId":s,"clientRequestId":ids::new(),"kind":kind,"loggedOn":day,"range":{"start":a,"end":b}})).unwrap()
+}
+fn target(s: &str, day: &str, period: &str) -> SetTarget {
+    serde_json::from_value(json!({"studentId":s,"kind":"ziyadah","unit":"ayah","period":period,"amount":"10.00","effectiveFrom":day})).unwrap()
+}
+#[test]
+fn retry_update_void_and_history() {
+    let (mut c, s, _) = setup();
+    let mut v = input(&s, "2026-01-01", "ziyadah", "1:1", "1:7");
+    let log = create(&mut c, v.clone()).unwrap();
+    assert_eq!(create(&mut c, v.clone()).unwrap().id, log.id);
+    assert_eq!(list(&c, Default::default()).unwrap().items.len(), 1);
+    assert_eq!(
+        next(&c, &s, "ziyadah").unwrap().start.as_deref(),
+        Some("2:1")
+    );
+    v.data.range.end = "1:3".into();
+    assert_eq!(
+        update(&mut c, &log.id, v.data.clone())
+            .unwrap()
+            .summary
+            .ayah_count,
+        3
+    );
+    assert!(void(&mut c, &log.id, " ").is_err());
+    assert!(void(&mut c, &log.id, "Salah tanggal").unwrap().voided);
+    assert!(create(&mut c, v.clone()).unwrap().voided);
+    assert!(update(&mut c, &log.id, v.data).is_err());
+    assert!(list(&c, Default::default()).unwrap().items.is_empty());
+    assert!(next(&c, &s, "ziyadah").unwrap().start.is_none());
+    assert_eq!(c.query_row("SELECT count(*) FROM audit_events WHERE entity_id=? AND action IN ('updated','voided')",[log.id],|r|r.get::<_,i32>(0)).unwrap(),2);
+}
+#[test]
+fn unique_union_and_fluency_snapshot() {
+    let (mut c, s, _) = setup();
+    for (kind, a, b) in [
+        ("ziyadah", "1:1", "1:5"),
+        ("ziyadah", "1:4", "1:7"),
+        ("murajaah", "2:1", "2:5"),
+        ("tasmi", "2:1", "2:5"),
+    ] {
+        create(&mut c, input(&s, "2020-01-01", kind, a, b)).unwrap();
+    }
+    let mut v = input(&s, "2020-01-02", "ziyadah", "2:1", "2:5");
+    v.data.fluency_level_id = Some(
+        c.query_row(
+            "SELECT id FROM fluency_levels WHERE needs_repeat=1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap(),
+    );
+    create(&mut c, v).unwrap();
+    c.execute("UPDATE fluency_levels SET needs_repeat=0", [])
+        .unwrap();
+    let p = progress(&c, &s, None).unwrap();
+    assert_eq!(p.unique_ayahs, 7);
+    assert_eq!(p.unique_pages, "1.00");
+    assert_eq!(p.juz_map.len(), 30);
+    assert_eq!(p.juz_map[0].status, "partial");
+    assert_eq!(p.weekly.len(), 12);
+    assert_eq!(
+        board(&c, Some("2020-01-02"), None).unwrap().rows[0].status,
+        "repeat"
+    );
+}
+#[test]
+fn editing_notes_preserves_fluency_and_review_wraps() {
+    let (mut c, s, _) = setup();
+    create(&mut c, input(&s, "2020-01-01", "ziyadah", "1:2", "1:7")).unwrap();
+    create(&mut c, input(&s, "2020-01-02", "murajaah", "1:5", "1:7")).unwrap();
+    assert_eq!(
+        next(&c, &s, "murajaah").unwrap().start.as_deref(),
+        Some("1:2")
+    );
+    let mut v = input(&s, "2020-01-03", "ziyadah", "2:1", "2:5");
+    v.data.fluency_level_id = Some(
+        c.query_row(
+            "SELECT id FROM fluency_levels WHERE needs_repeat=1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap(),
+    );
+    let log = create(&mut c, v.clone()).unwrap();
+    c.execute("UPDATE fluency_levels SET needs_repeat=0", [])
+        .unwrap();
+    v.data.notes = Some("Sudah diperiksa".into());
+    let updated = update(&mut c, &log.id, v.data).unwrap();
+    assert!(updated.fluency.unwrap().needs_repeat);
+}
+#[test]
+fn week_boundary_holidays_and_recap() {
+    let (mut c, s, g) = setup();
+    settings::set_weekly(&mut c, vec![7]).unwrap();
+    settings::set_day(&mut c, "2026-01-05", Some("Libur")).unwrap();
+    set_target(&mut c, target(&s, "2026-01-01", "week")).unwrap();
+    for day in ["2026-01-03", "2026-01-04", "2026-01-06"] {
+        create(&mut c, input(&s, day, "ziyadah", "1:1", "1:5")).unwrap();
+    }
+    let b = board(&c, Some("2026-01-06"), Some(&g)).unwrap();
+    assert_eq!(b.rows[0].streak, 2);
+    assert_eq!(b.rows[0].next_start.as_deref(), Some("1:6"));
+    assert_eq!(b.rows[0].targets[0].achieved, "5");
+    settings::update(&mut c, json!({"weekStartsOn":"saturday"})).unwrap();
+    let b = board(&c, Some("2026-01-06"), None).unwrap();
+    assert_eq!(b.rows[0].targets[0].achieved, "15");
+    assert!(b.rows[0].targets[0].met);
+    assert_eq!(
+        board(&c, Some("2026-01-05"), None).unwrap().totals.pending,
+        0
+    );
+    let r = recap(&c, &g, "2026-01-03", "2026-01-06").unwrap();
+    assert_eq!(r.working_days, 2);
+    assert_eq!(r.rows[0].days_logged, 2);
+    assert_eq!(r.rows[0].ziyadah_ayahs, 10);
+    assert_eq!(r.rows[0].target_ayahs, Some(10));
+}
+#[test]
+fn target_history_and_guardian_period() {
+    let (mut c, s, _) = setup();
+    let old = set_target(&mut c, target(&s, "2026-01-01", "day")).unwrap();
+    let new = set_target(&mut c, target(&s, "2026-01-05", "day")).unwrap();
+    assert!(set_target(&mut c, target(&s, "2026-01-02", "week")).is_err());
+    assert!(end_target(&mut c, &new.id, "2026-01-05").is_err());
+    end_target(&mut c, &new.id, "2026-01-06").unwrap();
+    assert_eq!(
+        board(&c, Some("2026-01-04"), None).unwrap().rows[0].targets[0]
+            .target
+            .id,
+        old.id
+    );
+    assert!(
+        board(&c, Some("2026-01-06"), None).unwrap().rows[0]
+            .targets
+            .is_empty()
+    );
+    for day in ["2026-01-05", "2026-01-06"] {
+        create(&mut c, input(&s, day, "murajaah", "1:1", "1:7")).unwrap();
+    }
+    let r = guardian(&c, &s, "2026-01-05", "2026-01-05").unwrap();
+    assert_eq!(r.logs.len(), 1);
+    assert_eq!(r.totals.murajaah_pages, "1");
+    let t = guardian_text(&c, &s, "2026-01-05", "2026-01-05").unwrap();
+    assert!(t.text.contains("Ali"));
+    assert!(t.phone.is_some());
+}
+#[test]
+fn validation_and_pagination() {
+    let (mut c, s, _) = setup();
+    for (a, b) in [("2:1", "1:2"), ("1:0", "1:1")] {
+        assert!(create(&mut c, input(&s, "2026-01-01", "ziyadah", a, b)).is_err());
+    }
+    let mut v = input(&s, "2026-01-01", "ziyadah", "1:1", "1:7");
+    v.data.assessment_record_id = Some(ids::new());
+    assert!(create(&mut c, v).is_err());
+    for day in ["2026-01-01", "2026-01-03"] {
+        create(&mut c, input(&s, day, "ziyadah", "1:1", "1:7")).unwrap();
+    }
+    let first = list(
+        &c,
+        Filter {
+            limit: Some(1),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(first.items[0].logged_on, "2026-01-03");
+    let second = list(
+        &c,
+        Filter {
+            cursor: first.next_cursor,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(second.items.len(), 1);
+    let log: Value = serde_json::to_value(&second.items[0]).unwrap();
+    assert_eq!(log["range"]["start"], "1:1");
+    assert!(log["summary"].get("union").is_none());
+}

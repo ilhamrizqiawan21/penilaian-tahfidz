@@ -227,7 +227,12 @@ fn snapshots_penalties_and_revision_pointer() {
     let rows = list(&c, current()).unwrap().items;
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].current_final_id.as_deref(), Some(rev.id.as_str()));
+    let profile = || tahfidz_core::mutabaah::progress(&c, &w.data.student.id, None).unwrap();
+    assert_eq!(profile().assessments.total, 1);
+    assert_eq!(profile().assessments.latest[0].assessment_id, rev.id);
     assert!(void(&mut c, &record_id, "Batal").unwrap().voided);
+    let profile = tahfidz_core::mutabaah::progress(&c, &w.data.student.id, None).unwrap();
+    assert_eq!(profile.assessments.total, 0);
     assert!(revise(&mut c, &record_id, "Lagi").is_err());
     assert_eq!(
         get(&c, &rev.id).unwrap().void_reason.as_deref(),

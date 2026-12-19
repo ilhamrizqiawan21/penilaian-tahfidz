@@ -6,6 +6,7 @@ pub mod db;
 pub mod decimal;
 pub mod error;
 pub mod ids;
+pub mod mutabaah;
 pub mod programs;
 pub mod rubrics;
 pub mod quran;

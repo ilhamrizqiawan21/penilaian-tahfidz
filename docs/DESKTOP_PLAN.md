@@ -91,6 +91,8 @@ Fitur di luar cakupan (tetap): multi-pengguna, sinkronisasi antar perangkat, aku
 - [x] B5 — 19 Desember 2026. Delapan command rubrik, validasi CAP-03, kloning, arsip dan pratinjau CAP-04. Lulus 46 tes core, 6 tes adapter, Clippy kedua crate dan `npm run check`. Status lama dihitung seperti B4. Penyesuaian preset dan pratinjau dicatat di bawah.
 - [x] B6 — 19 Desember 2026. Sembilan command penilaian, konflik dengan salinan draf, anotasi, finalisasi, revisi dan pembatalan beraudit. Lulus 51 tes core, 6 tes adapter, Clippy kedua crate dan `npm run check`. Sesuai API desktop, retry memakai `expectedRevision` tanpa receipt Laravel. Tes dasbor mencakup filter sesi dan referensi mushaf. Agregasi `today_board` di B7 dan laporan di B8.
 
+- [x] B7 — 19 Desember 2026. Dua belas command mutabaah untuk setoran, target, papan harian, progres, rekap wali dan halaqah. ULID `clientRequestId` menjadi ID setoran untuk mencegah duplikasi tanpa mengubah skema. Tes awal gagal karena modul belum ada, lalu tes perubahan catatan menemukan status kelancaran lama tertimpa. Setelah perbaikan, lulus 57 tes core, 7 tes adapter, Clippy kedua crate dan `npm run check`. Asumsi rekap dan siklus dicatat di bawah.
+
 ### D0 — 19 Desember 2026 (selesai lokal)
 
 - [x] Scaffold Tauri 2 + React/TS di `desktop/`; nama, identifier, CSP ketat, target bundle NSIS/AppImage/deb/rpm.
@@ -115,6 +117,9 @@ Fase D1–D6 di atas digantikan fase B1–B10 (backend) lalu fase frontend. Kepu
 - `desktop/core/src/scoring.rs` + `validation.rs`: port `ScoreCalculator.php`. 15 test lulus. Uji silang 2.000 kasus acak terhadap PHP: 1.998 identik; 2 berbeda hanya pada event `note` yang membawa field `criterion_id` liar, yang tidak bisa terjadi lewat `AssessmentDrafts.php` (event catatan dinormalisasi lebih dulu) maupun lewat tipe Rust.
 
 ## Pertanyaan terbuka
+
+- B7 — Bagaimana batas siklus murajaah ditentukan? Belum ada konfigurasi siklus di skema. Usulan yang diterapkan melanjutkan ke ayat berikutnya dalam gabungan hafalan sah dan kembali ke awal saat selesai. Tanpa hafalan tercatat, siklus mengikuti urutan mushaf. Tanpa riwayat jenis tersebut, hasilnya `null`.
+- B7 — Untuk rekap halaqah, satu target pekanan dihitung sekali per pekan yang memiliki hari aktif dalam periode berlaku, termasuk pekan parsial. Target halaman tidak dikonversi menjadi ayat. `needsRepeat` menghitung setoran yang perlu diulang. Apakah pekan parsial perlu diprorata? Catatan khusus wali belum punya kolom tersendiri sehingga `teacherNote` tetap `null` demi menjaga catatan internal santri.
 
 - B5 — Apakah preset web akan diselaraskan? Desktop memakai batas atas 60, 70, 80 dan 90 agar predikat berurutan tanpa celah sesuai CAP-03. Preset web memakai 59,99 sampai 89,99 yang menyisakan celah. Pratinjau desktop mengikuti API.md dengan draf yang memenuhi syarat terbit dan nilai langsung yang boleh belum lengkap. Laravel mensyaratkan versi terbit. Untuk B6, gunakan versi terbit terbaru saat membuka sesi baru dan ID versi asli saat membaca histori.
 
