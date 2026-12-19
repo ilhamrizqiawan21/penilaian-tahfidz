@@ -16,7 +16,12 @@ import {
 } from './format.ts';
 import { createUlid, isValidUlid } from './ulid.ts';
 import { parseTodayShortcut } from './shortcuts.ts';
-import { formatSaveStatusText, initialSaveState, saveStateReducer } from './saveState.ts';
+import {
+    flushDraftBeforeFinalize,
+    formatSaveStatusText,
+    initialSaveState,
+    saveStateReducer,
+} from './saveState.ts';
 
 test('format tanggal dan angka mengikuti konvensi Indonesia', () => {
     assert.equal(formatDate('2026-12-19'), '19 Des 2026');
@@ -99,4 +104,53 @@ test('reducer status simpan otomatis menjaga transisi konflik', () => {
     assert.equal(s.phase, 'conflict');
     s = saveStateReducer(s, { type: 'RESET_SAVED', at: '10.45' });
     assert.equal(formatSaveStatusText(s), 'Tersimpan 10.45');
+});
+
+test('flushDraftBeforeFinalize menyimpan ulang perubahan yang muncul di tengah simpan', async () => {
+    let dirty = false;
+    let rev = 1;
+    let saveCalls = 0;
+    let resolveInFlight;
+    let inFlight = new Promise((resolve) => {
+        resolveInFlight = resolve;
+    });
+
+    const finalizePromise = flushDraftBeforeFinalize({
+        getInFlight: () => inFlight,
+        isDirty: () => dirty,
+        hasSaveError: () => false,
+        getCurrentRevision: () => rev,
+        save: async () => {
+            saveCalls += 1;
+            dirty = false;
+            rev += 1;
+            return rev;
+        },
+    });
+
+    // Guru mengubah isian saat simpan pertama masih berjalan
+    dirty = true;
+    inFlight = null;
+    rev = 2;
+    resolveInFlight(2);
+
+    const finalRev = await finalizePromise;
+    assert.equal(saveCalls, 1);
+    assert.equal(dirty, false);
+    assert.equal(finalRev, 3);
+});
+
+test('flushDraftBeforeFinalize berhenti dengan null bila simpan ulang gagal', async () => {
+    let dirty = true;
+    const rev = await flushDraftBeforeFinalize({
+        getInFlight: () => null,
+        isDirty: () => dirty,
+        hasSaveError: () => false,
+        getCurrentRevision: () => 4,
+        save: async () => {
+            dirty = false;
+            return null;
+        },
+    });
+    assert.equal(rev, null);
 });

@@ -29,7 +29,7 @@ import {
 } from '../../components/ui';
 import { describeApiError } from '../../lib/errors';
 import { formatDate, formatTime } from '../../lib/format';
-import { initialSaveState, saveStateReducer } from '../../lib/saveState';
+import { flushDraftBeforeFinalize, initialSaveState, saveStateReducer } from '../../lib/saveState';
 import { createUlid } from '../../lib/ulid';
 import { AssessmentScorePanel } from './AssessmentScorePanel';
 import { VoidRecordDialog } from './VoidRecordDialog';
@@ -244,22 +244,17 @@ export function AssessmentSheetPage() {
         setActionError(null);
         setActionBusy(true);
         try {
-            // Tunggu hasil simpan draf sebelum finalisasi
-            let rev = lockVersion;
-            if (savingPromiseRef.current) {
-                const waited = await savingPromiseRef.current;
-                if (waited === null) {
-                    setActionError('Simpan draf belum berhasil. Perbaiki dulu sebelum menyimpan nilai.');
-                    return;
-                }
-                rev = waited;
-            } else if (dirtyRef.current || saveStatus.phase === 'dirty' || saveStatus.phase === 'error') {
-                const savedRev = await performSave();
-                if (savedRev === null) {
-                    setActionError('Simpan draf belum berhasil. Perbaiki dulu sebelum menyimpan nilai.');
-                    return;
-                }
-                rev = savedRev;
+            // Tunggu simpan berjalan lalu simpan ulang bila guru masih mengubah isian di tengah simpan
+            const rev = await flushDraftBeforeFinalize({
+                getInFlight: () => savingPromiseRef.current,
+                isDirty: () => dirtyRef.current,
+                hasSaveError: () => saveStatus.phase === 'dirty' || saveStatus.phase === 'error',
+                getCurrentRevision: () => lockVersion,
+                save: performSave,
+            });
+            if (rev === null) {
+                setActionError('Simpan draf belum berhasil. Perbaiki dulu sebelum menyimpan nilai.');
+                return;
             }
 
             const result = await assessment_finalize({ id: work.id, expectedRevision: rev });

@@ -55,3 +55,41 @@ export function formatSaveStatusText(state: SaveStatus): string {
             return 'Perlu muat ulang';
     }
 }
+
+export type FlushDraftOptions = {
+    getInFlight: () => Promise<number | null> | null;
+    isDirty: () => boolean;
+    hasSaveError: () => boolean;
+    save: () => Promise<number | null>;
+    getCurrentRevision: () => number;
+    maxAttempts?: number;
+};
+
+/**
+ * Tunggu simpan draf yang sedang berjalan dan ulangi simpan bila masih ada
+ * perubahan baru sebelum finalisasi. Mengembalikan lockVersion terbaru, atau
+ * null bila simpan gagal / melebihi batas percobaan.
+ */
+export async function flushDraftBeforeFinalize(options: FlushDraftOptions): Promise<number | null> {
+    const maxAttempts = options.maxAttempts ?? 10;
+    let rev = options.getCurrentRevision();
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const inFlight = options.getInFlight();
+        if (inFlight) {
+            const waited = await inFlight;
+            if (waited === null) return null;
+            rev = waited;
+            continue;
+        }
+        if (options.isDirty() || (attempt === 0 && options.hasSaveError())) {
+            const saved = await options.save();
+            if (saved === null) return null;
+            rev = saved;
+            continue;
+        }
+        return rev;
+    }
+
+    return null;
+}
