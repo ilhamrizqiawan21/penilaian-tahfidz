@@ -1,0 +1,294 @@
+/* Tata letak per layar, token kata mushaf/Al-Qur'an, responsivitas 1024 px, dan cetak A4 */
+
+/* ---------- Layout helpers ---------- */
+.split-today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 392px;
+  gap: 16px;
+  align-items: start;
+  min-height: 0;
+}
+
+.today-form-card {
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.today-form-card .textarea-control {
+  min-height: 44px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.split-master {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-height: 0;
+}
+
+.split-assessment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+  min-height: 0;
+  flex: 1;
+}
+
+.split-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+}
+
+.split-guardian {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stack-md {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stack-lg {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.row-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.helper-footer {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+/* ---------- Mushaf / Quran word tokens ---------- */
+.ayah-block {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.ayah-block:last-child {
+  border-bottom: 0;
+}
+
+.ayah-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  direction: rtl;
+  font-family: var(--font-quran);
+  font-size: var(--quran-size);
+  line-height: 2.3;
+}
+
+.word-token {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1.9;
+  color: var(--foreground);
+}
+
+.word-token:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--border);
+}
+
+.word-token.is-marked {
+  background: var(--tint-attention);
+  border-color: var(--accent-attention);
+  color: var(--foreground);
+}
+
+.ayah-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--input);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  direction: ltr;
+}
+
+.ayah-marker:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+
+.ayah-marker.is-marked {
+  background: var(--tint-attention);
+  border-color: var(--accent-attention);
+  color: var(--accent-attention);
+}
+
+.ayah-marker.is-note {
+  border-style: dashed;
+  border-color: var(--warning);
+}
+
+/* ---------- Responsive (1024 px minimum) ---------- */
+@media (max-width: 1180px) {
+  :root {
+    --sidebar-width: 210px;
+  }
+
+  .split-today {
+    grid-template-columns: minmax(0, 1fr) 304px;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .split-today .data-table th,
+  .split-today .data-table td {
+    padding: 0 8px;
+    width: auto !important;
+  }
+
+  .split-today .data-table th {
+    font-size: 11.5px;
+  }
+
+  .split-today .col-pita {
+    display: none;
+  }
+
+  .split-today .toolbar-bordered {
+    padding: 10px 12px;
+  }
+
+  .workspace-body {
+    padding: 16px;
+    overflow-x: hidden;
+  }
+
+  .split-assessment {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  .split-profile {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  .split-guardian {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  .guardian-wa-card {
+    grid-column: 1 / -1;
+  }
+
+  .split-master {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+/* ---------- Print (A4 Rekap wali) ---------- */
+.a4-preview {
+  width: 100%;
+  max-width: 480px;
+  min-height: 620px;
+  padding: 28px;
+  background: #ffffff;
+  color: #162018;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 11px;
+  line-height: 1.45;
+  --foreground: #162018;
+  --muted-foreground: #565d57;
+  --border: #dce1dd;
+  --input: #7b837c;
+  --primary: #007f35;
+}
+
+.a4-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid #dce1dd;
+}
+
+@media print {
+  .sidebar,
+  .topbar,
+  .no-print,
+  .page-header,
+  .guardian-settings-card,
+  .guardian-wa-card {
+    display: none !important;
+  }
+
+  .app-shell,
+  .app-main,
+  .workspace-body {
+    display: block;
+    height: auto;
+    overflow: visible;
+    padding: 0;
+    background: #ffffff;
+  }
+
+  .split-guardian {
+    display: block;
+  }
+
+  .a4-preview {
+    max-width: none;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    min-height: auto;
+  }
+}

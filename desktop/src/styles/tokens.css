@@ -1,0 +1,227 @@
+/* Token visual Mutaba'ah Tahfidz sesuai docs/DESIGN.md (disetujui pemilik 19 Des 2026) */
+
+:root {
+  /* Tipografi */
+  --font-ui: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-quran: 'Amiri Quran', 'Traditional Arabic', serif;
+  --quran-size: 28px;
+
+  /* Skala radius */
+  --radius-sm: 4px;
+  --radius-control: 6px;
+  --radius-panel: 8px;
+
+  /* Ukuran tata letak */
+  --sidebar-width: 240px;
+  --sidebar-rail-width: 64px;
+  --topbar-height: 52px;
+
+  /* Tema terang (default) */
+  --background: oklch(0.977 0.006 150);
+  --card: oklch(1 0 0);
+  --foreground: oklch(0.23 0.02 150);
+  --muted-foreground: oklch(0.47 0.014 150);
+  --border: oklch(0.905 0.008 150);
+  --input: oklch(0.60 0.014 150);
+  --primary: oklch(0.52 0.15 150);
+  --primary-foreground: oklch(1 0 0);
+  --tint-primary: oklch(0.96 0.035 150);
+  --accent-attention: oklch(0.52 0.15 45);
+  --tint-attention: oklch(0.95 0.03 45);
+  --success: oklch(0.50 0.12 155);
+  --warning: oklch(0.52 0.11 70);
+  --destructive: oklch(0.53 0.19 27);
+  --destructive-foreground: oklch(1 0 0);
+  --ring: var(--primary);
+  --hover: oklch(0.955 0.01 150);
+
+  /* Peta kategori kegiatan (tidak dipakai untuk status) */
+  --chart-1: oklch(0.50 0.09 195); /* Ziyadah */
+  --chart-2: oklch(0.50 0.13 255); /* Murajaah */
+  --chart-3: oklch(0.50 0.14 305); /* Tasmi' */
+  --chart-4: oklch(0.52 0.11 80);  /* Penilaian */
+  --chart-5: oklch(0.52 0.16 350); /* Target */
+  --chart-6: oklch(0.52 0.03 250); /* Libur */
+
+  /* Bayangan khusus dialog dan popover */
+  --shadow-dialog: 0 12px 32px rgba(0, 0, 0, 0.18);
+  --shadow-popover: 0 6px 20px rgba(0, 0, 0, 0.12);
+
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --background: oklch(0.185 0.012 150);
+  --card: oklch(0.225 0.013 150);
+  --foreground: oklch(0.95 0.008 150);
+  --muted-foreground: oklch(0.75 0.012 150);
+  --border: oklch(0.33 0.014 150);
+  --input: oklch(0.52 0.014 150);
+  --primary: oklch(0.80 0.17 150);
+  --primary-foreground: oklch(0.22 0.04 150);
+  --tint-primary: oklch(0.31 0.05 150);
+  --accent-attention: oklch(0.76 0.13 50);
+  --tint-attention: oklch(0.30 0.04 45);
+  --success: oklch(0.75 0.13 155);
+  --warning: oklch(0.80 0.12 75);
+  --destructive: oklch(0.70 0.16 27);
+  --destructive-foreground: oklch(0.18 0.03 27);
+  --ring: var(--primary);
+  --hover: oklch(0.26 0.015 150);
+
+  --chart-1: oklch(0.74 0.10 195);
+  --chart-2: oklch(0.72 0.11 255);
+  --chart-3: oklch(0.72 0.12 305);
+  --chart-4: oklch(0.78 0.11 80);
+  --chart-5: oklch(0.74 0.13 350);
+  --chart-6: oklch(0.72 0.03 250);
+
+  --shadow-dialog: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --shadow-popover: 0 6px 20px rgba(0, 0, 0, 0.36);
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--foreground);
+  background: var(--background);
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a[href],
+button:not(:disabled),
+summary,
+select:not(:disabled),
+label[for],
+[role='button']:not([aria-disabled='true']),
+[role='tab']:not([aria-disabled='true']),
+[role='switch']:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.surah-opening {
+  font-family: var(--font-quran);
+  font-size: calc(var(--quran-size) * 0.85);
+  line-height: 2;
+  text-align: center;
+  color: var(--muted-foreground);
+  margin-bottom: 4px;
+}
+
+.surah-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 8px 0 4px;
+  padding: 8px 0;
+  border-block: 1px solid var(--border);
+}
+
+.surah-heading-arabic {
+  font-family: var(--font-quran);
+  font-size: calc(var(--quran-size) * 0.9);
+  line-height: 1.6;
+}
+
+.surah-heading-local {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.quran-text {
+  font-family: var(--font-quran);
+  font-size: var(--quran-size);
+  line-height: 2.3;
+  direction: rtl;
+  text-align: right;
+  font-weight: 400;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

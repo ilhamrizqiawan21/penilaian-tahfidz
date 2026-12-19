@@ -1,13 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AssessmentHttpError, assessmentRequest } from '../../Assessment/http';
+import { mergeDraft, type DraftConflict, type DraftContent, type DraftEvent as Event, type Override, type Range, type Side } from '../../Assessment/mergeDraft';
 
-type Range = { startSurah: number; startAyah: number; endSurah: number; endAyah: number };
 type Rule = { id: string; name: string; deduction_points: string; criterion?: string };
 type Criterion = { id: string; name: string; method: 'direct' | 'deduction'; min_score: string; max_score: string; rules: Rule[] };
 type AyahWord = { id: string; ayah_id: string; position: number; text_or_glyph: string };
 type Ayah = { id: string; number: number; global_order: number; surah_number: number; surah_name: string; text_uthmani: string | null; words: AyahWord[] };
-type Event = { id: string; kind: 'note' | 'penalty'; ayah_id: string; edition_word_id?: string | null; rule_id?: string | null; note?: string | null; active: boolean };
 type Detail = {
     id: string;
     record_id: string;
@@ -38,6 +37,33 @@ type Preview = {
 type SaveResponse = { lock_version: number; preview: Preview };
 type FinalResponse = Preview & { lock_version: number; unrounded_score: string };
 
+type DraftPayload = {
+    lock_version: number;
+    mutation_id: string;
+    direct: DraftContent['direct'];
+    overrides: DraftContent['overrides'];
+    actual_ranges: Range[];
+    events: Event[];
+    last_ayah_id: string | null;
+    notes: string;
+};
+
+function draftPayload(content: DraftContent, lockVersion: number): DraftPayload {
+    const { ranges, lastAyahId, ...rest } = content;
+    return { ...rest, lock_version: lockVersion, mutation_id: crypto.randomUUID(), actual_ranges: ranges, last_ayah_id: lastAyahId };
+}
+
+function draftContent(data: Detail): DraftContent {
+    return {
+        direct: Object.fromEntries(data.scores.filter((item) => item.direct_input !== null).map((item) => [item.criterion_id, item.direct_input ?? ''])),
+        overrides: Object.fromEntries(data.scores.filter((item) => item.override_raw !== null).map((item) => [item.criterion_id, { raw: item.override_raw ?? '', reason: item.override_reason ?? '' }])),
+        ranges: data.actual_ranges,
+        events: data.events.map((item) => ({ id: item.client_event_id, kind: item.kind, ayah_id: item.ayah_id, edition_word_id: item.edition_word_id, rule_id: item.mistake_rule_id, note: item.note, active: item.retracted_at === null })),
+        lastAyahId: data.last_ayah_id,
+        notes: data.notes ?? '',
+    };
+}
+
 const blankRange = (): Range => ({ startSurah: 1, startAyah: 1, endSurah: 1, endAyah: 1 });
 
 export default function AssessmentWork({ assessmentId }: { assessmentId: string }) {
@@ -54,35 +80,48 @@ export default function AssessmentWork({ assessmentId }: { assessmentId: string 
     const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
     const [activeNoteAyah, setActiveNoteAyah] = useState<string | null>(null);
     const [lockVersion, setLockVersion] = useState(0);
-    const [state, setState] = useState<'loading' | 'unsaved' | 'saving' | 'saved' | 'uncertain' | 'conflict' | 'final'>('loading');
+    const [state, setState] = useState<'loading' | 'unsaved' | 'saving' | 'saved' | 'uncertain' | 'conflict' | 'load_failed' | 'final'>('loading');
     const [error, setError] = useState('');
     const [problemEventId, setProblemEventId] = useState<string | null>(null);
     const [preview, setPreview] = useState<Preview | null>(null);
-    const [pendingSave, setPendingSave] = useState<unknown>(null);
+    const [pendingSave, setPendingSave] = useState<DraftPayload | null>(null);
     const [pendingFinal, setPendingFinal] = useState<unknown>(null);
+
+    // Isi server terakhir yang dikenal tab ini, pembanding saat terjadi konflik revisi
+    const [baseline, setBaseline] = useState<DraftContent | null>(null);
+    const [fieldConflicts, setFieldConflicts] = useState<DraftConflict[]>([]);
 
     // Mushaf display settings
     const [viewMode, setViewMode] = useState<'sheet' | 'detail'>('sheet');
     const [zoom, setZoom] = useState(1.2);
 
-    useEffect(() => {
+    const applyContent = useCallback((content: DraftContent) => {
+        setDirect(content.direct);
+        setOverrides(content.overrides);
+        setRanges(content.ranges);
+        setEvents(content.events);
+        setLastAyahId(content.lastAyahId);
+        setNotes(content.notes);
+    }, []);
+
+    const load = useCallback(() => {
         void assessmentRequest<Detail>(`/assessments/${assessmentId}`, 'GET').then((data) => {
+            const content = draftContent(data);
             setDetail(data);
             setAyahs(data.ayahs);
             setHasMore(data.has_more_ayahs);
-            setRanges(data.actual_ranges);
             setLockVersion(data.lock_version);
-            setDirect(Object.fromEntries(data.scores.filter((item) => item.direct_input !== null).map((item) => [item.criterion_id, item.direct_input ?? ''])));
-            setOverrides(Object.fromEntries(data.scores.filter((item) => item.override_raw !== null).map((item) => [item.criterion_id, { raw: item.override_raw ?? '', reason: item.override_reason ?? '' }])));
-            setEvents(data.events.map((item) => ({ id: item.client_event_id, kind: item.kind, ayah_id: item.ayah_id, edition_word_id: item.edition_word_id, rule_id: item.mistake_rule_id, note: item.note, active: item.retracted_at === null })));
-            setNotes(data.notes ?? '');
-            setLastAyahId(data.last_ayah_id);
+            setBaseline(content);
+            applyContent(content);
+            setError('');
             setState(data.status === 'draft' ? 'saved' : 'final');
         }).catch((failure) => {
             setError(failure instanceof Error ? failure.message : 'Sesi belum dapat dimuat.');
-            setState('conflict');
+            setState('load_failed');
         });
-    }, [assessmentId]);
+    }, [assessmentId, applyContent]);
+
+    useEffect(load, [load]);
 
     const editable = detail?.status === 'draft' && state !== 'uncertain' && state !== 'saving' && state !== 'conflict' && state !== 'final';
 
@@ -187,10 +226,11 @@ export default function AssessmentWork({ assessmentId }: { assessmentId: string 
     }
 
     async function save(retry = false) {
-        const payload = (retry ? pendingSave : { lock_version: lockVersion, mutation_id: crypto.randomUUID(), direct, overrides, actual_ranges: ranges, events, last_ayah_id: lastAyahId, notes }) as
-            | { events: Event[] }
-            | null;
-        if (!payload) return;
+        const payload = retry ? pendingSave : draftPayload({ direct, overrides, ranges, events, lastAyahId, notes }, lockVersion);
+        if (payload) await submitDraft(payload);
+    }
+
+    async function submitDraft(payload: DraftPayload) {
         setPendingSave(payload);
         setState('saving');
         setError('');
@@ -199,6 +239,7 @@ export default function AssessmentWork({ assessmentId }: { assessmentId: string 
             const saved = await assessmentRequest<SaveResponse>(`/assessments/${assessmentId}/draft`, 'PUT', payload);
             setLockVersion(saved.lock_version);
             setPreview(saved.preview);
+            setBaseline({ direct: payload.direct, overrides: payload.overrides, ranges: payload.actual_ranges, events: payload.events, lastAyahId: payload.last_ayah_id, notes: payload.notes });
             setPendingSave(null);
             setState('saved');
         } catch (failure) {
@@ -251,41 +292,51 @@ export default function AssessmentWork({ assessmentId }: { assessmentId: string 
 
     const [reconciling, setReconciling] = useState(false);
 
-    async function reconcileAndReapply() {
+    async function reconcileAndReapply(prefer?: Side) {
+        if (!baseline) return;
         setReconciling(true);
         setError('');
         try {
             const latest = await assessmentRequest<Detail>(`/assessments/${assessmentId}`, 'GET');
+            if (latest.status !== 'draft') {
+                setError('Sesi ini sudah difinalkan atau dibatalkan di tempat lain. Muat ulang untuk melihat data terbaru.');
+                return;
+            }
+            const server = draftContent(latest);
+            const { merged, conflicts } = mergeDraft(baseline, { direct, overrides, ranges, events, lastAyahId, notes }, server, prefer);
+            // Pilihan hanya berlaku untuk perbedaan yang sudah dilihat guru
+            if (conflicts.length > 0 && (!prefer || JSON.stringify(conflicts) !== JSON.stringify(fieldConflicts))) {
+                setFieldConflicts(conflicts);
+                return;
+            }
             setDetail(latest);
             setLockVersion(latest.lock_version);
-            const payload = {
-                lock_version: latest.lock_version,
-                mutation_id: crypto.randomUUID(),
-                direct,
-                overrides,
-                actual_ranges: ranges,
-                events,
-                last_ayah_id: lastAyahId,
-                notes,
-            };
-            setPendingSave(payload);
-            setState('saving');
-            const saved = await assessmentRequest<SaveResponse>(`/assessments/${assessmentId}/draft`, 'PUT', payload);
-            setLockVersion(saved.lock_version);
-            setPreview(saved.preview);
-            setPendingSave(null);
-            setState('saved');
+            setBaseline(server);
+            applyContent(merged);
+            setFieldConflicts([]);
+            await submitDraft(draftPayload(merged, latest.lock_version));
         } catch (failure) {
-            if (failure instanceof AssessmentHttpError) {
-                setPendingSave(null);
-                setState(failure.status === 409 ? 'conflict' : 'unsaved');
-                setError(`Sinkronisasi draf gagal: ${failure.message}`);
-            } else {
-                setState('uncertain');
-                setError('Sambungan terputus saat mencoba sinkronisasi draf.');
-            }
+            setError(`Data terbaru belum dapat diambil: ${failure instanceof Error ? failure.message : 'sambungan terputus.'} Isian Anda tetap ada di layar ini.`);
         } finally {
             setReconciling(false);
+        }
+    }
+
+    function describeConflict(conflict: DraftConflict): { label: string; local: string; server: string } {
+        const criterion = 'criterionId' in conflict
+            ? detail?.rubric.criteria.find((item) => item.id === conflict.criterionId)?.name ?? 'Kriteria'
+            : '';
+        const range = (items: Range[]) => items.map((r) => `${r.startSurah}:${r.startAyah}–${r.endSurah}:${r.endAyah}`).join(', ');
+        const override = (item?: Override) => (item ? `${item.raw} (${item.reason})` : '');
+        switch (conflict.field) {
+            case 'direct':
+                return { label: `Nilai ${criterion}`, local: conflict.local ?? '', server: conflict.server ?? '' };
+            case 'overrides':
+                return { label: `Penyesuaian nilai ${criterion}`, local: override(conflict.local), server: override(conflict.server) };
+            case 'ranges':
+                return { label: 'Bacaan aktual', local: range(conflict.local), server: range(conflict.server) };
+            case 'notes':
+                return { label: 'Catatan', local: conflict.local, server: conflict.server };
         }
     }
 
@@ -308,7 +359,7 @@ export default function AssessmentWork({ assessmentId }: { assessmentId: string 
                     </div>
                     <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                         <p className="save-status" data-state={state} role="status">
-                            {state === 'saving' ? 'Menyimpan…' : state === 'saved' ? 'Tersimpan di server' : state === 'unsaved' ? 'Perubahan belum tersimpan' : state === 'uncertain' ? 'Belum diketahui apakah tersimpan' : state === 'conflict' ? 'Konflik atau gagal memuat' : state === 'final' ? 'Hasil Final' : 'Memuat…'}
+                            {state === 'saving' ? 'Menyimpan…' : state === 'saved' ? 'Tersimpan di server' : state === 'unsaved' ? 'Perubahan belum tersimpan' : state === 'uncertain' ? 'Belum diketahui apakah tersimpan' : state === 'conflict' ? 'Perlu digabungkan' : state === 'load_failed' ? 'Gagal memuat' : state === 'final' ? 'Hasil Final' : 'Memuat…'}
                         </p>
                         {preview && preview.display_score && (
                             <span className="demo-badge" style={{ fontSize: '0.85rem', padding: '6px 14px' }}>
@@ -326,18 +377,55 @@ export default function AssessmentWork({ assessmentId }: { assessmentId: string 
                         </button>
                     </div>
                 )}
+                {state === 'load_failed' && (
+                    <div className="master-actions" style={{ margin: '14px 0' }}>
+                        <button type="button" onClick={() => { setState('loading'); setError(''); load(); }} style={{ minHeight: '44px' }}>
+                            Coba muat lagi
+                        </button>
+                    </div>
+                )}
                 {state === 'conflict' && (
                     <div className="card" style={{ margin: '14px 0', padding: '14px 18px', border: '1px solid #e4c995', background: '#fffcf5', borderRadius: '10px' }} role="alert">
                         <p style={{ fontWeight: 600, color: '#8a5200', margin: '0 0 6px' }}>
                             ⚠️ Konflik Revisi: Data sesi di server telah diperbarui dari tab atau proses lain.
                         </p>
                         <p style={{ fontSize: '0.88rem', margin: '0 0 12px', color: 'var(--ink)' }}>
-                            Draf dan anotasi lokal Anda masih tersimpan di layar ini. Anda dapat mencoba menerapkan dan menyimpan ulang draf lokal ke versi terbaru di server, atau memuat ulang server (perubahan di tab ini akan dibuang).
+                            Draf dan anotasi lokal Anda masih ada di layar ini. Penggabungan mempertahankan anotasi dari kedua tempat; isian yang diubah berbeda akan ditanyakan dulu. Memuat ulang akan membuang perubahan di tab ini.
                         </p>
+                        {fieldConflicts.length > 0 && (
+                            <table style={{ margin: '0 0 12px', fontSize: '0.88rem' }}>
+                                <thead>
+                                    <tr><th scope="col">Isian berbeda</th><th scope="col">Di tab ini</th><th scope="col">Di server</th></tr>
+                                </thead>
+                                <tbody>
+                                    {fieldConflicts.map((conflict) => {
+                                        const row = describeConflict(conflict);
+                                        return (
+                                            <tr key={row.label}>
+                                                <th scope="row">{row.label}</th>
+                                                <td>{row.local || '(kosong)'}</td>
+                                                <td>{row.server || '(kosong)'}</td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        )}
                         <div className="master-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                            <button type="button" className="primary" onClick={() => void reconcileAndReapply()} disabled={reconciling} style={{ minHeight: '44px' }}>
-                                {reconciling ? 'Menyinkronkan…' : 'Sinkronkan & Simpan Ulang Draf Lokal'}
-                            </button>
+                            {fieldConflicts.length > 0 ? (
+                                <>
+                                    <button type="button" className="primary" onClick={() => void reconcileAndReapply('local')} disabled={reconciling} style={{ minHeight: '44px' }}>
+                                        Gabungkan, pakai isian tab ini
+                                    </button>
+                                    <button type="button" onClick={() => void reconcileAndReapply('server')} disabled={reconciling} style={{ minHeight: '44px' }}>
+                                        Gabungkan, pakai isian server
+                                    </button>
+                                </>
+                            ) : (
+                                <button type="button" className="primary" onClick={() => void reconcileAndReapply()} disabled={reconciling} style={{ minHeight: '44px' }}>
+                                    {reconciling ? 'Menggabungkan…' : 'Gabungkan dan simpan'}
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 style={{ minHeight: '44px' }}

@@ -1,0 +1,28 @@
+[package]
+name = "tahfidz_core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+argon2 = "0.5"
+chacha20poly1305 = "0.10"
+zeroize = "1"
+sha2 = "0.11"
+tempfile = "3.27.0"
+flate2 = "1.1"
+roxmltree = "0.21"
+chrono = "0.4"
+chrono-tz = "0.10"
+ulid = "1"
+serde_json = "1"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+rust_decimal = "1.43.0"
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+rust_decimal_macros = "1.40.0"
+
+# Compression, hashing and JSON dominate the backup tests; optimize them in debug builds.
+[profile.dev.package."*"]
+opt-level = 2
