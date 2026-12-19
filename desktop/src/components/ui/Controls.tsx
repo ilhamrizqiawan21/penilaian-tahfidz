@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { IconButton } from './Button';
-import { Kbd } from './Kbd';
 
 export type SegmentedOption<T extends string> = {
     value: T;
     label: string;
     icon?: ReactNode;
-    shortcut?: string;
     disabled?: boolean;
 };
 
@@ -46,7 +44,6 @@ export function SegmentedControl<T extends string>({
                     >
                         {opt.icon}
                         <span>{opt.label}</span>
-                        {opt.shortcut && <Kbd>{opt.shortcut}</Kbd>}
                     </button>
                 );
             })}
@@ -61,7 +58,6 @@ export function Stepper({
     max = 999,
     step = 1,
     formatValue,
-    showShortcuts = false,
     decrementLabel = 'Kurangi',
     incrementLabel = 'Tambah',
 }: {
@@ -71,7 +67,6 @@ export function Stepper({
     max?: number;
     step?: number;
     formatValue?: (value: number) => string;
-    showShortcuts?: boolean;
     decrementLabel?: string;
     incrementLabel?: string;
 }) {
@@ -96,12 +91,6 @@ export function Stepper({
             >
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
             </IconButton>
-            {showShortcuts && (
-                <span className="row-inline" style={{ marginLeft: 'auto', gap: 4 }}>
-                    <Kbd>−</Kbd>
-                    <Kbd>+</Kbd>
-                </span>
-            )}
         </div>
     );
 }

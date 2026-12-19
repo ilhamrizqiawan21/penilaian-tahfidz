@@ -281,9 +281,9 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                         setKind(k);
                     }}
                     options={[
-                        { value: 'ziyadah', label: 'Ziyadah', shortcut: 'Z', icon: <BookOpen size={15} strokeWidth={1.75} style={{ color: 'var(--chart-1)' }} aria-hidden="true" /> },
-                        { value: 'murajaah', label: 'Murajaah', shortcut: 'M', icon: <Repeat size={15} strokeWidth={1.75} style={{ color: 'var(--chart-2)' }} aria-hidden="true" /> },
-                        { value: 'tasmi', label: 'Tasmi’', shortcut: 'T', icon: <Mic size={15} strokeWidth={1.75} style={{ color: 'var(--chart-3)' }} aria-hidden="true" /> },
+                        { value: 'ziyadah', label: 'Ziyadah', icon: <BookOpen size={15} strokeWidth={1.75} style={{ color: 'var(--chart-1)' }} aria-hidden="true" /> },
+                        { value: 'murajaah', label: 'Murajaah', icon: <Repeat size={15} strokeWidth={1.75} style={{ color: 'var(--chart-2)' }} aria-hidden="true" /> },
+                        { value: 'tasmi', label: 'Tasmi’', icon: <Mic size={15} strokeWidth={1.75} style={{ color: 'var(--chart-3)' }} aria-hidden="true" /> },
                     ]}
                 />
             </Field>
@@ -374,10 +374,9 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                             resetAttemptId();
                             setFluencyId(id);
                         }}
-                        options={activeFluency.slice(0, 3).map((fl, i) => ({
+                        options={activeFluency.slice(0, 3).map((fl) => ({
                             value: fl.id,
                             label: fl.name,
-                            shortcut: String(i + 1),
                         }))}
                     />
                 </Field>
@@ -388,7 +387,6 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                     value={mistakes}
                     min={0}
                     max={99}
-                    showShortcuts
                     decrementLabel="Kurangi jumlah salah"
                     incrementLabel="Tambah jumlah salah"
                     onChange={(v) => {
@@ -415,7 +413,6 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                 <Button
                     variant="primary"
                     fullWidth
-                    shortcut="⇧ Enter"
                     disabled={saving || Boolean(rangeError)}
                     onClick={() => void handleSubmit(true)}
                 >
@@ -423,7 +420,6 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                 </Button>
                 <Button
                     variant="secondary"
-                    shortcut="Enter"
                     disabled={saving || Boolean(rangeError)}
                     onClick={() => void handleSubmit(false)}
                 >

@@ -209,11 +209,6 @@
     overflow-x: hidden;
   }
 
-  .segmented.is-full .segmented-item .kbd,
-  .today-form-card .btn .kbd {
-    display: none;
-  }
-
   .split-assessment {
     grid-template-columns: minmax(0, 1fr) 300px;
   }

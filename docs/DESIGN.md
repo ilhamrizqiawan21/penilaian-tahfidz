@@ -86,7 +86,7 @@ Skala default foundation (`text-xs` 12 … `text-3xl` 30), dasar panel `text-sm`
 - Jendela minimum 1024×640, sasaran utama 1366×768. **Penyimpangan UI-1**: aplikasi desktop tidak punya tampilan 360 px; diuji pada 1024, 1366, dan 1920 px. Dicatat di sini sebagai override.
 - Sidebar putih 240 px (ciut 64 px) dengan grup berikon: **Halaqah** (Hari ini, Santri, Penilaian, Al-Qur'an), **Laporan** (Rekap hafalan), **Persiapan** (Kelompok halaqah, Kurikulum hafalan, Kriteria nilai, Kalender libur), **Lainnya** (Pengaturan, Cadangan data). Pengaturan punya tab Umum, Setoran dan kelancaran, Riwayat perubahan, Tentang aplikasi. Item aktif: latar `--tint-primary`, teks `--primary` 600, garis 3 px kiri; tetap terlihat saat diciutkan.
 - Topbar tipis: breadcrumb, pilih kelompok halaqah, tanggal aktif, switch tema. Judul halaman di area kerja (`text-2xl`).
-- Pintasan keyboard di dalam aplikasi (kebutuhan produk, aturan 07 terpenuhi): `↑/↓` santri, `Z/M/T` jenis setoran, `1–3` kelancaran, `+/−` jumlah salah, `Enter` simpan, `Shift+Enter` simpan lalu santri berikutnya, `Ctrl+Z` undo anotasi.
+- Pintasan keyboard tetap aktif tetapi tidak ditampilkan di antarmuka.
 
 ## Fokus per layar
 

@@ -352,7 +352,7 @@ export function OnboardingPage() {
                             </Field>
                             <div className="row-between" style={{ paddingTop: 8 }}>
                                 <Button variant="ghost" onClick={() => setStep(1)} disabled={busy}>Kembali</Button>
-                                <Button type="submit" variant="primary" shortcut="Enter" disabled={busy}>
+                                <Button type="submit" variant="primary" disabled={busy}>
                                     {busy ? 'Menyimpan…' : 'Lanjut'}
                                 </Button>
                             </div>
@@ -395,7 +395,7 @@ export function OnboardingPage() {
                             </InfoBanner>
                             <div className="row-between" style={{ paddingTop: 8 }}>
                                 <Button variant="ghost" onClick={() => setStep(2)} disabled={busy}>Kembali</Button>
-                                <Button type="submit" variant="primary" shortcut="Enter" disabled={busy}>
+                                <Button type="submit" variant="primary" disabled={busy}>
                                     {busy ? 'Menyimpan…' : 'Lanjut'}
                                 </Button>
                             </div>
@@ -453,7 +453,7 @@ export function OnboardingPage() {
                             />
                             <div className="row-between" style={{ paddingTop: 8 }}>
                                 <Button variant="ghost" onClick={() => setStep(3)} disabled={busy}>Kembali</Button>
-                                <Button type="submit" variant="primary" shortcut="Enter" disabled={busy}>
+                                <Button type="submit" variant="primary" disabled={busy}>
                                     {busy ? 'Menyiapkan…' : 'Selesai dan mulai'}
                                 </Button>
                             </div>

@@ -20,7 +20,7 @@ import {
     Sun,
     Users,
 } from 'lucide-react';
-import { BrandMark, IconButton, Kbd } from '../ui';
+import { BrandMark, IconButton } from '../ui';
 import { useApp } from '../../state/AppContext';
 import { diffDays, formatDateShortDay, formatDateTimeShort, localTodayISO } from '../../lib/format';
 
@@ -186,17 +186,10 @@ export function AppShell({
                     aria-expanded={!sidebarCollapsed}
                     aria-controls="main-nav"
                     aria-label={sidebarCollapsed ? 'Tampilkan menu' : 'Sembunyikan menu'}
-                    title={sidebarCollapsed ? 'Tampilkan menu (Ctrl+B)' : 'Sembunyikan menu (Ctrl+B)'}
+                    title={sidebarCollapsed ? 'Tampilkan menu' : 'Sembunyikan menu'}
                 >
                     <PanelLeft size={16} strokeWidth={1.75} aria-hidden="true" />
-                    {!sidebarCollapsed && (
-                        <>
-                            <span>Sembunyikan menu</span>
-                            <span style={{ marginLeft: 'auto' }}>
-                                <Kbd>Ctrl B</Kbd>
-                            </span>
-                        </>
-                    )}
+                    {!sidebarCollapsed && <span>Sembunyikan menu</span>}
                 </button>
             </aside>
 

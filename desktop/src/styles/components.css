@@ -1,4 +1,4 @@
-/* Komponen UI dasar: kartu, tombol, kbd, input, pilihan cepat, penghitung, status, dan pita 30 juz */
+/* Komponen UI dasar: kartu, tombol, input, pilihan cepat, penghitung, status, dan pita 30 juz */
 
 /* ---------- Card ---------- */
 .card {
@@ -146,28 +146,6 @@
 
 .icon-btn:disabled {
   opacity: 0.4;
-}
-
-/* ---------- Kbd ---------- */
-.kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  padding: 1px 5px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--muted-foreground);
-  font-family: var(--font-ui);
-}
-
-.kbd-on-solid {
-  border-color: currentColor;
-  color: currentColor;
-  opacity: 0.85;
 }
 
 /* ---------- Inputs & Fields ---------- */
@@ -364,12 +342,6 @@
   padding: 0 6px;
   gap: 4px;
   font-size: 12.5px;
-}
-
-.segmented-item .kbd {
-  font-size: 10px;
-  padding: 0 4px;
-  min-width: 16px;
 }
 
 .segmented-item:hover:not(:disabled):not(.is-selected) {

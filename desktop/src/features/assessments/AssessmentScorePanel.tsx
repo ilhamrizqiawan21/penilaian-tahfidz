@@ -1,6 +1,6 @@
 import type { AssessmentWork, ScoreResultDto } from '../../api/types';
 import { formatDecimal } from '../../lib/format';
-import { Card, Field, Kbd, TextInput } from '../../components/ui';
+import { Card, Field, TextInput } from '../../components/ui';
 
 export function AssessmentScorePanel({
     work,
@@ -112,9 +112,8 @@ export function AssessmentScorePanel({
             <div className="stack-sm" style={{ paddingTop: 4 }}>
                 <div className="row-between">
                     <span style={{ fontSize: 13, fontWeight: 600 }}>Kesalahan hafalan</span>
-                    <span className="row-inline tnum" style={{ gap: 6, fontSize: 12, color: 'var(--muted-foreground)' }}>
-                        <span>{activePenalties.length} · −{formatDecimal(totalDeductions, { trimZeros: true })}</span>
-                        {!readOnly && <Kbd>Ctrl Z</Kbd>}
+                    <span className="tnum" style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
+                        {activePenalties.length} · −{formatDecimal(totalDeductions, { trimZeros: true })}
                     </span>
                 </div>
                 {activePenalties.length === 0 ? (

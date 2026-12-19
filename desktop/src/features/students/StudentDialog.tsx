@@ -107,7 +107,7 @@ export function StudentDialog({
             actions={
                 <>
                     <Button variant="ghost" onClick={onClose} disabled={saving}>Batal</Button>
-                    <Button type="submit" form="student-dialog-form" variant="primary" shortcut="Enter" disabled={saving}>
+                    <Button type="submit" form="student-dialog-form" variant="primary" disabled={saving}>
                         {saving ? 'Menyimpan…' : 'Simpan santri'}
                     </Button>
                 </>

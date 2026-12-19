@@ -10,7 +10,6 @@ import {
     EmptyState,
     ErrorState,
     JuzStrip,
-    Kbd,
     PageHeader,
     SegmentedControl,
     SkeletonRows,
@@ -153,7 +152,6 @@ export function StudentsPage() {
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Cari nama, kode, atau wali"
                         icon={<Search size={16} strokeWidth={1.75} aria-hidden="true" />}
-                        trailing={<Kbd>/</Kbd>}
                         aria-label="Cari santri"
                     />
                 </div>

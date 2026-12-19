@@ -10,7 +10,6 @@ import {
     EmptyState,
     ErrorState,
     JuzStrip,
-    Kbd,
     PageHeader,
     SegmentedControl,
     SkeletonRows,
@@ -275,7 +274,6 @@ export function TodayPage() {
                                     onChange={(e) => setQuery(e.target.value)}
                                     placeholder="Cari santri"
                                     icon={<Search size={16} strokeWidth={1.75} aria-hidden="true" />}
-                                    trailing={<Kbd>/</Kbd>}
                                     aria-label="Cari santri"
                                 />
                             </div>

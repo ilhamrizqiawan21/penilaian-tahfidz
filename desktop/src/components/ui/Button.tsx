@@ -1,5 +1,4 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { Kbd } from './Kbd';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'link';
 
@@ -8,7 +7,6 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
     size?: 'md' | 'sm';
     fullWidth?: boolean;
     icon?: ReactNode;
-    shortcut?: string;
 };
 
 export function Button({
@@ -16,7 +14,6 @@ export function Button({
     size = 'md',
     fullWidth = false,
     icon,
-    shortcut,
     className = '',
     type = 'button',
     children,
@@ -34,7 +31,6 @@ export function Button({
         <button type={type} className={classes} {...rest}>
             {icon}
             {children}
-            {shortcut && <Kbd onSolid={variant === 'primary' || variant === 'destructive'}>{shortcut}</Kbd>}
         </button>
     );
 }

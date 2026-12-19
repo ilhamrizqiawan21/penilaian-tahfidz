@@ -2,19 +2,7 @@ import { useEffect, useState } from 'react';
 import { app_info, quran_attribution } from '../../api/client';
 import type { AppInfo } from '../../api/types';
 import { SettingsLayout } from './SettingsLayout';
-import { BrandMark, Card, Field, Kbd, TextInput } from '../../components/ui';
-
-const SHORTCUTS: [string, string][] = [
-    ['Santri sebelumnya / berikutnya', '↑ ↓'],
-    ['Ziyadah / Murajaah / Tasmi’', 'Z M T'],
-    ['Kelancaran', '1 2 3'],
-    ['Tambah / kurangi salah', '+ −'],
-    ['Simpan', 'Enter'],
-    ['Simpan lalu santri berikutnya', '⇧ Enter'],
-    ['Cari', '/'],
-    ['Sembunyikan menu', 'Ctrl B'],
-    ['Batalkan tanda terakhir', 'Ctrl Z'],
-];
+import { BrandMark, Card, Field, TextInput } from '../../components/ui';
 
 export function AboutSettingsTab() {
     const [info, setInfo] = useState<AppInfo | null>(null);
@@ -28,45 +16,28 @@ export function AboutSettingsTab() {
     return (
         <SettingsLayout active="about">
             <div style={{ display: 'grid', gridTemplateColumns: '400px minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
-                <div className="stack-lg">
-                    <Card title="Aplikasi">
-                        <div className="row-inline" style={{ gap: 12 }}>
-                            <BrandMark />
-                            <div>
-                                <div style={{ fontSize: 16, fontWeight: 700 }}>{info?.appName ?? 'Mutaba’ah Tahfidz'}</div>
-                                <div className="tnum" style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                                    {info ? `Versi ${info.version} · data versi ${info.schemaVersion}` : 'Memuat info aplikasi…'}
-                                </div>
+                <Card title="Aplikasi">
+                    <div className="row-inline" style={{ gap: 12 }}>
+                        <BrandMark />
+                        <div>
+                            <div style={{ fontSize: 16, fontWeight: 700 }}>{info?.appName ?? 'Mutaba’ah Tahfidz'}</div>
+                            <div className="tnum" style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
+                                {info ? `Versi ${info.version} · data versi ${info.schemaVersion}` : 'Memuat info aplikasi…'}
                             </div>
                         </div>
-                        <Field label="Folder data" htmlFor="about-path">
-                            <TextInput
-                                id="about-path"
-                                value={info?.dataPath ?? '—'}
-                                readOnly
-                                disabled
-                            />
-                        </Field>
-                        <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                            Aplikasi bekerja tanpa internet dan tidak mengirim data ke mana pun.
-                        </p>
-                    </Card>
-
-                    <Card title="Pintasan keyboard">
-                        <div>
-                            {SHORTCUTS.map(([label, keys]) => (
-                                <div
-                                    key={label}
-                                    className="row-between"
-                                    style={{ minHeight: 30, fontSize: 13 }}
-                                >
-                                    <span>{label}</span>
-                                    <Kbd>{keys}</Kbd>
-                                </div>
-                            ))}
-                        </div>
-                    </Card>
-                </div>
+                    </div>
+                    <Field label="Folder data" htmlFor="about-path">
+                        <TextInput
+                            id="about-path"
+                            value={info?.dataPath ?? '—'}
+                            readOnly
+                            disabled
+                        />
+                    </Field>
+                    <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
+                        Aplikasi bekerja tanpa internet dan tidak mengirim data ke mana pun.
+                    </p>
+                </Card>
 
                 <Card title="Sumber dan lisensi">
                     <div>

@@ -436,7 +436,7 @@ export function AssessmentSheetPage() {
                                 )}
                                 <div className="row-inline" style={{ gap: 6 }}>
                                     {mode === 'draft' && (
-                                        <IconButton label="Batalkan tanda terakhir (Ctrl+Z)" onClick={handleUndoAnnotation}>
+                                        <IconButton label="Batalkan tanda terakhir" onClick={handleUndoAnnotation}>
                                             <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
                                         </IconButton>
                                     )}
