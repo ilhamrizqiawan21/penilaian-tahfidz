@@ -7,17 +7,27 @@ use crate::state::AppState;
 use serde_json::Value;
 use tahfidz_core::{audit, settings};
 
-fn decode<T: serde::de::DeserializeOwned>(v: Value, field: &str) -> AppResult<T> {
+pub(super) fn decode<T: serde::de::DeserializeOwned>(v: Value, field: &str) -> AppResult<T> {
     serde_json::from_value(v).map_err(|_| tahfidz_core::error::invalid(field).into())
 }
 
 #[tauri::command]
 pub fn setup_status(state: State<'_, AppState>) -> AppResult<SetupStatus> {
+    status(&state)
+}
+pub(crate) fn status(state: &AppState) -> AppResult<SetupStatus> {
     let c = state.conn()?;
     let ready = settings::quran_ready(&c)?;
+    let error = state.import_error.get().copied();
     Ok(SetupStatus {
-        quran: if ready { "ready" } else { "failed" },
-        quran_error: (!ready).then_some("Referensi Al-Qur’an belum terpasang."),
+        quran: if ready {
+            "ready"
+        } else if error.is_some() {
+            "failed"
+        } else {
+            "importing"
+        },
+        quran_error: if ready { None } else { error },
         onboarding_completed: settings::get(&c)?.onboarding_completed,
     })
 }

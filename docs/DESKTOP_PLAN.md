@@ -84,6 +84,7 @@ Fitur di luar cakupan (tetap): multi-pengguna, sinkronisasi antar perangkat, aku
 ## Progres
 
 - [x] B1 — 19 Desember 2026. Migrasi 0002–0007, transaksi, pengaturan, kalender, audit dan error Tauri. Lulus 27 tes core, 2 tes adapter, Clippy kedua crate dan `npm run check`. Tema awal mengikuti sistem dan pengingat cadangan nonaktif. Tanpa dataset aktif, `setup_status` melaporkan `failed` sampai impor latar B2 tersedia.
+- [x] B2 — 19 Desember 2026. Impor latar Tanzil dengan koneksi tulis sementara agar status tetap terbaca, enam command Al-Qur’an, gabungan rentang dan estimasi halaman. Kedua checksum cocok dan seluruh 6.236 teks ayat sama dengan sumber. Lulus 30 tes core, 4 tes adapter, Clippy kedua crate dan `npm run check`.
 
 ### D0 — 19 Desember 2026 (selesai lokal)
 

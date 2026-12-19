@@ -25,6 +25,7 @@
     }
   },
   "bundle": {
+    "resources": ["resources/quran/"],
     "active": true,
     "targets": [
       "nsis",
