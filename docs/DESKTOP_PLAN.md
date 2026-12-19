@@ -93,6 +93,8 @@ Fitur di luar cakupan (tetap): multi-pengguna, sinkronisasi antar perangkat, aku
 
 - [x] B7 — 19 Desember 2026. Dua belas command mutabaah untuk setoran, target, papan harian, progres, rekap wali dan halaqah. ULID `clientRequestId` menjadi ID setoran untuk mencegah duplikasi tanpa mengubah skema. Tes awal gagal karena modul belum ada, lalu tes perubahan catatan menemukan status kelancaran lama tertimpa. Setelah perbaikan, lulus 57 tes core, 7 tes adapter, Clippy kedua crate dan `npm run check`. Asumsi rekap dan siklus dicatat di bawah.
 
+- [x] B8 — 19 Desember 2026. Ringkasan, laporan santri dan CSV. Tes awal gagal karena modul belum tersedia. Lulus 60 tes core termasuk revisi, pembatalan, penalti, transfer versi dan keamanan CSV, 7 tes adapter, Clippy kedua crate dan `npm run check`. Kontrak profil diperjelas di API.md. Ekspor berjalan di `spawn_blocking` dengan penulisan atomik setelah kunci koneksi dilepas.
+
 ### D0 — 19 Desember 2026 (selesai lokal)
 
 - [x] Scaffold Tauri 2 + React/TS di `desktop/`; nama, identifier, CSP ketat, target bundle NSIS/AppImage/deb/rpm.
@@ -117,6 +119,8 @@ Fase D1–D6 di atas digantikan fase B1–B10 (backend) lalu fase frontend. Kepu
 - `desktop/core/src/scoring.rs` + `validation.rs`: port `ScoreCalculator.php`. 15 test lulus. Uji silang 2.000 kasus acak terhadap PHP: 1.998 identik; 2 berbeda hanya pada event `note` yang membawa field `criterion_id` liar, yang tidak bisa terjadi lewat `AssessmentDrafts.php` (event catatan dinormalisasi lebih dulu) maupun lewat tipe Rust.
 
 ## Pertanyaan terbuka
+
+- B8 — API semula merujuk `AssessmentReports::student`, sedangkan Laravel menyediakan `profile`. Usulan yang diterapkan memakai isi `profile` dengan histori berformat `AssessmentListItem[]` tanpa paginasi dan filter `rubricId` lintas versi sesuai kontrak desktop. Apakah perlu filter versi khusus seperti di web?
 
 - B7 — Bagaimana batas siklus murajaah ditentukan? Belum ada konfigurasi siklus di skema. Usulan yang diterapkan melanjutkan ke ayat berikutnya dalam gabungan hafalan sah dan kembali ke awal saat selesai. Tanpa hafalan tercatat, siklus mengikuti urutan mushaf. Tanpa riwayat jenis tersebut, hasilnya `null`.
 - B7 — Untuk rekap halaqah, satu target pekanan dihitung sekali per pekan yang memiliki hari aktif dalam periode berlaku, termasuk pekan parsial. Target halaman tidak dikonversi menjadi ayat. `needsRepeat` menghitung setoran yang perlu diulang. Apakah pekan parsial perlu diprorata? Catatan khusus wali belum punya kolom tersendiri sehingga `teacherNote` tetap `null` demi menjaga catatan internal santri.

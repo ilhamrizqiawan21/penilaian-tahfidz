@@ -1,5 +1,7 @@
 use rusqlite::Connection;
 use serde_json::json;
+#[path = "reports/cases.rs"]
+mod reports;
 use tahfidz_core::{assessments::*, db, error::CoreError, quran, rubrics, students};
 #[test]
 fn program_and_dashboard_filters() {

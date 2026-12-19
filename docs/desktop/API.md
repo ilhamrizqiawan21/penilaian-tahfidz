@@ -327,12 +327,23 @@ type AssessmentResult = Omit<AssessmentWork, 'lockVersion' | 'status' | 'preview
 | Command | Input | Output |
 |---|---|---|
 | `reports_overview` | `ReportFilter` | `{ summary: { sessions; passed; murajaah; students }; rows: AssessmentListItem[] }` |
-| `reports_student` | `{ studentId } & ReportFilter` | port dari `AssessmentReports::student` |
+| `reports_student` | `{ studentId } & ReportFilter` | `StudentReport`, port dari `AssessmentReports::profile` |
 | `reports_export_csv` | `ReportFilter & { path: string }` | `{ path; rows: number }`. Path dari dialog simpan (`@tauri-apps/plugin-dialog`) |
 
 ```ts
 type ReportFilter = { from?: DateString; to?: DateString; studentId?: string; programId?: string; activityTypeId?: string; rubricId?: string };
+type ReportPosition = { surah: string; surahNumber: number; ayahNumber: number };
+type StudentReport = {
+  student: Student;
+  summary: { sessions: number; murajaah: number; lastAyah: ReportPosition | null };
+  progress: { id: string; programName: string; version: number; versionName: string; active: boolean;
+    uniqueAyahs: number; targetAyahs: number; percent: Decimal; sessions: number }[];
+  mistakes: (ReportPosition & { ruleName: string; eventCount: number; sessionCount: number })[];
+  history: AssessmentListItem[];
+};
 ```
+
+Tanggal lokal bersifat inklusif. `rubricId` mencakup semua versi rubrik. Progres per pendaftaran memakai target versi tersebut dan hanya menghitung ayat unik dari sesi lulus yang diperhitungkan dalam progres. Ekspor menerima jalur absolut berakhiran `.csv` dan memakai nilai tampilan tersimpan.
 
 Cetak dan PDF rekap wali memakai tampilan cetak di frontend (`window.print()`, pilih "Simpan sebagai PDF"). Tidak ada command PDF.
 
