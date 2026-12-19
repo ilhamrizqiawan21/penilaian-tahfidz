@@ -102,7 +102,7 @@ Mockup: [mockup/mutabaah-tahfidz.figcraft](mockup/mutabaah-tahfidz.figcraft) (na
 | 06 | Rekap untuk wali | Pratinjau cetak A4 dan teks WhatsApp |
 | 07 | Cadangan data | Tombol "Cadangkan sekarang" dan waktu pencadangan terakhir |
 | 08 | Penilaian (daftar) | Penilaian yang belum selesai dan tombol Mulai penilaian |
-| 09 | Al-Qur'an | Teks mushaf per surah/juz/halaman dengan atribusi Tanzil |
+| 09 | Al-Qur'an | Teks mushaf per surah/juz/halaman (sumber dan lisensi teks ditampilkan di Pengaturan > Tentang aplikasi) |
 | 10 | Rekap hafalan | "Siapa yang belum mencapai target ziyadah pekan ini?" |
 | 11 | Kelompok halaqah | Anggota halaqah terpilih dan pindah halaqah |
 | 12 | Kurikulum hafalan | Urutan rentang hafalan, target bulan, dan jumlah santri yang sudah hafal |

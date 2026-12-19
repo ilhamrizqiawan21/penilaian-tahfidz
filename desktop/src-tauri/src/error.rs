@@ -10,7 +10,7 @@ pub enum AppError {
     Core(#[from] CoreError),
     #[error(transparent)]
     Db(#[from] tahfidz_core::db::DbError),
-    #[error("Database sedang dipakai proses lain. Coba lagi.")]
+    #[error("Data sedang dipakai. Coba lagi.")]
     Locked,
 }
 

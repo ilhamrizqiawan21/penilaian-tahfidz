@@ -13,7 +13,7 @@ const META: &str = "8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c
 pub const NOTICE: &str = include_str!("../../../src-tauri/resources/quran/LICENSE-TANZIL.txt");
 
 fn corrupt() -> CoreError {
-    CoreError::InvalidState("Berkas referensi Tanzil tidak sesuai. Pasang ulang aplikasi.".into())
+    CoreError::InvalidState("Berkas teks Al-Qur’an tidak sesuai. Pasang ulang aplikasi.".into())
 }
 fn attr<'a>(n: Node<'a, '_>, key: &str) -> Result<&'a str> {
     n.attribute(key).ok_or_else(corrupt)

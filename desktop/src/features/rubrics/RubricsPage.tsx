@@ -373,15 +373,15 @@ export function RubricsPage() {
                     <Field label="Nama kriteria nilai" htmlFor="rb-name">
                         <TextInput id="rb-name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Mis. Tahfidz dasar" />
                     </Field>
-                    <Field label="Titik awal">
+                    <Field label="Mulai dari">
                         <SegmentedControl
-                            ariaLabel="Titik awal kriteria"
+                            ariaLabel="Isi awal kriteria nilai"
                             fullWidth
                             size="lg"
                             value={preset}
                             onChange={setPreset}
                             options={[
-                                { value: 'tahfidz_basic', label: 'Rubrik awal (dapat diubah)' },
+                                { value: 'tahfidz_basic', label: 'Tahfidz dasar (bisa diubah)' },
                                 { value: 'blank', label: 'Kosong' },
                             ]}
                         />

@@ -119,7 +119,7 @@ export function GeneralSettingsTab() {
                             ]}
                         />
                     </Field>
-                    <Field label="Ukuran huruf ayat" right="22–40 px">
+                    <Field label="Ukuran huruf ayat">
                         <div className="row-inline" style={{ gap: 8 }}>
                             <IconButton
                                 size="lg"
@@ -130,7 +130,7 @@ export function GeneralSettingsTab() {
                                 <Minus size={16} strokeWidth={1.75} aria-hidden="true" />
                             </IconButton>
                             <span className="tnum" style={{ minWidth: 56, textAlign: 'center', fontWeight: 600 }}>
-                                {quranSize} px
+                                {quranSize}
                             </span>
                             <IconButton
                                 size="lg"

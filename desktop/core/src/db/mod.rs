@@ -31,7 +31,7 @@ pub enum DbError {
         source: std::io::Error,
     },
     #[error(
-        "Database dibuat oleh versi aplikasi yang lebih baru (skema {found}, aplikasi ini {supported}). Perbarui aplikasi."
+        "Data ini dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi."
     )]
     NewerSchema { found: u32, supported: u32 },
     #[error("Kesalahan database: {0}")]

@@ -12,7 +12,7 @@ const LIMIT: usize = 64 * 1024 * 1024;
 /// Maximum size of the decompressed JSON, which also bounds memory on restore.
 const RAW_LIMIT: usize = 512 * 1024 * 1024;
 fn too_large() -> CoreError {
-    crate::validation::ValidationError::new("path", "Arsip melebihi batas ukuran cadangan.").into()
+    crate::validation::ValidationError::new("path", "Berkas cadangan terlalu besar.").into()
 }
 fn path_error(message: &str) -> CoreError {
     crate::validation::ValidationError::new("path", message).into()
@@ -141,7 +141,7 @@ mod tests {
     fn refuses_body_that_inflates_past_limit() {
         let packed = compress(&vec![b' '; 4096]).unwrap();
         let err = inflate(&packed, 1024).unwrap_err();
-        assert!(matches!(err, CoreError::Validation(ref e) if e.message.contains("batas")));
+        assert!(matches!(err, CoreError::Validation(ref e) if e.message.contains("terlalu besar")));
         assert_eq!(inflate(&packed, 4096).unwrap().len(), 4096);
     }
 }

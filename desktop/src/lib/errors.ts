@@ -24,14 +24,14 @@ export function describeApiError(error: unknown): ErrorAdvice {
                 return {
                     code: 'not_found',
                     message: error.message,
-                    detail: 'Data sudah tidak tersedia. Daftar telah disegarkan.',
+                    detail: 'Data sudah tidak tersedia. Daftar sudah dimuat ulang.',
                     shouldReloadList: true,
                 };
             case 'conflict':
                 return {
                     code: 'conflict',
                     message: error.message,
-                    detail: 'Isian lokal tetap dipertahankan. Bandingkan dengan data terbaru sebelum memuat ulang.',
+                    detail: 'Isian Anda tetap aman. Bandingkan dengan data terbaru sebelum memuat ulang.',
                     current: error.current,
                 };
             case 'invalid_state':
@@ -44,21 +44,21 @@ export function describeApiError(error: unknown): ErrorAdvice {
                 return {
                     code: 'quran_not_ready',
                     message: error.message,
-                    detail: 'Teks Al-Qur’an belum siap. Buka persiapan untuk memeriksa status impor.',
+                    detail: 'Teks Al-Qur’an belum siap. Buka halaman persiapan untuk memeriksanya.',
                     shouldOpenSetup: true,
                 };
             case 'io':
                 return {
                     code: 'io',
                     message: error.message,
-                    detail: 'Periksa jalur berkas, izin folder, atau pilih lokasi lain.',
+                    detail: 'Pastikan foldernya masih ada dan bisa dibuka, atau pilih lokasi lain.',
                 };
             case 'internal':
             default:
                 return {
                     code: 'internal',
                     message: error.message || 'Terjadi kesalahan pada aplikasi.',
-                    detail: 'Disarankan membuat cadangan data sebelum melanjutkan.',
+                    detail: 'Buat cadangan data sebelum melanjutkan.',
                 };
         }
     }
@@ -66,13 +66,13 @@ export function describeApiError(error: unknown): ErrorAdvice {
         return {
             code: 'internal',
             message: error.message || 'Terjadi kesalahan pada aplikasi.',
-            detail: 'Disarankan membuat cadangan data sebelum melanjutkan.',
+            detail: 'Buat cadangan data sebelum melanjutkan.',
         };
     }
     return {
         code: 'internal',
         message: 'Terjadi kesalahan yang tidak diketahui.',
-        detail: 'Disarankan membuat cadangan data sebelum melanjutkan.',
+        detail: 'Buat cadangan data sebelum melanjutkan.',
     };
 }
 
@@ -86,7 +86,7 @@ export function formatBackupErrorCode(code: string | null): string {
     const map: Record<string, string> = {
         wrong_password: 'Kata sandi salah',
         corrupt: 'Berkas cadangan rusak',
-        incompatible_schema: 'Versi data tidak cocok',
+        incompatible_schema: 'Dibuat oleh versi aplikasi yang berbeda',
         io: 'Gagal membaca atau menulis berkas',
         cancelled: 'Dibatalkan',
     };

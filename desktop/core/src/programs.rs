@@ -228,7 +228,7 @@ pub fn clone_version(c: &mut Connection, p: &str, from: &str) -> Result<ProgramV
             |r| r.get::<_, bool>(0),
         )? {
             return Err(CoreError::InvalidState(
-                "Program masih memiliki draf.".into(),
+                "Kurikulum ini masih memiliki draf.".into(),
             ));
         }
         let id = draft(

@@ -14,7 +14,6 @@ import {
     TextInput,
 } from '../../components/ui';
 import { describeApiError } from '../../lib/errors';
-import { QURAN_SOURCE } from '../../lib/quranSource';
 
 export function QuranPage() {
     const { surahs, settings, saveSettings } = useApp();
@@ -280,10 +279,6 @@ export function QuranPage() {
                             })}
                         </div>
                     )}
-
-                    <p style={{ fontSize: 11, color: 'var(--muted-foreground)', textAlign: 'center', paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-                        {QURAN_SOURCE}
-                    </p>
                 </Card>
             </div>
         </AppShell>

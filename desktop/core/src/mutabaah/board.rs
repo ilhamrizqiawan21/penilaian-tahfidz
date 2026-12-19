@@ -29,7 +29,7 @@ pub fn next(c: &Connection, s: &str, kind: &str) -> Result<Next> {
                 .iter()
                 .find(|(_, end)| *end >= order)
                 .map_or(first.0, |(start, _)| order.max(*start));
-            reason = "Lanjutan siklus murajaah dalam hafalan.";
+            reason = "Lanjutan murajaah dari ayat yang sudah dihafal.";
         } else if order > 6236 {
             order = 1;
         }

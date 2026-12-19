@@ -1,10 +1,6 @@
+import appIcon from '../../../app-icon.svg';
+
+/** Memakai berkas yang sama dengan sumber ikon aplikasi, supaya keduanya selalu serupa. */
 export function BrandMark() {
-    const heights = [14, 14, 14, 7, 2];
-    return (
-        <span className="brand-mark" aria-hidden="true">
-            {heights.map((h, i) => (
-                <span key={i} className="brand-mark-bar" style={{ height: `${h}px` }} />
-            ))}
-        </span>
-    );
+    return <img className="brand-mark" src={appIcon} alt="" draggable={false} />;
 }

@@ -27,6 +27,7 @@ fn import_resources(state: &AppState, dir: &std::path::Path) -> error::AppResult
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let data_path = app.path().app_data_dir()?.join(DATABASE_FILE);
             let mut conn = tahfidz_core::db::open(&data_path)?;
@@ -42,17 +43,17 @@ pub fn run() {
                     let result = handle
                         .path()
                         .resource_dir()
-                        .map_err(|_| "Folder referensi tidak ditemukan.")
+                        .map_err(|_| "Folder teks Al-Qur’an tidak ditemukan. Pasang ulang aplikasi.")
                         .and_then(|dir| {
                             import_resources(&state, &dir.join("resources/quran")).map_err(|e| {
                                 match e {
                                     error::AppError::Core(
                                         tahfidz_core::error::CoreError::InvalidState(_),
-                                    ) => "Berkas Tanzil tidak sesuai. Pasang ulang aplikasi.",
+                                    ) => "Berkas teks Al-Qur’an tidak sesuai. Pasang ulang aplikasi.",
                                     error::AppError::Core(tahfidz_core::error::CoreError::Io(
                                         _,
-                                    )) => "Berkas Tanzil tidak dapat dibaca.",
-                                    _ => "Referensi Al-Qur’an gagal disimpan.",
+                                    )) => "Berkas teks Al-Qur’an tidak dapat dibaca.",
+                                    _ => "Teks Al-Qur’an gagal disimpan.",
                                 }
                             })
                         });
