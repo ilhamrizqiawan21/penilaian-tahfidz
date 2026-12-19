@@ -364,4 +364,4 @@ type BackupManifest = { schemaVersion: number; appVersion: string; checksum: str
 type RestorePreview = { stagingId: string; manifest: BackupManifest; counts: Record<string, { current: number; incoming: number }> };
 ```
 
-Pilih nama baru berakhiran `.mtbackup` (maksimal 64 MiB). Pratinjau berlaku 30 menit dan konfirmasi membaca ulang berkas yang sama. Cadangan otomatis memakai kata sandi pemulihan. Riwayat audit digabung menurut ID dan riwayat operasi cadangan tetap lokal. Kolom `sources` berisi identitas sumber untuk pemeriksaan kompatibilitas.
+Pilih nama baru berakhiran `.mtbackup`. Format arsip versi 2 mengompres JSON dengan deflate sebelum enkripsi. Berkas terenkripsi maksimal 64 MiB dan JSON setelah dekompresi maksimal 512 MiB, kira-kira 180 ribu penilaian. Arsip yang melampaui batas ditolak dengan galat validasi `path` berpesan "Arsip melebihi batas ukuran cadangan." Pratinjau berlaku 30 menit dan konfirmasi membaca ulang berkas yang sama. Cadangan otomatis memakai kata sandi pemulihan. Riwayat audit digabung menurut ID dan riwayat operasi cadangan tetap lokal. Kolom `sources` berisi identitas sumber untuk pemeriksaan kompatibilitas.
