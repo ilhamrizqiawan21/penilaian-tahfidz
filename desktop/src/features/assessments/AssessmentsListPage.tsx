@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ClipboardCheck, Download, Plus, Search } from 'lucide-react';
 import { assessments_list, pick_save_path, reports_export_csv } from '../../api/client';
@@ -20,6 +20,8 @@ import { formatDayMonth, formatDecimal, localTodayISO } from '../../lib/format';
 import { describeApiError, errorText } from '../../lib/errors';
 import { StartAssessmentDialog } from './StartAssessmentDialog';
 
+const SEARCH_DELAY_MS = 180;
+
 type StatusTab = 'all' | 'draft' | 'final' | 'cancelled';
 
 export function AssessmentsListPage() {
@@ -37,7 +39,12 @@ export function AssessmentsListPage() {
     const [exportNote, setExportNote] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
 
+    const search = query.trim();
+    const requestRef = useRef(0);
+
     const loadList = useCallback(async (cursor?: string) => {
+        // Jawaban pencarian lama tidak boleh menimpa hasil yang lebih baru
+        const request = ++requestRef.current;
         if (cursor) setLoadingMore(true);
         else {
             setLoading(true);
@@ -46,25 +53,29 @@ export function AssessmentsListPage() {
         try {
             const res = await assessments_list({
                 status: tab === 'all' ? undefined : tab,
+                query: search || undefined,
                 cursor,
                 limit: 50,
             });
+            if (request !== requestRef.current) return;
             setItems((prev) => (cursor ? [...prev, ...res.items] : res.items));
             setNextCursor(res.nextCursor);
         } catch (err) {
-            setError(describeApiError(err).message);
+            if (request === requestRef.current) setError(describeApiError(err).message);
         } finally {
-            setLoading(false);
-            setLoadingMore(false);
+            if (request === requestRef.current) {
+                setLoading(false);
+                setLoadingMore(false);
+            }
         }
-    }, [tab]);
+    }, [tab, search]);
 
     useEffect(() => {
         const timer = window.setTimeout(() => {
             void loadList();
-        }, 0);
+        }, search ? SEARCH_DELAY_MS : 0);
         return () => window.clearTimeout(timer);
-    }, [loadList, dataVersion]);
+    }, [loadList, search, dataVersion]);
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -92,14 +103,6 @@ export function AssessmentsListPage() {
             setExportBusy(false);
         }
     };
-
-    const filtered = useMemo(() => {
-        const q = query.trim().toLowerCase();
-        if (!q) return items;
-        return items.filter(
-            (i) => i.student.name.toLowerCase().includes(q) || i.activityName.toLowerCase().includes(q),
-        );
-    }, [items, query]);
 
     const draftCount = items.filter((i) => i.status === 'draft').length;
 
@@ -172,7 +175,20 @@ export function AssessmentsListPage() {
                 />
             )}
 
-            {!loading && !error && filtered.length === 0 && (
+            {!loading && !error && items.length === 0 && search && (
+                <EmptyState
+                    icon={<Search size={20} strokeWidth={1.75} />}
+                    title="Tidak ada penilaian yang cocok"
+                    description={`Tidak ada santri atau kegiatan yang cocok dengan “${search}” pada filter ini.`}
+                    action={
+                        <Button variant="secondary" onClick={() => setQuery('')}>
+                            Hapus pencarian
+                        </Button>
+                    }
+                />
+            )}
+
+            {!loading && !error && items.length === 0 && !search && (
                 <EmptyState
                     icon={<ClipboardCheck size={20} strokeWidth={1.75} />}
                     title="Belum ada penilaian"
@@ -189,7 +205,7 @@ export function AssessmentsListPage() {
                 />
             )}
 
-            {!loading && !error && filtered.length > 0 && (
+            {!loading && !error && items.length > 0 && (
                 <section className="card card-flush">
                     <div className="table-wrap">
                         <table className="data-table">
@@ -205,7 +221,7 @@ export function AssessmentsListPage() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filtered.map((item) => {
+                                {items.map((item) => {
                                     const isDraft = item.status === 'draft';
                                     const isCancelled = item.status === 'cancelled' || item.voided;
                                     return (

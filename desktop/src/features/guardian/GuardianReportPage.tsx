@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Copy, Printer } from 'lucide-react';
-import { guardian_report, guardian_report_text, students_list } from '../../api/client';
+import { guardian_report, guardian_report_text } from '../../api/client';
+import { loadAllStudents } from '../../api/allStudents';
 import type { GuardianReport, Student } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
@@ -51,10 +52,10 @@ export function GuardianReportPage() {
             : { from: customFrom, to: customTo };
 
     useEffect(() => {
-        students_list({ includeArchived: false, limit: 200 })
-            .then((res) => {
-                setStudents(res.items);
-                if (!selectedId && res.items[0]) setSelectedId(res.items[0].id);
+        loadAllStudents({ includeArchived: false })
+            .then((list) => {
+                setStudents(list);
+                if (!selectedId && list[0]) setSelectedId(list[0].id);
             })
             .catch(() => {
                 /* ditangani oleh loadReport */

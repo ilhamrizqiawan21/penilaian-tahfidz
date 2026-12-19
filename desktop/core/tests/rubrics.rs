@@ -116,3 +116,16 @@ fn preset_covers_boundaries_and_invalid_edit_rolls_back() {
     assert!(update(&mut c, &r.id, &v.id, d).is_err());
     assert_eq!(publish(&mut c, &r.id, &v.id).unwrap().draft.bands.len(), 5);
 }
+
+#[test]
+fn summary_tells_whether_a_version_is_published() {
+    let mut c = db::open(":memory:".as_ref()).unwrap();
+    let r = create(&mut c, "Awal", "tahfidz_basic").unwrap();
+    assert!(!list(&c, false).unwrap()[0].has_published);
+    publish(&mut c, &r.id, &r.versions[0].id).unwrap();
+    assert!(list(&c, false).unwrap()[0].has_published);
+    clone_version(&mut c, &r.id, &r.versions[0].id).unwrap();
+    let summary = &list(&c, false).unwrap()[0];
+    assert_eq!(summary.latest_status, "draft");
+    assert!(summary.has_published);
+}

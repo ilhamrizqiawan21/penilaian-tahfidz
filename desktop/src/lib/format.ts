@@ -43,11 +43,15 @@ export function monthLabel(ym: string): string {
     return `${MONTHS_LONG[(m || 1) - 1]} ${y}`;
 }
 
+/** Tanggal setempat: stempel waktu dikonversi ke zona waktu perangkat, tanggal polos dipakai apa adanya. */
+export function localDatePart(value: string): string {
+    return value.includes('T') ? localTodayISO(new Date(value)) : value.slice(0, 10);
+}
+
 /** Contoh: "19 Des 2026" */
 export function formatDate(iso: string | null | undefined): string {
     if (!iso) return '—';
-    const part = iso.slice(0, 10);
-    const dt = parseLocalDate(part);
+    const dt = parseLocalDate(localDatePart(iso));
     if (Number.isNaN(dt.getTime())) return '—';
     return `${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]} ${dt.getFullYear()}`;
 }
@@ -55,7 +59,7 @@ export function formatDate(iso: string | null | undefined): string {
 /** Contoh: "Sab, 19 Des 2026" */
 export function formatDateShortDay(iso: string | null | undefined): string {
     if (!iso) return '—';
-    const dt = parseLocalDate(iso.slice(0, 10));
+    const dt = parseLocalDate(localDatePart(iso));
     if (Number.isNaN(dt.getTime())) return '—';
     return `${WEEKDAYS_SHORT[dt.getDay()]}, ${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]} ${dt.getFullYear()}`;
 }
@@ -63,7 +67,7 @@ export function formatDateShortDay(iso: string | null | undefined): string {
 /** Contoh: "Sab, 19 Des" */
 export function formatDayMonth(iso: string | null | undefined, todayIso?: string): string {
     if (!iso) return '—';
-    const part = iso.slice(0, 10);
+    const part = localDatePart(iso);
     if (todayIso && part === todayIso) return 'Hari ini';
     const dt = parseLocalDate(part);
     if (Number.isNaN(dt.getTime())) return '—';
@@ -73,14 +77,14 @@ export function formatDayMonth(iso: string | null | undefined, todayIso?: string
 /** Contoh: "Sabtu, 19 Desember 2026" */
 export function formatDateLong(iso: string | null | undefined): string {
     if (!iso) return '—';
-    const dt = parseLocalDate(iso.slice(0, 10));
+    const dt = parseLocalDate(localDatePart(iso));
     if (Number.isNaN(dt.getTime())) return '—';
     return `${WEEKDAYS_LONG[dt.getDay()]}, ${dt.getDate()} ${MONTHS_LONG[dt.getMonth()]} ${dt.getFullYear()}`;
 }
 
 /** Contoh: "19 Des" */
 export function formatCompactDayMonth(iso: string): string {
-    const dt = parseLocalDate(iso.slice(0, 10));
+    const dt = parseLocalDate(localDatePart(iso));
     if (Number.isNaN(dt.getTime())) return '—';
     return `${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}`;
 }

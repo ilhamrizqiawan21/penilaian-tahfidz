@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { BrandMark, IconButton } from '../ui';
 import { useApp } from '../../state/AppContext';
-import { diffDays, formatDateShortDay, formatDateTimeShort, localTodayISO } from '../../lib/format';
+import { diffDays, formatDateShortDay, formatDateTimeShort, localDatePart, localTodayISO } from '../../lib/format';
 
 export type Crumb = { label: string; to?: string };
 
@@ -114,7 +114,7 @@ export function AppShell({
     }, [crumbs]);
 
     const reminderDays = settings?.backupReminderDays ?? null;
-    const backupDateStr = lastBackup?.completedAt ? lastBackup.completedAt.slice(0, 10) : null;
+    const backupDateStr = lastBackup?.completedAt ? localDatePart(lastBackup.completedAt) : null;
     const backupOverdue = reminderDays !== null && (!backupDateStr || diffDays(backupDateStr, localTodayISO()) >= reminderDays);
     const backupLabel = lastBackup?.completedAt
         ? `Dicadangkan ${formatDateTimeShort(lastBackup.completedAt)}`

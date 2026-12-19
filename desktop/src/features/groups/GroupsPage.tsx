@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Layers, Plus, UserPlus } from 'lucide-react';
-import { group_archive, group_create, group_restore, group_update, groups_list, students_list } from '../../api/client';
+import { group_archive, group_create, group_restore, group_update, groups_list } from '../../api/client';
+import { loadAllStudents } from '../../api/allStudents';
 import type { Group, Student } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
@@ -61,8 +62,7 @@ export function GroupsPage() {
             return;
         }
         try {
-            const res = await students_list({ groupId: selectedId, includeArchived: false, limit: 200 });
-            setMembers(res.items);
+            setMembers(await loadAllStudents({ groupId: selectedId, includeArchived: false }));
             setSelectedStudents(new Set());
         } catch (err) {
             setError(describeApiError(err).message);

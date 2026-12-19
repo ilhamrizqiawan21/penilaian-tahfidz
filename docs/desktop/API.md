@@ -102,7 +102,7 @@ type Settings = {
 | `quran_surahs` | — | `SurahInfo[]` (114) |
 | `quran_juz` | — | `JuzInfo[]` (30) |
 | `quran_page` | `{ page: number }` (1–604) | `{ page; ayahs: Ayah[]; surahsStarting: number[] }` |
-| `quran_ayahs` | `{ range: AyahRange }` | `Ayah[]` (maks. 300 ayat; lebih → `validation`) |
+| `quran_ayahs` | `{ range: AyahRange }` | `Ayah[]` (maks. 300 ayat; lebih → `validation`, pecah dengan `splitAyahRange`) |
 | `quran_range_summary` | `{ ranges: AyahRange[] }` | `RangeSummary & { union: AyahRange[] }` |
 | `quran_attribution` | — | `{ text: string; url: string }` |
 
@@ -262,7 +262,7 @@ type RubricDraftInput = Omit<RubricVersion, 'id' | 'version' | 'status' | 'publi
 
 | Command | Input | Output |
 |---|---|---|
-| `rubrics_list` | `{ includeArchived? }` | `{ id; name; archived; latestVersion: number; latestStatus }[]` |
+| `rubrics_list` | `{ includeArchived? }` | `{ id; name; archived; latestVersion: number; latestStatus; hasPublished: boolean }[]` |
 | `rubric_get` | `{ id }` | `Rubric` |
 | `rubric_create` | `{ name; preset?: 'blank' \| 'tahfidz_basic' }` | `Rubric` (versi 1 draf) |
 | `rubric_version_update` | `{ rubricId; versionId; draft: RubricDraftInput }` | `RubricVersion` |
@@ -309,7 +309,7 @@ type AssessmentWork = {
 
 | Command | Input | Output |
 |---|---|---|
-| `assessments_list` | `{ studentId?; status?; from?; to?; cursor?; limit? }` | `Page<AssessmentListItem>`. Tanpa `status`, revisi yang sudah digantikan atau dibatalkan tidak ikut |
+| `assessments_list` | `{ studentId?; query?; status?; from?; to?; cursor?; limit? }` | `Page<AssessmentListItem>`. `query` mencari nama/kode santri dan nama kegiatan. Nilai final yang dibatalkan masuk `status: 'cancelled'`, bukan `'final'`. Tanpa `status`, revisi yang sudah digantikan atau dibatalkan tidak ikut |
 | `assessment_create_draft` | `{ studentId; activityTypeId; rubricVersionId; enrollmentId?; planned: AyahRange[] }` | `{ id; recordId }` |
 | `assessment_work` | `{ id }` | `AssessmentWork` (hanya draf; selain draf → `invalid_state`) |
 | `assessment_save_draft` | `{ id; expectedRevision; actual; lastAyah; notes; direct; overrides; annotations: Annotation[] }` | `{ lockVersion; preview: ScoreResultDto }`. `conflict` membawa `current: AssessmentWork`. Anotasi aktif di luar `actual` → `validation` dengan `fields["annotations.<clientEventId>"]` |

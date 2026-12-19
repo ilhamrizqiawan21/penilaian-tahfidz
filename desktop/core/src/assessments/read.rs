@@ -146,11 +146,13 @@ pub(super) fn items(c: &Connection, f: Filter, only: Option<&str>) -> Result<aud
  EXISTS(SELECT 1 FROM assessments d WHERE d.record_id=r.id AND d.status='draft' AND d.revision_number>1),
  (SELECT group_concat(label, ', ') FROM (SELECT x.number||':'||b.number||CASE WHEN b.id=e.id THEN '' ELSE '–'||y.number||':'||e.number END label FROM assessment_ranges g JOIN ayahs b ON b.id=g.start_ayah_id JOIN ayahs e ON e.id=g.end_ayah_id JOIN surahs x ON x.id=b.surah_id JOIN surahs y ON y.id=e.surah_id WHERE g.assessment_id=a.id AND kind='actual' ORDER BY sort_order))
  FROM assessments a JOIN assessment_records r ON r.id=a.record_id JOIN students s ON s.id=r.student_id
- WHERE (?1 IS NULL OR s.id=?1) AND (?2 IS NULL OR a.status=?2) AND (?3 IS NULL OR a.id=?3)
+ WHERE (?1 IS NULL OR s.id=?1) AND (?2 IS NULL OR ?2=CASE WHEN a.status='final' AND r.voided_at IS NOT NULL THEN 'cancelled' ELSE a.status END) AND (?3 IS NULL OR a.id=?3)
  AND (?2 IS NOT NULL OR ?3 IS NOT NULL OR (a.status<>'superseded' AND NOT (a.status='cancelled' AND r.current_final_id IS NOT NULL)))
  AND (?4 IS NULL OR (a.assessed_at,a.id)<(SELECT assessed_at,id FROM assessments WHERE id=?4))
+ AND (instr(lower(s.name),lower(?5))>0 OR instr(lower(s.code),lower(?5))>0 OR instr(lower(a.activity_name_snapshot),lower(?5))>0)
  ORDER BY a.assessed_at DESC,a.id DESC")?;
-    let mut rows = stmt.query(params![f.student_id, f.status, only, f.cursor])?;
+    let query = f.query.as_deref().unwrap_or_default().trim();
+    let mut rows = stmt.query(params![f.student_id, f.status, only, f.cursor, query])?;
     let mut items = Vec::<Item>::new();
     while let Some(r) = rows.next()? {
         let assessed_at: String = r.get(8)?;

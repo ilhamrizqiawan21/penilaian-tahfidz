@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import process from 'node:process';
 import { URL } from 'node:url';
 import { test } from 'node:test';
 import {
@@ -9,6 +10,8 @@ import {
     formatDate,
     formatDateLong,
     formatDateShortDay,
+    formatDayMonth,
+    localDatePart,
     formatDecimal,
     formatTime,
     isoWeekdayOf,
@@ -17,6 +20,8 @@ import {
     weekBounds,
     weekdayOrder,
 } from './format.ts';
+import { splitAyahRange } from './ayahRange.ts';
+import { collectPages } from './pages.ts';
 import { createUlid, isValidUlid } from './ulid.ts';
 import { BACKUP_TABLE_LABELS } from './backupLabels.ts';
 import { readableNotice } from './quranSource.ts';
@@ -218,4 +223,47 @@ test('naskah lisensi tampil tanpa tanda komentar dan tetap utuh', () => {
     assert.ok(!/^#/m.test(text));
     assert.ok(text.includes('Copyright (C) 2007-2026 Tanzil Project'));
     assert.ok(text.includes('CHANGING IT IS NOT ALLOWED'));
+});
+
+test('stempel waktu UTC ditampilkan pada tanggal setempat', () => {
+    const before = process.env.TZ;
+    process.env.TZ = 'Asia/Jakarta';
+    try {
+        const ts = '2026-12-18T18:30:00.000Z';
+        assert.equal(localDatePart(ts), '2026-12-19');
+        assert.equal(formatDate(ts), '19 Des 2026');
+        assert.equal(formatDateShortDay(ts), 'Sab, 19 Des 2026');
+        assert.equal(formatDateLong(ts), 'Sabtu, 19 Desember 2026');
+        assert.equal(formatDayMonth(ts, '2026-12-19'), 'Hari ini');
+        process.env.TZ = 'America/New_York';
+        assert.equal(formatDate('2026-12-19'), '19 Des 2026');
+        assert.equal(formatDate('rusakT'), '—');
+    } finally {
+        if (before === undefined) delete process.env.TZ;
+        else process.env.TZ = before;
+    }
+});
+
+test('rentang panjang dipecah tanpa ayat terlewat atau ganda', () => {
+    const surahs = [{ number: 1, ayahCount: 7 }, { number: 2, ayahCount: 286 }, { number: 3, ayahCount: 200 }];
+    assert.deepEqual(splitAyahRange({ start: '1:1', end: '3:7' }, surahs, 300), [{ start: '1:1', end: '3:7' }]);
+    assert.deepEqual(splitAyahRange({ start: '1:1', end: '3:8' }, surahs, 300), [
+        { start: '1:1', end: '3:7' },
+        { start: '3:8', end: '3:8' },
+    ]);
+    assert.deepEqual(splitAyahRange({ start: '1:6', end: '2:3' }, surahs, 2), [
+        { start: '1:6', end: '1:7' },
+        { start: '2:1', end: '2:2' },
+        { start: '2:3', end: '2:3' },
+    ]);
+});
+
+test('seluruh halaman diambil sampai cursor habis', async () => {
+    const seen = [];
+    const items = await collectPages(async (cursor) => {
+        seen.push(cursor);
+        return cursor ? { items: [3], nextCursor: null } : { items: [1, 2], nextCursor: 'b' };
+    });
+    assert.deepEqual(items, [1, 2, 3]);
+    assert.deepEqual(seen, [undefined, 'b']);
 });

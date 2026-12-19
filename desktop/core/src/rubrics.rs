@@ -78,10 +78,11 @@ pub struct Summary {
     pub archived: bool,
     pub latest_version: i64,
     pub latest_status: String,
+    pub has_published: bool,
 }
 
 pub fn list(c: &Connection, include_archived: bool) -> Result<Vec<Summary>> {
-    let mut stmt=c.prepare("SELECT r.id,r.name,r.archived_at IS NOT NULL,v.version,v.status FROM rubrics r JOIN rubric_versions v ON r.id=v.rubric_id WHERE (? OR r.archived_at IS NULL) AND v.version=(SELECT MAX(version) FROM rubric_versions WHERE rubric_id=r.id) ORDER BY r.name COLLATE NOCASE,r.id")?;
+    let mut stmt=c.prepare("SELECT r.id,r.name,r.archived_at IS NOT NULL,v.version,v.status,EXISTS(SELECT 1 FROM rubric_versions p WHERE p.rubric_id=r.id AND p.status='published') FROM rubrics r JOIN rubric_versions v ON r.id=v.rubric_id WHERE (? OR r.archived_at IS NULL) AND v.version=(SELECT MAX(version) FROM rubric_versions WHERE rubric_id=r.id) ORDER BY r.name COLLATE NOCASE,r.id")?;
     Ok(stmt
         .query_map([include_archived], |r| {
             Ok(Summary {
@@ -90,6 +91,7 @@ pub fn list(c: &Connection, include_archived: bool) -> Result<Vec<Summary>> {
                 archived: r.get(2)?,
                 latest_version: r.get(3)?,
                 latest_status: r.get(4)?,
+                has_published: r.get(5)?,
             })
         })?
         .collect::<rusqlite::Result<_>>()?)

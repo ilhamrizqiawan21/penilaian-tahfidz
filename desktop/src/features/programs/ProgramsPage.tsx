@@ -10,8 +10,8 @@ import {
     program_version_publish,
     program_version_update,
     programs_list,
-    students_list,
 } from '../../api/client';
+import { loadAllStudents } from '../../api/allStudents';
 import type { AyahRange, Program, ProgramDetail, ProgramVersion, Student } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
@@ -209,8 +209,7 @@ export function ProgramsPage() {
         setFormError(null);
         setEnrollOpen(true);
         try {
-            const res = await students_list({ includeArchived: false, limit: 200 });
-            setAllStudents(res.items);
+            setAllStudents(await loadAllStudents({ includeArchived: false }));
         } catch (err) {
             setFormError(errorText(err));
         }

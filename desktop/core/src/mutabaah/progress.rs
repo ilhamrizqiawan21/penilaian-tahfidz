@@ -171,6 +171,7 @@ pub(crate) fn finals(
                 status: Some("final".into()),
                 cursor,
                 limit: Some(200),
+                ..Default::default()
             },
         )?;
         out.extend(

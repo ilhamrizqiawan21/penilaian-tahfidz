@@ -268,3 +268,78 @@ fn snapshots_penalties_and_revision_pointer() {
         Some("Batal")
     );
 }
+
+fn listed(c: &Connection, status: Option<&str>, query: Option<&str>) -> Vec<String> {
+    list(
+        c,
+        Filter {
+            status: status.map(Into::into),
+            query: query.map(Into::into),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .items
+    .into_iter()
+    .map(|i| i.assessment_id)
+    .collect()
+}
+#[test]
+fn voided_final_is_listed_as_cancelled() {
+    let (mut c, v) = setup();
+    let kept = create(&mut c, v.clone()).unwrap();
+    let voided = create(&mut c, v.clone()).unwrap();
+    let dropped = create(&mut c, v).unwrap();
+    for id in [&kept.id, &voided.id] {
+        save(&mut c, input(id)).unwrap();
+        finalize(&mut c, id, 1).unwrap();
+    }
+    void(&mut c, &voided.record_id, "Salah santri").unwrap();
+    cancel(&mut c, &dropped.id).unwrap();
+
+    assert_eq!(listed(&c, Some("final"), None), [kept.id]);
+    let mut cancelled = listed(&c, Some("cancelled"), None);
+    cancelled.sort();
+    let mut expected = vec![voided.id, dropped.id];
+    expected.sort();
+    assert_eq!(cancelled, expected);
+    assert_eq!(listed(&c, None, None).len(), 3);
+}
+#[test]
+fn search_runs_before_pagination() {
+    let (mut c, mut v) = setup();
+    let oldest = create(&mut c, v.clone()).unwrap();
+    c.execute(
+        "UPDATE assessments SET assessed_at='2020-01-01T00:00:00.000Z' WHERE id=?",
+        [&oldest.id],
+    )
+    .unwrap();
+    v.student_id = students::save_student(
+        &mut c,
+        None,
+        students::StudentInput {
+            code: "S2".into(),
+            name: "Umar".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .id;
+    for _ in 0..2 {
+        create(&mut c, v.clone()).unwrap();
+    }
+    let page = list(
+        &c,
+        Filter {
+            query: Some(" ALI ".into()),
+            limit: Some(1),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(page.items[0].assessment_id, oldest.id);
+    assert!(page.next_cursor.is_none());
+    assert_eq!(listed(&c, None, Some("s2")).len(), 2);
+    assert_eq!(listed(&c, None, Some("setoran")).len(), 3);
+    assert!(listed(&c, None, Some("tidak ada")).is_empty());
+}

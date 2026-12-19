@@ -181,7 +181,7 @@ export type FluencyLevel = { id: string; name: string; needsRepeat: boolean; sor
 export type StudentDetail = Student & { enrollments: Enrollment[]; targets: RecitationTarget[] };
 export type ProgramDetail = Program & { enrollments: (Enrollment & { studentName: string })[] };
 export type RubricSummary = Pick<Rubric, 'id' | 'name' | 'archived'> & {
-  latestVersion: number; latestStatus: RubricVersion['status'];
+  latestVersion: number; latestStatus: RubricVersion['status']; hasPublished: boolean;
 };
 export type HalaqahRecap = {
   workingDays: number;
@@ -213,7 +213,7 @@ export type ProgramInput = Pick<ProgramVersion, 'name' | 'ranges'> &
   Partial<Pick<ProgramVersion, 'description' | 'startDate' | 'targetDate'>>;
 export type ProgramKey = { programId: string; versionId: string };
 export type RubricKey = { rubricId: string; versionId: string };
-export type AssessmentFilter = Cursor & Partial<Period> & { studentId?: string; status?: AssessmentListItem['status'] };
+export type AssessmentFilter = Cursor & Partial<Period> & { studentId?: string; query?: string; status?: AssessmentListItem['status'] };
 export type CreateDraft = { studentId: string; activityTypeId: string; rubricVersionId: string; enrollmentId?: string | null; planned: AyahRange[] };
 export type Revision = Id & { expectedRevision: number };
 export type SaveDraft = Revision & Pick<AssessmentWork, 'actual' | 'lastAyah' | 'notes' | 'direct' | 'overrides' | 'annotations'>;

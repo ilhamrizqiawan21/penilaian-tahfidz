@@ -134,6 +134,8 @@ pub struct AssessmentResult {
 #[serde(rename_all = "camelCase")]
 pub struct Filter {
     pub student_id: Option<String>,
+    /// Nama atau kode santri, atau nama kegiatan.
+    pub query: Option<String>,
     pub status: Option<String>,
     pub from: Option<String>,
     pub to: Option<String>,

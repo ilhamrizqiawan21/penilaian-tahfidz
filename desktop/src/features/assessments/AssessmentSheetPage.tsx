@@ -7,10 +7,9 @@ import {
     assessment_get,
     assessment_save_draft,
     assessment_work,
-    quran_ayahs,
     record_revise,
 } from '../../api/client';
-import type { Annotation, AssessmentResult, AssessmentWork, Ayah, ScoreResultDto } from '../../api/types';
+import type { Annotation, AssessmentResult, AssessmentWork, ScoreResultDto } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
 import {
@@ -31,7 +30,9 @@ import { QURAN_SOURCE } from '../../lib/quranSource';
 import { formatDate, formatTime } from '../../lib/format';
 import { flushDraftBeforeFinalize, initialSaveState, saveStateReducer } from '../../lib/saveState';
 import { createUlid } from '../../lib/ulid';
+import { useLeaveGuard } from '../../lib/useLeaveGuard';
 import { AssessmentScorePanel } from './AssessmentScorePanel';
+import { useAyahPages } from './useAyahPages';
 import { VoidRecordDialog } from './VoidRecordDialog';
 import { splitOpening } from '../../lib/quranText';
 import { RulePicker } from './RulePicker';
@@ -46,7 +47,7 @@ export function AssessmentSheetPage() {
     const [finalResult, setFinalResult] = useState<AssessmentResult | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    const [ayahs, setAyahs] = useState<Ayah[]>([]);
+    const { ayahs, hasMore, loadingMore, moreError, openRange, loadMore } = useAyahPages();
     const [direct, setDirect] = useState<Record<string, string>>({});
     const [notes, setNotes] = useState('');
     const [annotations, setAnnotations] = useState<Annotation[]>([]);
@@ -64,6 +65,7 @@ export function AssessmentSheetPage() {
     const notesRef = useRef('');
     const directRef = useRef<Record<string, string>>({});
     const annotationsRef = useRef<Annotation[]>([]);
+    const discardRef = useRef(false);
     const performSaveRef = useRef<() => Promise<number | null>>(async () => null);
 
     const [cancelOpen, setCancelOpen] = useState(false);
@@ -93,11 +95,8 @@ export function AssessmentSheetPage() {
         setSelectedRuleId((curr) => (curr && allRules.some((r) => r.id === curr) ? curr : allRules[0]?.id ?? ''));
 
         const range = w.actual[0] ?? w.planned[0];
-        if (range) {
-            const list = await quran_ayahs({ range });
-            setAyahs(list);
-        }
-    }, []);
+        if (range) await openRange(range);
+    }, [openRange]);
 
     const loadAssessment = useCallback(async () => {
         if (!assessmentId) return;
@@ -115,10 +114,7 @@ export function AssessmentSheetPage() {
                     const res = await assessment_get({ id: assessmentId });
                     setFinalResult(res);
                     const range = res.actual[0] ?? res.planned[0];
-                    if (range) {
-                        const list = await quran_ayahs({ range });
-                        setAyahs(list);
-                    }
+                    if (range) await openRange(range);
                     setMode('final');
                     return;
                 } catch (err2) {
@@ -130,7 +126,7 @@ export function AssessmentSheetPage() {
             setError(adv.message);
             setMode('error');
         }
-    }, [assessmentId, applyWork]);
+    }, [assessmentId, applyWork, openRange]);
 
     useEffect(() => {
         const timer = window.setTimeout(() => {
@@ -204,6 +200,22 @@ export function AssessmentSheetPage() {
         return () => window.clearTimeout(timer);
     }, [direct, notes, annotations, mode, saveStatus.phase]);
 
+    // Tunggu simpan berjalan lalu simpan ulang bila guru masih mengubah isian di tengah simpan
+    const flushDraft = () => flushDraftBeforeFinalize({
+        getInFlight: () => savingPromiseRef.current,
+        isDirty: () => dirtyRef.current,
+        hasSaveError: () => saveStatus.phase === 'dirty' || saveStatus.phase === 'error',
+        getCurrentRevision: () => lockVersionRef.current,
+        save: () => performSaveRef.current(),
+    });
+
+    const saveFailed = saveStatus.phase === 'error' || saveStatus.phase === 'conflict';
+    const leaveGuard = useLeaveGuard({
+        hasUnsaved: () => mode === 'draft' && !discardRef.current
+            && (dirtyRef.current || savingPromiseRef.current !== null || saveFailed),
+        flush: async () => saveStatus.phase !== 'conflict' && (await flushDraft()) !== null,
+    });
+
     const markDirty = () => {
         dirtyRef.current = true;
         dispatchSave({ type: 'CHANGE' });
@@ -269,14 +281,7 @@ export function AssessmentSheetPage() {
         setActionError(null);
         setActionBusy(true);
         try {
-            // Tunggu simpan berjalan lalu simpan ulang bila guru masih mengubah isian di tengah simpan
-            const rev = await flushDraftBeforeFinalize({
-                getInFlight: () => savingPromiseRef.current,
-                isDirty: () => dirtyRef.current,
-                hasSaveError: () => saveStatus.phase === 'dirty' || saveStatus.phase === 'error',
-                getCurrentRevision: () => lockVersionRef.current,
-                save: () => performSaveRef.current(),
-            });
+            const rev = await flushDraft();
             if (rev === null) {
                 setActionError('Simpan draf belum berhasil. Perbaiki dulu sebelum menyimpan nilai.');
                 return;
@@ -306,6 +311,7 @@ export function AssessmentSheetPage() {
         try {
             await assessment_cancel({ id: work.id });
             setCancelOpen(false);
+            discardRef.current = true;
             navigate('/assessments');
         } catch (err) {
             setActionError(describeApiError(err).message);
@@ -512,6 +518,15 @@ export function AssessmentSheetPage() {
                                 })}
                             </div>
 
+                            {moreError && <InfoBanner tone="error">{moreError}</InfoBanner>}
+                            {hasMore && (
+                                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                                    <Button variant="secondary" size="sm" disabled={loadingMore} onClick={() => void loadMore()}>
+                                        {loadingMore ? 'Memuat…' : 'Muat ayat berikutnya'}
+                                    </Button>
+                                </div>
+                            )}
+
                             <p style={{ fontSize: 11, color: 'var(--muted-foreground)', textAlign: 'center', paddingTop: 8 }}>
                                 {QURAN_SOURCE}
                             </p>
@@ -567,6 +582,28 @@ export function AssessmentSheetPage() {
                             )}
                         </div>
                     </div>
+
+                    <Dialog
+                        open={leaveGuard.blocked && saveFailed}
+                        onClose={leaveGuard.stay}
+                        title="Perubahan terakhir belum tersimpan"
+                        maxWidth={480}
+                        actions={
+                            <>
+                                <Button variant="destructive" onClick={leaveGuard.leave}>
+                                    Tinggalkan tanpa menyimpan
+                                </Button>
+                                <Button variant="primary" onClick={leaveGuard.stay}>
+                                    Tetap di halaman ini
+                                </Button>
+                            </>
+                        }
+                    >
+                        <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
+                            {saveStatus.phase === 'error' || saveStatus.phase === 'conflict' ? saveStatus.message : ''} Bila
+                            halaman ini ditinggalkan, perubahan yang belum tersimpan akan hilang.
+                        </p>
+                    </Dialog>
 
                     <Dialog
                         open={cancelOpen}

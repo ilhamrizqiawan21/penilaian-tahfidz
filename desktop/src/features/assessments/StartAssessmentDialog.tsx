@@ -4,8 +4,8 @@ import {
     assessment_create_draft,
     rubric_get,
     rubrics_list,
-    students_list,
 } from '../../api/client';
+import { loadAllStudents } from '../../api/allStudents';
 import type { ActivityType, RubricSummary, Student } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { describeApiError } from '../../lib/errors';
@@ -44,16 +44,16 @@ export function StartAssessmentDialog({
             setError(null);
             setLoading(true);
             Promise.all([
-                students_list({ includeArchived: false, limit: 200 }),
+                loadAllStudents({ includeArchived: false }),
                 activity_types_list({ includeArchived: false }),
                 rubrics_list({ includeArchived: false }),
             ])
                 .then(([st, ac, rb]) => {
-                    setStudents(st.items);
+                    setStudents(st);
                     setActivities(ac);
-                    const publishedRubrics = rb.filter((r) => r.latestStatus === 'published' || r.latestVersion >= 1);
+                    const publishedRubrics = rb.filter((r) => r.hasPublished);
                     setRubrics(publishedRubrics);
-                    setStudentId(st.items[0]?.id ?? '');
+                    setStudentId(st[0]?.id ?? '');
                     setActivityId(
                         settings?.defaultActivityTypeId && ac.some((x) => x.id === settings.defaultActivityTypeId)
                             ? settings.defaultActivityTypeId
