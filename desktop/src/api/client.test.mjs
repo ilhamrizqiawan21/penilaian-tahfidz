@@ -15,7 +15,8 @@ test('setiap command terdaftar memakai nama dan argumen IPC yang sesuai', async 
     mockIPC((command, args) => ({ command, args }));
     for (const [, module, command] of commands) {
         const source = readFileSync(new URL(`../../src-tauri/src/commands/${module}.rs`, import.meta.url), 'utf8');
-        const params = source.split(`fn ${command}(`)[1].split(')')[0];
+        // Command async boleh generik atas runtime, mis. `fn backup_create<R: Runtime>(`
+        const params = source.split(new RegExp(`fn ${command}(?:<[^>]*>)?\\(`))[1].split(')')[0];
         const input = { id: 'uji' };
         assert.equal(typeof api[command], 'function', command);
         const actual = await api[command](input);

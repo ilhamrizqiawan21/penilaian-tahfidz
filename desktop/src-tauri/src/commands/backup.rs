@@ -11,7 +11,7 @@ use tahfidz_core::{
     db,
     rusqlite::Connection,
 };
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 
 #[derive(Deserialize)]
 struct FileInput {
@@ -27,8 +27,8 @@ struct Confirm {
 }
 
 // A dedicated WAL connection keeps file I/O and Argon2 outside the UI mutex.
-async fn blocking<T: Send + 'static>(
-    app: AppHandle,
+async fn blocking<R: Runtime, T: Send + 'static>(
+    app: AppHandle<R>,
     work: impl FnOnce(&mut Connection, &Path) -> AppResult<T> + Send + 'static,
 ) -> AppResult<T> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -45,7 +45,7 @@ pub fn backups_list(state: State<'_, AppState>) -> AppResult<Vec<BackupRun>> {
     Ok(backup::list(&*state.conn()?)?)
 }
 #[tauri::command]
-pub async fn backup_create(app: AppHandle, input: Value) -> AppResult<BackupRun> {
+pub async fn backup_create<R: Runtime>(app: AppHandle<R>, input: Value) -> AppResult<BackupRun> {
     let v: FileInput = decode(input, "input")?;
     blocking(app, move |c, _| {
         Ok(backup::create(c, &v.path, &v.password)?)
@@ -53,7 +53,7 @@ pub async fn backup_create(app: AppHandle, input: Value) -> AppResult<BackupRun>
     .await
 }
 #[tauri::command]
-pub async fn restore_preview(app: AppHandle, input: Value) -> AppResult<Preview> {
+pub async fn restore_preview<R: Runtime>(app: AppHandle<R>, input: Value) -> AppResult<Preview> {
     let v: FileInput = decode(input, "input")?;
     blocking(app, move |c, _| {
         Ok(backup::preview(c, &v.path, &v.password)?)
@@ -61,7 +61,7 @@ pub async fn restore_preview(app: AppHandle, input: Value) -> AppResult<Preview>
     .await
 }
 #[tauri::command]
-pub async fn restore_confirm(app: AppHandle, input: Value) -> AppResult<BackupRun> {
+pub async fn restore_confirm<R: Runtime>(app: AppHandle<R>, input: Value) -> AppResult<BackupRun> {
     let v: Confirm = decode(input, "input")?;
     blocking(app, move |c, dir| {
         Ok(backup::confirm(
