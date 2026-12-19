@@ -57,7 +57,7 @@ fn describe(entity: &str, action: &str) -> (&'static str, String) {
         "created" => "ditambahkan",
         "archived" => "diarsipkan",
         "removed" => "dihapus",
-        "voided" => "dibatalkan",
+        "voided" | "cancelled" => "dibatalkan",
         "restored" => "dipulihkan",
         "finalized" => "diselesaikan",
         "revised" => "direvisi",

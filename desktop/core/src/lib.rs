@@ -1,5 +1,6 @@
 //! Logika inti Mutaba'ah Tahfidz: database dan aturan domain, tanpa ketergantungan pada Tauri.
 
+pub mod assessments;
 pub mod audit;
 pub mod db;
 pub mod decimal;

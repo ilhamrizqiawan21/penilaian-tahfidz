@@ -77,7 +77,7 @@ fn student_row(r: &rusqlite::Row) -> rusqlite::Result<Student> {
         groups: vec![],
     })
 }
-fn student(c: &Connection, id: &str) -> Result<Student> {
+pub(crate) fn student(c: &Connection, id: &str) -> Result<Student> {
     let mut s = c
         .query_row(
             "SELECT id,code,name,gender,guardian_name,guardian_phone,notes,archived_at IS NOT NULL

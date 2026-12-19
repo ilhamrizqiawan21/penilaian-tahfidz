@@ -237,6 +237,13 @@ impl From<scoring::ScoreResult> for ScoreResultDto {
     }
 }
 pub fn preview(d: &Draft, input: ScoreInputDto) -> Result<ScoreResultDto> {
+    evaluate(d, input, scoring::Mode::Draft)
+}
+pub(crate) fn evaluate(
+    d: &Draft,
+    input: ScoreInputDto,
+    mode: scoring::Mode,
+) -> Result<ScoreResultDto> {
     let rubric = validate(d, true)?;
     if input.events.len() > 500 {
         return Err(invalid("events"));
@@ -251,11 +258,18 @@ pub fn preview(d: &Draft, input: ScoreInputDto) -> Result<ScoreResultDto> {
         }
     }
     for (id, v) in &input.overrides {
-        if !rubric.criteria.iter().any(|c| c.id == *id) {
-            return Err(invalid(&format!("overrides.{id}")));
-        }
-        if v.reason.chars().count() > 2000 {
+        let criterion = rubric
+            .criteria
+            .iter()
+            .find(|c| c.id == *id)
+            .ok_or_else(|| invalid(&format!("overrides.{id}")))?;
+        if v.reason.trim().is_empty() || v.reason.chars().count() > 2000 {
             return Err(invalid(&format!("overrides.{id}.reason")));
+        }
+        let field = format!("overrides.{id}.raw");
+        let raw = number(&v.raw, &field)?;
+        if raw < criterion.min_score || raw > criterion.max_score {
+            return Err(invalid(&field));
         }
     }
     let mut events = vec![];
@@ -286,5 +300,5 @@ pub fn preview(d: &Draft, input: ScoreInputDto) -> Result<ScoreResultDto> {
         overrides: input.overrides,
         events,
     };
-    Ok(scoring::calculate(&rubric, &scores, scoring::Mode::Draft)?.into())
+    Ok(scoring::calculate(&rubric, &scores, mode)?.into())
 }

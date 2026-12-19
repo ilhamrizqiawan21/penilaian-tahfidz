@@ -89,6 +89,7 @@ Fitur di luar cakupan (tetap): multi-pengguna, sinkronisasi antar perangkat, aku
 
 - [x] B4 — 19 Desember 2026. Sepuluh command program berversi, pendaftaran massal atomik, transfer eksplisit dan riwayat peserta. Lulus 42 tes core, 5 tes adapter, Clippy kedua crate dan `npm run check`. Status versi lama dihitung saat dibaca.
 - [x] B5 — 19 Desember 2026. Delapan command rubrik, validasi CAP-03, kloning, arsip dan pratinjau CAP-04. Lulus 46 tes core, 6 tes adapter, Clippy kedua crate dan `npm run check`. Status lama dihitung seperti B4. Penyesuaian preset dan pratinjau dicatat di bawah.
+- [x] B6 — 19 Desember 2026. Sembilan command penilaian, konflik dengan salinan draf, anotasi, finalisasi, revisi dan pembatalan beraudit. Lulus 51 tes core, 6 tes adapter, Clippy kedua crate dan `npm run check`. Sesuai API desktop, retry memakai `expectedRevision` tanpa receipt Laravel. Tes dasbor mencakup filter sesi dan referensi mushaf. Agregasi `today_board` di B7 dan laporan di B8.
 
 ### D0 — 19 Desember 2026 (selesai lokal)
 
