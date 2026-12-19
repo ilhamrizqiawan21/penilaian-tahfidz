@@ -157,10 +157,12 @@ export function StudentDialog({
                             placeholder="Ayah atau ibu"
                         />
                     </Field>
-                    <Field label="No. HP wali" htmlFor="st-phone" helper="Untuk teks WhatsApp">
+                    <Field label="No. HP wali" htmlFor="st-phone" helper="Untuk teks WhatsApp" error={fields.guardianPhone}>
                         <TextInput
                             id="st-phone"
                             className="tnum"
+                            inputMode="tel"
+                            hasError={Boolean(fields.guardianPhone)}
                             value={guardianPhone}
                             onChange={(e) => setGuardianPhone(e.target.value)}
                             placeholder="08…"

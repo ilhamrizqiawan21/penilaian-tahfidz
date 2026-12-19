@@ -202,6 +202,12 @@ export function weekdayName(isoWeekday: number): string {
     return map[isoWeekday] ?? '—';
 }
 
+/** Urutan hari ISO (1=Senin .. 7=Ahad) mulai dari awal pekan pilihan guru. */
+export function weekdayOrder(weekStartsOn: 'monday' | 'saturday' | 'sunday'): number[] {
+    const first = weekStartsOn === 'monday' ? 1 : weekStartsOn === 'saturday' ? 6 : 7;
+    return Array.from({ length: 7 }, (_, i) => ((first - 1 + i) % 7) + 1);
+}
+
 export function isoWeekdayOf(isoDate: string): number {
     const js = parseLocalDate(isoDate).getDay();
     return js === 0 ? 7 : js;

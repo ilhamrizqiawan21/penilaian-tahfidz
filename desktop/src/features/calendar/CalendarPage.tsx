@@ -15,12 +15,15 @@ import {
     SkeletonRows,
     TextInput,
 } from '../../components/ui';
-import { formatDateShortDay, localTodayISO, monthLabel, shiftMonth, weekdayName } from '../../lib/format';
+import { formatDateShortDay, isoWeekdayOf, localTodayISO, monthLabel, shiftMonth, weekdayName, weekdayOrder } from '../../lib/format';
 import { describeApiError } from '../../lib/errors';
+import { useApp } from '../../state/AppContext';
 
-const WEEKDAYS_HEADER = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Ahd'];
+const WEEKDAY_SHORT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Ahd'];
 
 export function CalendarPage() {
+    const { settings } = useApp();
+    const weekdays = weekdayOrder(settings?.weekStartsOn ?? 'monday');
     const today = localTodayISO();
     const [month, setMonth] = useState(() => today.slice(0, 7));
     const [calendar, setCalendar] = useState<Calendar | null>(null);
@@ -90,11 +93,10 @@ export function CalendarPage() {
         }
     };
 
-    // Hitung sel kalender bulan (Senin sebagai kolom 0)
+    // Kolom pertama mengikuti awal pekan di Pengaturan
     const [yearNum, monthNum] = month.split('-').map(Number);
-    const firstDate = new Date(yearNum, monthNum - 1, 1);
     const daysInMonth = new Date(yearNum, monthNum, 0).getDate();
-    const startOffset = (firstDate.getDay() + 6) % 7; // 0=Sen .. 6=Ahd
+    const startOffset = weekdays.indexOf(isoWeekdayOf(`${month}-01`));
     const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
 
     const specialMap = new Map<string, string | null>();
@@ -133,9 +135,9 @@ export function CalendarPage() {
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
-                            {WEEKDAYS_HEADER.map((d) => (
+                            {weekdays.map((d) => (
                                 <div key={d} style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted-foreground)', textAlign: 'center', padding: '4px 0' }}>
-                                    {d}
+                                    {WEEKDAY_SHORT[d - 1]}
                                 </div>
                             ))}
                             {Array.from({ length: totalCells }, (_, idx) => {
@@ -144,7 +146,7 @@ export function CalendarPage() {
                                     return <div key={`empty-${idx}`} style={{ height: 68 }} />;
                                 }
                                 const iso = `${month}-${String(dayNum).padStart(2, '0')}`;
-                                const isoWeek = (idx % 7) + 1;
+                                const isoWeek = weekdays[idx % 7];
                                 const isWeekly = calendar.weeklyOffDays.includes(isoWeek);
                                 const isSpecial = specialMap.has(iso);
                                 const isOff = isWeekly || isSpecial;
@@ -219,7 +221,7 @@ export function CalendarPage() {
                                 Hari halaqah tidak berjalan setiap pekan.
                             </p>
                             <div className="stack-sm" style={{ gap: 2 }}>
-                                {[1, 2, 3, 4, 5, 6, 7].map((isoDay) => (
+                                {weekdays.map((isoDay) => (
                                     <Checkbox
                                         key={isoDay}
                                         label={weekdayName(isoDay)}

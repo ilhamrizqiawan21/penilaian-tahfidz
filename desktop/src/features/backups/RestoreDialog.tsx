@@ -2,19 +2,9 @@ import { useEffect, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { pick_open_path, restore_confirm, restore_preview } from '../../api/client';
 import type { RestorePreview } from '../../api/types';
-import { describeApiError } from '../../lib/errors';
+import { BACKUP_TABLE_LABELS } from '../../lib/backupLabels';
+import { errorText } from '../../lib/errors';
 import { Button, Dialog, Field, InfoBanner, TextInput } from '../../components/ui';
-
-const TABLE_LABELS: Record<string, string> = {
-    students: 'Santri',
-    student_groups: 'Kelompok halaqah',
-    recitation_logs: 'Setoran harian',
-    assessment_records: 'Penilaian',
-    assessments: 'Riwayat nilai',
-    programs: 'Kurikulum hafalan',
-    rubrics: 'Kriteria nilai',
-    recitation_targets: 'Target setoran',
-};
 
 export function RestoreDialog({
     open,
@@ -58,7 +48,7 @@ export function RestoreDialog({
             if (chosen === null) return;
             setPath(chosen);
         } catch (err) {
-            setError(describeApiError(err).message);
+            setError(errorText(err));
         }
     };
 
@@ -78,7 +68,7 @@ export function RestoreDialog({
             const res = await restore_preview({ path: path.trim(), password });
             setPreview(res);
         } catch (err) {
-            setError(describeApiError(err).message);
+            setError(errorText(err));
         } finally {
             setBusy(false);
         }
@@ -100,7 +90,7 @@ export function RestoreDialog({
             await onRestored();
             onClose();
         } catch (err) {
-            setError(describeApiError(err).message);
+            setError(errorText(err));
         } finally {
             setBusy(false);
         }
@@ -196,7 +186,7 @@ export function RestoreDialog({
                                     const changed = counts.current !== counts.incoming;
                                     return (
                                         <tr key={key}>
-                                            <td>{TABLE_LABELS[key] ?? key}</td>
+                                            <td>{BACKUP_TABLE_LABELS[key] ?? key}</td>
                                             <td className="col-right tnum">{counts.current}</td>
                                             <td
                                                 className="col-right tnum"

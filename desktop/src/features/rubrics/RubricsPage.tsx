@@ -25,7 +25,7 @@ import {
     SkeletonRows,
     TextInput,
 } from '../../components/ui';
-import { describeApiError } from '../../lib/errors';
+import { describeApiError, errorText } from '../../lib/errors';
 import { formatDate, formatDecimal } from '../../lib/format';
 
 export function RubricsPage() {
@@ -45,6 +45,7 @@ export function RubricsPage() {
     const [draft, setDraft] = useState<RubricDraftInput | null>(null);
     const [busy, setBusy] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
 
     const loadList = useCallback(async () => {
         setLoading(true);
@@ -107,7 +108,7 @@ export function RubricsPage() {
             setSelectedId(created.id);
             await loadList();
         } catch (err) {
-            setFormError(describeApiError(err).message);
+            setFormError(errorText(err));
         } finally {
             setBusy(false);
         }
@@ -115,7 +116,7 @@ export function RubricsPage() {
 
     const openEditor = async (v: RubricVersion) => {
         if (!detail) return;
-        setError(null);
+        setActionError(null);
         setFormError(null);
         try {
             let targetVer = v;
@@ -132,7 +133,7 @@ export function RubricsPage() {
             });
             setEditOpen(true);
         } catch (err) {
-            setError(describeApiError(err).message);
+            setActionError(errorText(err));
         }
     };
 
@@ -151,7 +152,7 @@ export function RubricsPage() {
             await loadDetail(detail.id);
             await loadList();
         } catch (err) {
-            setFormError(describeApiError(err).message);
+            setFormError(errorText(err));
         } finally {
             setBusy(false);
         }
@@ -160,13 +161,13 @@ export function RubricsPage() {
     const handlePublish = async (v: RubricVersion) => {
         if (!detail) return;
         setBusy(true);
-        setError(null);
+        setActionError(null);
         try {
             await rubric_version_publish({ rubricId: detail.id, versionId: v.id });
             await loadDetail(detail.id);
             await loadList();
         } catch (err) {
-            setError(describeApiError(err).message);
+            setActionError(errorText(err));
         } finally {
             setBusy(false);
         }
@@ -201,7 +202,10 @@ export function RubricsPage() {
                                     key={r.id}
                                     type="button"
                                     className={r.id === selectedId ? 'side-list-item is-active' : 'side-list-item'}
-                                    onClick={() => setSelectedId(r.id)}
+                                    onClick={() => {
+                                        setActionError(null);
+                                        setSelectedId(r.id);
+                                    }}
                                 >
                                     <div>
                                         <div className="side-list-item-title">{r.name}</div>
@@ -263,6 +267,7 @@ export function RubricsPage() {
                                 </div>
                             }
                         >
+                            {actionError && <InfoBanner tone="error">{actionError}</InfoBanner>}
                             <InfoBanner>
                                 {currentVersion.status === 'published'
                                     ? `Versi ${currentVersion.version} terbit ${formatDate(currentVersion.publishedAt)}. Mengubah kriteria membuat versi baru; nilai yang sudah selesai tetap memakai versi lama.`

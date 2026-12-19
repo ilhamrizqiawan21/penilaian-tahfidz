@@ -199,3 +199,88 @@ fn seed_once_and_reorder() {
     assert_eq!(activities(&c, true).unwrap().len(), 2);
     assert_eq!(fluencies(&c).unwrap().len(), 2);
 }
+#[test]
+fn search_covers_guardian_name() {
+    let mut c = database();
+    for (code, guardian) in [("A", Some("Bapak Fauzi")), ("B", None)] {
+        let v = StudentInput {
+            guardian_name: guardian.map(str::to_owned),
+            ..input(code, &[])
+        };
+        save_student(&mut c, None, v).unwrap();
+    }
+    let found = list(
+        &c,
+        Filter {
+            query: Some("fauzi".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(found.items.len(), 1);
+    assert_eq!(found.items[0].code, "A");
+}
+#[test]
+fn guardian_phone_is_checked_only_when_changed() {
+    let mut c = database();
+    let with = |phone: &str| StudentInput {
+        guardian_phone: Some(phone.into()),
+        ..input("A", &[])
+    };
+    for bad in ["abc", "0812", "0812x3456789", "08123456789012345", "62+81234567890"] {
+        assert!(
+            matches!(save_student(&mut c, None, with(bad)), Err(CoreError::Validation(e)) if e.field == "guardianPhone"),
+            "{bad}"
+        );
+    }
+    let s = save_student(&mut c, None, with("+62 812-3456-7890")).unwrap();
+    c.execute("UPDATE students SET guardian_phone='0812'", [])
+        .unwrap();
+    assert!(save_student(&mut c, Some(&s.id), with("0812")).is_ok());
+    assert!(save_student(&mut c, Some(&s.id), with("0813")).is_err());
+}
+#[test]
+fn group_names_are_unique_while_active_and_archives_can_return() {
+    let mut c = database();
+    let a = save_group(&mut c, None, "Pagi").unwrap();
+    assert!(
+        matches!(save_group(&mut c, None, " pagi "), Err(CoreError::Validation(e)) if e.field == "name")
+    );
+    assert!(save_group(&mut c, Some(&a.id), "PAGI").is_ok());
+    archive_group(&mut c, &a.id).unwrap();
+    let b = save_group(&mut c, None, "Pagi").unwrap();
+    assert!(matches!(
+        restore_group(&mut c, &a.id),
+        Err(CoreError::InvalidState(_))
+    ));
+    save_group(&mut c, Some(&b.id), "Sore").unwrap();
+    let back = restore_group(&mut c, &a.id).unwrap();
+    assert!(!back.archived);
+    assert_eq!(back.member_count, 0);
+    assert!(matches!(
+        restore_group(&mut c, "unknown"),
+        Err(CoreError::NotFound)
+    ));
+}
+#[test]
+fn audit_names_the_changed_subject() {
+    use tahfidz_core::audit;
+    let mut c = database();
+    let g = save_group(&mut c, None, "Pagi").unwrap();
+    save_student(&mut c, None, input("A", &[&g.id])).unwrap();
+    let search = |q: &str| {
+        audit::list(
+            &c,
+            audit::Filter {
+                query: Some(q.into()),
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .items
+    };
+    let student = search("ahmad");
+    assert_eq!(student.len(), 2);
+    assert!(student.iter().all(|e| e.subject.as_deref() == Some("Ahmad")));
+    assert_eq!(search("pagi").len(), 1);
+}

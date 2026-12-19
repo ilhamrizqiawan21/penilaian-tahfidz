@@ -51,6 +51,23 @@ pub struct Filter {
     pub limit: Option<usize>,
 }
 
+const PHONE_DIGITS: std::ops::RangeInclusive<usize> = 8..=15;
+fn check_phone(phone: Option<&str>) -> Result<()> {
+    let Some(phone) = phone else { return Ok(()) };
+    let body = phone.strip_prefix('+').unwrap_or(phone);
+    let digits = body.chars().filter(char::is_ascii_digit).count();
+    let clean = body
+        .chars()
+        .all(|c| c.is_ascii_digit() || matches!(c, ' ' | '-' | '.' | '(' | ')'));
+    if clean && PHONE_DIGITS.contains(&digits) {
+        return Ok(());
+    }
+    Err(crate::validation::ValidationError::new(
+        "guardianPhone",
+        "Nomor HP harus berisi 8 sampai 15 angka, misalnya 0812 3456 7890.",
+    )
+    .into())
+}
 fn required<'a>(value: &'a str, key: &str, max: usize) -> Result<&'a str> {
     let s = value.trim();
     if s.is_empty() || s.contains('\0') || s.chars().count() > max {
@@ -122,7 +139,7 @@ pub fn list(c: &Connection, f: Filter) -> Result<Page<Student>> {
     }
     let mut stmt=c.prepare("SELECT id,code,name,gender,guardian_name,guardian_phone,notes,archived_at IS NOT NULL FROM students s
  WHERE (?1 OR archived_at IS NULL)
- AND (instr(lower(name),lower(?2))>0 OR instr(lower(code),lower(?2))>0)
+ AND (instr(lower(name),lower(?2))>0 OR instr(lower(code),lower(?2))>0 OR instr(lower(coalesce(guardian_name,'')),lower(?2))>0)
  AND (?3 IS NULL OR EXISTS(SELECT 1 FROM group_memberships WHERE student_id=s.id AND group_id=?3 AND left_at IS NULL))
  AND (?4 IS NULL OR (name COLLATE NOCASE,id)>(SELECT name,id FROM students WHERE id=?4))
  ORDER BY name COLLATE NOCASE,id LIMIT ?5")?;
@@ -197,7 +214,8 @@ pub fn save_student(
 ) -> Result<Student> {
     write(c, |tx| {
         let id = existing.map_or_else(ids::new, str::to_owned);
-        if existing.is_some() && student(tx, &id)?.archived {
+        let before = existing.map(|id| student(tx, id)).transpose()?;
+        if before.as_ref().is_some_and(|s| s.archived) {
             return Err(CoreError::InvalidState(
                 "Pulihkan santri sebelum mengubah data.".into(),
             ));
@@ -220,6 +238,11 @@ pub fn save_student(
         }
         let guardian = optional(&v.guardian_name, "guardianName", 160)?;
         let phone = optional(&v.guardian_phone, "guardianPhone", 40)?;
+        // Nomor lama yang tidak diubah tetap diterima agar pindah halaqah tidak terhalang.
+        let saved_phone = before.as_ref().and_then(|s| s.guardian_phone.as_deref());
+        if phone != saved_phone {
+            check_phone(phone)?;
+        }
         let notes = optional(&v.notes, "notes", 4000)?;
         let now = now_utc();
         tx.execute("INSERT INTO students(id,code,name,gender,guardian_name,guardian_phone,notes,created_at,updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?8)

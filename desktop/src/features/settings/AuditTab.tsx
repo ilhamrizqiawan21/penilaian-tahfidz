@@ -75,7 +75,7 @@ export function AuditSettingsTab() {
                         size="sm"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Cari nama santri"
+                        placeholder="Cari santri atau perubahan"
                         icon={<Search size={16} strokeWidth={1.75} aria-hidden="true" />}
                         aria-label="Cari riwayat"
                     />
@@ -112,7 +112,10 @@ export function AuditSettingsTab() {
                                 {items.map((ev) => (
                                     <tr key={ev.id}>
                                         <td className="col-muted tnum">{formatDateTimeShort(ev.at)}</td>
-                                        <td>{ev.summary}</td>
+                                        <td style={ev.subject ? { paddingBlock: 8 } : undefined}>
+                                            {ev.subject && <div style={{ fontWeight: 500 }}>{ev.subject}</div>}
+                                            <div className={ev.subject ? 'col-muted' : undefined}>{ev.summary}</div>
+                                        </td>
                                         <td className="col-muted">{ev.reason || '—'}</td>
                                     </tr>
                                 ))}

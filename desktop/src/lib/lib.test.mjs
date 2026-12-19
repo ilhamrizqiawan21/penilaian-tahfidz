@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { URL } from 'node:url';
 import { test } from 'node:test';
 import {
     addDays,
@@ -13,8 +15,11 @@ import {
     monthBounds,
     parseAyahKey,
     weekBounds,
+    weekdayOrder,
 } from './format.ts';
 import { createUlid, isValidUlid } from './ulid.ts';
+import { BACKUP_TABLE_LABELS } from './backupLabels.ts';
+import { readableNotice } from './quranSource.ts';
 import { parseTodayShortcut } from './shortcuts.ts';
 import {
     flushDraftBeforeFinalize,
@@ -191,4 +196,26 @@ test('flushDraftBeforeFinalize meneruskan revisi dan isian terbaru ke simpan ked
         { expectedRevision: 10, notes: 'catatan awal' },
         { expectedRevision: 11, notes: 'catatan revisi' },
     ]);
+});
+
+test('urutan hari kalender mengikuti awal pekan', () => {
+    assert.deepEqual(weekdayOrder('monday'), [1, 2, 3, 4, 5, 6, 7]);
+    assert.deepEqual(weekdayOrder('saturday'), [6, 7, 1, 2, 3, 4, 5]);
+    assert.deepEqual(weekdayOrder('sunday'), [7, 1, 2, 3, 4, 5, 6]);
+});
+
+test('setiap tabel cadangan punya nama yang dimengerti guru', () => {
+    const rust = readFileSync(new URL('../../core/src/backup/data.rs', import.meta.url), 'utf8');
+    const block = rust.split('TABLES: &[&str] = &[')[1].split('];')[0];
+    const tables = [...block.matchAll(/"(\w+)"/g)].map((m) => m[1]);
+    assert.ok(tables.length > 20);
+    assert.deepEqual(tables.filter((t) => !BACKUP_TABLE_LABELS[t]), []);
+});
+
+test('naskah lisensi tampil tanpa tanda komentar dan tetap utuh', () => {
+    const raw = readFileSync(new URL('../../src-tauri/resources/quran/LICENSE-TANZIL.txt', import.meta.url), 'utf8');
+    const text = readableNotice(raw);
+    assert.ok(!/^#/m.test(text));
+    assert.ok(text.includes('Copyright (C) 2007-2026 Tanzil Project'));
+    assert.ok(text.includes('CHANGING IT IS NOT ALLOWED'));
 });

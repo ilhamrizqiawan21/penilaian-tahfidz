@@ -27,6 +27,7 @@ import {
     Textarea,
 } from '../../components/ui';
 import { describeApiError } from '../../lib/errors';
+import { QURAN_SOURCE } from '../../lib/quranSource';
 import { formatDate, formatTime } from '../../lib/format';
 import { flushDraftBeforeFinalize, initialSaveState, saveStateReducer } from '../../lib/saveState';
 import { createUlid } from '../../lib/ulid';
@@ -512,7 +513,7 @@ export function AssessmentSheetPage() {
                             </div>
 
                             <p style={{ fontSize: 11, color: 'var(--muted-foreground)', textAlign: 'center', paddingTop: 8 }}>
-                                {(work?.edition.attribution ?? finalResult?.edition.attribution) || 'Teks Al-Qur’an dari dataset aplikasi'}
+                                {QURAN_SOURCE}
                             </p>
                         </section>
 

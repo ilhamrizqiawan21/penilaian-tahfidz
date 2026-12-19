@@ -25,6 +25,8 @@ pub struct Event {
     pub at: String,
     pub category: String,
     pub summary: String,
+    /// Nama santri, halaqah, atau pengaturan yang diubah, sesuai data sekarang.
+    pub subject: Option<String>,
     pub reason: Option<String>,
 }
 
@@ -86,24 +88,38 @@ fn validated_limit(f: &Filter) -> Result<usize> {
     Ok(limit)
 }
 
+const SUBJECT: &str = "CASE e.entity_type
+ WHEN 'student' THEN (SELECT name FROM students WHERE id=e.entity_id)
+ WHEN 'group_membership' THEN COALESCE((SELECT name FROM students WHERE id=e.entity_id),(SELECT name FROM study_groups WHERE id=e.entity_id))
+ WHEN 'study_groups' THEN (SELECT name FROM study_groups WHERE id=e.entity_id)
+ WHEN 'activity_types' THEN (SELECT name FROM activity_types WHERE id=e.entity_id)
+ WHEN 'fluency_levels' THEN (SELECT name FROM fluency_levels WHERE id=e.entity_id)
+ WHEN 'recitation_log' THEN (SELECT s.name FROM recitation_logs x JOIN students s ON s.id=x.student_id WHERE x.id=e.entity_id)
+ WHEN 'recitation_target' THEN (SELECT s.name FROM recitation_targets x JOIN students s ON s.id=x.student_id WHERE x.id=e.entity_id)
+ WHEN 'assessment_record' THEN (SELECT s.name FROM assessment_records x JOIN students s ON s.id=x.student_id WHERE x.id=e.entity_id)
+ END";
 pub fn list(c: &Connection, f: Filter) -> Result<Page<Event>> {
     let limit = validated_limit(&f)?;
     let query = f.query.unwrap_or_default().to_lowercase();
-    let mut stmt = c.prepare(
-        "SELECT id,created_at,entity_type,action,json_extract(safe_metadata,'$.reason')
- FROM audit_events WHERE ?1 IS NULL OR rowid < (SELECT rowid FROM audit_events WHERE id=?1)
- ORDER BY rowid DESC",
-    )?;
+    let mut stmt = c.prepare(&format!(
+        "SELECT e.id,e.created_at,e.entity_type,e.action,json_extract(e.safe_metadata,'$.reason'),{SUBJECT}
+ FROM audit_events e WHERE ?1 IS NULL OR e.rowid < (SELECT rowid FROM audit_events WHERE id=?1)
+ ORDER BY e.rowid DESC",
+    ))?;
     let mut rows = stmt.query([f.cursor])?;
     let mut items = Vec::<Event>::new();
     while let Some(row) = rows.next()? {
         let (category, summary) = describe(&row.get::<_, String>(2)?, &row.get::<_, String>(3)?);
         let reason: Option<String> = row.get(4)?;
+        let subject: Option<String> = row.get(5)?;
+        let matches = |text: &Option<String>| {
+            text.as_ref()
+                .is_some_and(|t| t.to_lowercase().contains(&query))
+        };
         if f.category.as_deref().is_some_and(|cat| cat != category)
             || !(summary.to_lowercase().contains(&query)
-                || reason
-                    .as_ref()
-                    .is_some_and(|r| r.to_lowercase().contains(&query)))
+                || matches(&reason)
+                || matches(&subject))
         {
             continue;
         }
@@ -116,6 +132,7 @@ pub fn list(c: &Connection, f: Filter) -> Result<Page<Event>> {
             at: row.get(1)?,
             category: category.into(),
             summary,
+            subject,
             reason,
         });
     }

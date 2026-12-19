@@ -14,6 +14,12 @@ const RAW_LIMIT: usize = 512 * 1024 * 1024;
 fn too_large() -> CoreError {
     crate::validation::ValidationError::new("path", "Arsip melebihi batas ukuran cadangan.").into()
 }
+fn path_error(message: &str) -> CoreError {
+    crate::validation::ValidationError::new("path", message).into()
+}
+fn password_error(message: &str) -> CoreError {
+    crate::validation::ValidationError::new("password", message).into()
+}
 fn compress(body: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
     use flate2::{Compression, write::DeflateEncoder};
     let mut encoder = DeflateEncoder::new(Vec::with_capacity(body.len() / 4), Compression::fast());
@@ -40,7 +46,7 @@ pub(super) fn digest(data: &[u8]) -> String {
 }
 fn cipher(password: &str, salt: &[u8]) -> Result<XChaCha20Poly1305> {
     if password.chars().count() < 12 {
-        return Err(invalid("password"));
+        return Err(password_error("Kata sandi minimal 12 karakter."));
     }
     let mut key = Zeroizing::new([0u8; 32]);
     argon2::Argon2::default()
@@ -85,15 +91,18 @@ pub(super) fn read(path: &Path, password: &str) -> Result<(Archive, String)> {
         return Err(too_large());
     }
     if bytes.len() < 64 || !bytes.starts_with(MAGIC) {
-        return Err(invalid("path"));
+        return Err(path_error("Berkas ini bukan cadangan Mutaba’ah Tahfidz yang utuh."));
     }
     let packed = Zeroizing::new(
         cipher(password, &bytes[8..24])?
             .decrypt(XNonce::from_slice(&bytes[24..48]), &bytes[48..])
-            .map_err(|_| invalid("password"))?,
+            .map_err(|_| password_error("Kata sandi salah atau berkas cadangan rusak."))?,
     );
     let body = inflate(&packed, RAW_LIMIT)?;
     let data: Archive = serde_json::from_slice(&body).map_err(|_| invalid("path"))?;
+    if data.manifest.schema_version != db::SCHEMA_VERSION {
+        return Err(path_error("Cadangan ini dibuat oleh versi aplikasi yang berbeda."));
+    }
     if data.manifest
         != manifest(
             &data.tables,

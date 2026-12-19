@@ -47,10 +47,16 @@ test('klien menjaga detail validasi dan konflik serta menyembunyikan error menta
 test('dialog berkas memberi ekstensi, menghormati batal, dan membungkus kegagalan', async () => {
     const calls = [];
     let answer = '/home/guru/cadangan';
-    mockIPC((command, args) => { calls.push({ command, args }); return answer; });
+    mockIPC((command, args) => {
+        if (command === 'plugin:path|resolve_directory') return '/home/guru/Dokumen';
+        if (command === 'plugin:path|join') return args.paths.join('/');
+        calls.push({ command, args });
+        return answer;
+    });
     assert.equal(await api.pick_save_path('backup', 'cadangan.mtbackup'), '/home/guru/cadangan.mtbackup');
     assert.equal(calls[0].command, 'plugin:dialog|save');
     assert.deepEqual(calls[0].args.options.filters[0].extensions, ['mtbackup']);
+    assert.equal(calls[0].args.options.defaultPath, '/home/guru/Dokumen/cadangan.mtbackup');
     answer = '/home/guru/rekap.CSV';
     assert.equal(await api.pick_save_path('csv', 'rekap.csv'), '/home/guru/rekap.CSV');
     answer = '/home/guru/lama.mtbackup';
@@ -59,6 +65,12 @@ test('dialog berkas memberi ekstensi, menghormati batal, dan membungkus kegagala
     answer = null;
     assert.equal(await api.pick_save_path('csv', 'rekap.csv'), null);
     assert.equal(await api.pick_open_path('backup'), null);
+    mockIPC((command, args) => {
+        if (command === 'plugin:path|resolve_directory') return args.directory === 6 ? Promise.reject('unknown path') : '/home/guru';
+        if (command === 'plugin:path|join') return args.paths.join('/');
+        return args.options.defaultPath;
+    });
+    assert.equal(await api.pick_save_path('csv', 'rekap.csv'), '/home/guru/rekap.csv');
     mockIPC(() => Promise.reject('izin ditolak'));
     await assert.rejects(api.pick_open_path('backup'), (error) => error instanceof api.ApiError && error.code === 'io');
 });

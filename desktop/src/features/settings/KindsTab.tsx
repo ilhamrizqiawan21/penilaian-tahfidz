@@ -145,7 +145,7 @@ export function KindsSettingsTab() {
                 <div className="form-grid-2" style={{ alignItems: 'start', gap: 16 }}>
                     <Card title="Tingkat kelancaran">
                         <p style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                            Pilihan Kelancaran di formulir setoran. Tombol 1–3 mengikuti urutan ini.
+                            Pilihan Kelancaran di formulir setoran, tampil sesuai urutan ini.
                         </p>
                         <div>
                             {fluencies.map((fl, idx) => (
@@ -156,10 +156,11 @@ export function KindsSettingsTab() {
                                 >
                                     <div style={{ minWidth: 0, flex: 1 }}>
                                         <div style={{ fontSize: 14, fontWeight: 500 }}>{fl.name}</div>
-                                        <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                                            {idx < 3 ? `tombol ${idx + 1}` : 'tanpa pintasan'}
-                                            {fl.needsRepeat ? ' · setoran ditandai perlu diulang' : ''}
-                                        </div>
+                                        {fl.needsRepeat && (
+                                            <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
+                                                Setoran ditandai perlu diulang
+                                            </div>
+                                        )}
                                     </div>
                                     {fl.needsRepeat && (
                                         <span className="row-inline" style={{ gap: 4, fontSize: 12, fontWeight: 500, color: 'var(--accent-attention)' }}>

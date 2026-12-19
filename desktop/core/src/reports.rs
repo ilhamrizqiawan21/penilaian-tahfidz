@@ -8,7 +8,7 @@ use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 mod csv;
-pub use csv::{Export, csv_rows, export};
+pub use csv::{Export, csv_rows, export, export_recap};
 
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase")]

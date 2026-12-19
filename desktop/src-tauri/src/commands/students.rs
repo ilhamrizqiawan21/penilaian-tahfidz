@@ -138,6 +138,12 @@ pub fn group_archive(state: State<'_, AppState>, input: Value) -> AppResult<Grou
 }
 
 #[tauri::command]
+pub fn group_restore(state: State<'_, AppState>, input: Value) -> AppResult<Group> {
+    let v: Id = decode(input, "id")?;
+    Ok(restore_group(&mut *state.conn()?, &v.id)?)
+}
+
+#[tauri::command]
 pub fn activity_types_list(state: State<'_, AppState>, input: Value) -> AppResult<Vec<Activity>> {
     let v: Options = decode(input, "input")?;
     Ok(activities(

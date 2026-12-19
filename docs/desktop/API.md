@@ -81,7 +81,7 @@ type Ayah = { key: AyahKey; surah: number; number: number; juz: number; page: nu
 | `off_day_set` | `{ day, label? }` | `void` |
 | `off_day_remove` | `{ day }` | `void` |
 | `weekly_off_days_set` | `{ weekdays: number[] }` (ISO 1–7) | `void` |
-| `audit_events_list` | `{ category?: 'recitation' \| 'assessment' \| 'student' \| 'backup' \| 'settings'; query?; cursor?; limit? }` | `Page<{ id; at: Timestamp; category; summary: string; reason: string \| null }>`. `summary` kalimat jadi berbahasa Indonesia, dibuat Rust (layar 16) |
+| `audit_events_list` | `{ category?: 'recitation' \| 'assessment' \| 'student' \| 'backup' \| 'settings'; query?; cursor?; limit? }` | `Page<{ id; at: Timestamp; category; summary: string; subject: string \| null; reason: string \| null }>`. `subject` nama santri, halaqah, atau pengaturan yang diubah (ikut dicari oleh `query`). `summary` kalimat jadi berbahasa Indonesia, dibuat Rust (layar 16) |
 
 ```ts
 type Settings = {
@@ -129,6 +129,7 @@ type StudentInput = Omit<Student, 'id' | 'archived' | 'groups'> & { groupIds: st
 | `groups_list` | `{ includeArchived? }` | `{ id; name; memberCount; archived }[]` |
 | `group_create` / `group_update` | `{ id?; name }` | grup |
 | `group_archive` | `{ id }` | grup |
+| `group_restore` | `{ id }` | grup. Anggota lama tidak ikut kembali; ditolak bila nama sudah dipakai halaqah aktif |
 | `activity_types_list` | `{ includeArchived? }` | `{ id; name; countsTowardProgress; archived }[]` |
 | `activity_type_create` / `_update` / `_archive` | sesuai field | baris |
 | `fluency_levels_list` | — | `{ id; name; needsRepeat; sortOrder; archived }[]` |
@@ -308,7 +309,7 @@ type AssessmentWork = {
 
 | Command | Input | Output |
 |---|---|---|
-| `assessments_list` | `{ studentId?; status?; from?; to?; cursor?; limit? }` | `Page<AssessmentListItem>` |
+| `assessments_list` | `{ studentId?; status?; from?; to?; cursor?; limit? }` | `Page<AssessmentListItem>`. Tanpa `status`, revisi yang sudah digantikan atau dibatalkan tidak ikut |
 | `assessment_create_draft` | `{ studentId; activityTypeId; rubricVersionId; enrollmentId?; planned: AyahRange[] }` | `{ id; recordId }` |
 | `assessment_work` | `{ id }` | `AssessmentWork` (hanya draf; selain draf → `invalid_state`) |
 | `assessment_save_draft` | `{ id; expectedRevision; actual; lastAyah; notes; direct; overrides; annotations: Annotation[] }` | `{ lockVersion; preview: ScoreResultDto }`. `conflict` membawa `current: AssessmentWork`. Anotasi aktif di luar `actual` → `validation` dengan `fields["annotations.<clientEventId>"]` |
@@ -332,6 +333,7 @@ type AssessmentResult = Omit<AssessmentWork, 'lockVersion' | 'status' | 'preview
 | `reports_overview` | `ReportFilter` | `{ summary: { sessions; passed; murajaah; students }; rows: AssessmentListItem[] }` |
 | `reports_student` | `{ studentId } & ReportFilter` | `StudentReport`, port dari `AssessmentReports::profile` |
 | `reports_export_csv` | `ReportFilter & { path: string }` | `{ path; rows: number }`. Path dari dialog simpan (`@tauri-apps/plugin-dialog`) |
+| `halaqah_recap_export_csv` | `{ groupId; from; to; path: string }` | `{ path; rows: number }`. Isi sama dengan `halaqah_recap` |
 
 ```ts
 type ReportFilter = { from?: DateString; to?: DateString; studentId?: string; programId?: string; activityTypeId?: string; rubricId?: string };

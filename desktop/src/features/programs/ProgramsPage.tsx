@@ -29,7 +29,7 @@ import {
     Textarea,
     TextInput,
 } from '../../components/ui';
-import { describeApiError } from '../../lib/errors';
+import { describeApiError, errorText } from '../../lib/errors';
 import { formatApproxPages, formatDate, makeAyahKey, parseAyahKey } from '../../lib/format';
 
 type RangeDraft = { startSurah: number; startAyah: string; endSurah: number; endAyah: string };
@@ -51,6 +51,7 @@ export function ProgramsPage() {
     const [ranges, setRanges] = useState<RangeDraft[]>([{ startSurah: 78, startAyah: '1', endSurah: 78, endAyah: '40' }]);
     const [busy, setBusy] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
 
     const [enrollOpen, setEnrollOpen] = useState(false);
     const [allStudents, setAllStudents] = useState<Student[]>([]);
@@ -182,7 +183,7 @@ export function ProgramsPage() {
             await loadPrograms();
             if (selectedId) await loadDetail(selectedId);
         } catch (err) {
-            setFormError(describeApiError(err).message);
+            setFormError(errorText(err));
         } finally {
             setBusy(false);
         }
@@ -191,13 +192,13 @@ export function ProgramsPage() {
     const handlePublish = async (v: ProgramVersion) => {
         if (!detail) return;
         setBusy(true);
-        setError(null);
+        setActionError(null);
         try {
             await program_version_publish({ programId: detail.id, versionId: v.id });
             await loadPrograms();
             await loadDetail(detail.id);
         } catch (err) {
-            setError(describeApiError(err).message);
+            setActionError(errorText(err));
         } finally {
             setBusy(false);
         }
@@ -205,12 +206,13 @@ export function ProgramsPage() {
 
     const openEnroll = async () => {
         setEnrollIds(new Set());
+        setFormError(null);
         setEnrollOpen(true);
         try {
             const res = await students_list({ includeArchived: false, limit: 200 });
             setAllStudents(res.items);
         } catch (err) {
-            setError(describeApiError(err).message);
+            setFormError(errorText(err));
         }
     };
 
@@ -228,7 +230,7 @@ export function ProgramsPage() {
             await loadDetail(detail.id);
             await loadPrograms();
         } catch (err) {
-            setFormError(describeApiError(err).message);
+            setFormError(errorText(err));
         } finally {
             setBusy(false);
         }
@@ -237,11 +239,12 @@ export function ProgramsPage() {
     const handleArchive = async () => {
         if (!detail) return;
         setBusy(true);
+        setActionError(null);
         try {
             await program_archive({ id: detail.id });
             await loadPrograms();
         } catch (err) {
-            setError(describeApiError(err).message);
+            setActionError(errorText(err));
         } finally {
             setBusy(false);
         }
@@ -269,7 +272,10 @@ export function ProgramsPage() {
                                         key={p.id}
                                         type="button"
                                         className={p.id === selectedId ? 'side-list-item is-active' : 'side-list-item'}
-                                        onClick={() => setSelectedId(p.id)}
+                                        onClick={() => {
+                                            setActionError(null);
+                                            setSelectedId(p.id);
+                                        }}
                                     >
                                         <div>
                                             <div className="side-list-item-title">{p.name}</div>
@@ -332,6 +338,7 @@ export function ProgramsPage() {
                                 </div>
                             }
                         >
+                            {actionError && <InfoBanner tone="error">{actionError}</InfoBanner>}
                             {currentVersion.description && (
                                 <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>{currentVersion.description}</p>
                             )}
@@ -394,7 +401,7 @@ export function ProgramsPage() {
                                                 onClick={() => {
                                                     enrollment_end({ enrollmentId: en.id })
                                                         .then(() => loadDetail(detail.id))
-                                                        .catch((err) => setError(describeApiError(err).message));
+                                                        .catch((err) => setActionError(errorText(err)));
                                                 }}
                                             >
                                                 Akhiri

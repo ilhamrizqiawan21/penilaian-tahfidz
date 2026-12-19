@@ -11,7 +11,9 @@ fn publish_checks_saved_draft() {
     let mut c = db::open(":memory:".as_ref()).unwrap();
     let r = create(&mut c, "Awal", "blank").unwrap();
     let v = &r.versions[0].id;
-    assert!(publish(&mut c, &r.id, v).is_err());
+    assert!(
+        matches!(publish(&mut c, &r.id, v), Err(CoreError::Validation(e)) if e.message.contains("minimal satu kriteria"))
+    );
     for (path, value, field) in [
         ("/criteria/1/weight", json!("39.9999"), "criteria"),
         ("/criteria/1/maxScore", json!("1"), "criteria.1.maxScore"),

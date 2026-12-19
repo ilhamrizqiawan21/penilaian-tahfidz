@@ -129,7 +129,7 @@ fn master_data_commands_cover_groups_activities_and_fluency() {
     let edited = ok(students::student_update(
         f.state(),
         json!({"id":id(&student),"code":"S01","name":"Ahmad Fauzi","gender":"male",
-               "guardianName":"Bapak Fauzi","guardianPhone":"0812","notes":null,"groupIds":[]}),
+               "guardianName":"Bapak Fauzi","guardianPhone":"081234567890","notes":null,"groupIds":[]}),
     ));
     assert_eq!(edited["guardianName"], "Bapak Fauzi");
     assert_eq!(ok(students::student_get(f.state(), json!({"id":id(&student)})))["name"], "Ahmad Fauzi");
@@ -141,6 +141,9 @@ fn master_data_commands_cover_groups_activities_and_fluency() {
     assert_eq!(ok(students::groups_list(f.state(), json!({})))[0]["name"], "Halaqah Ali");
     assert_eq!(ok(students::group_archive(f.state(), json!({"id":id(&group)})))["archived"], true);
     assert_eq!(ok(students::groups_list(f.state(), json!({"includeArchived":true}))).as_array().unwrap().len(), 1);
+    assert_eq!(ok(students::group_restore(f.state(), json!({"id":id(&group)})))["archived"], false);
+    assert_eq!(err_code(students::group_create(f.state(), json!({"name":"halaqah ali"}))), "validation");
+    ok(students::group_archive(f.state(), json!({"id":id(&group)})));
 
     let activity = ok(students::activity_type_create(
         f.state(),
@@ -181,7 +184,7 @@ fn seeded_ids(f: &Fixture) -> (String, String, String) {
     let student = ok(students::student_create(
         f.state(),
         json!({"code":"S01","name":"Ahmad","gender":null,"guardianName":null,
-               "guardianPhone":"0812","notes":null,"groupIds":[]}),
+               "guardianPhone":"081234567890","notes":null,"groupIds":[]}),
     ));
     let activity = id(&ok(students::activity_types_list(f.state(), json!({})))[0]);
     let fluency = id(&ok(students::fluency_levels_list(f.state()))[0]);
@@ -196,7 +199,7 @@ fn daily_recitation_commands_follow_api_shapes() {
     ok(students::student_update(
         f.state(),
         json!({"id":student,"code":"S01","name":"Ahmad","gender":null,"guardianName":null,
-               "guardianPhone":"0812","notes":null,"groupIds":[id(&group)]}),
+               "guardianPhone":"081234567890","notes":null,"groupIds":[id(&group)]}),
     ));
     let log_input = json!({
         "clientRequestId":"01JR000000000000000000000A","studentId":student,"kind":"ziyadah",
@@ -240,13 +243,20 @@ fn daily_recitation_commands_follow_api_shapes() {
     let period = json!({"studentId":student,"from":"2026-01-01","to":"2026-01-31"});
     assert_eq!(ok(mutabaah::guardian_report(f.state(), period.clone()))["totals"]["ziyadahAyahs"], 5);
     let text = ok(mutabaah::guardian_report_text(f.state(), period));
-    assert_eq!(text["phone"], "0812");
+    assert_eq!(text["phone"], "081234567890");
     assert!(text["text"].as_str().unwrap().contains("Ahmad"));
     let recap = ok(mutabaah::halaqah_recap(
         f.state(),
         json!({"groupId":id(&group),"from":"2026-01-01","to":"2026-01-31"}),
     ));
     assert_eq!(recap["rows"][0]["ziyadahAyahs"], 5);
+    let csv = f.dir.path().join("rekap-hafalan.csv");
+    let exported = ok(f.block(reports::halaqah_recap_export_csv(
+        f.app.handle().clone(),
+        json!({"groupId":id(&group),"from":"2026-01-01","to":"2026-01-31","path":csv.to_str().unwrap()}),
+    )));
+    assert_eq!(exported["rows"], 1);
+    assert!(std::fs::read_to_string(&csv).unwrap().contains("Ziyadah (ayat)"));
 
     let voided = ok(mutabaah::recitation_log_void(f.state(), json!({"id":id(&log),"reason":"Salah santri"})));
     assert_eq!(voided["voided"], true);

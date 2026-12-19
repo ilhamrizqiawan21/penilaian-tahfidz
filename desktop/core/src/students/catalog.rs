@@ -40,11 +40,26 @@ fn group(c: &Connection, id: &str) -> Result<Group> {
         .find(|x| x.id == id)
         .ok_or(CoreError::NotFound)
 }
+fn group_name_taken(c: &Connection, id: &str, name: &str) -> Result<bool> {
+    Ok(c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM study_groups
+             WHERE name=? COLLATE NOCASE AND id<>? AND archived_at IS NULL)",
+        params![name, id],
+        |r| r.get(0),
+    )?)
+}
 pub fn save_group(c: &mut Connection, existing: Option<&str>, name: &str) -> Result<Group> {
     write(c, |tx| {
         let name = required(name, "name", 160)?;
         let now = now_utc();
         let id = existing.map_or_else(ids::new, str::to_owned);
+        if group_name_taken(tx, &id, name)? {
+            return Err(crate::validation::ValidationError::new(
+                "name",
+                "Nama halaqah sudah digunakan.",
+            )
+            .into());
+        }
 
         let values = params![id, name, now];
         if existing.is_some() {
@@ -98,6 +113,27 @@ pub fn archive_group(c: &mut Connection, id: &str) -> Result<Group> {
             audit::record(tx, "group_membership", id, "removed", None)?;
         }
         audit::record(tx, "study_groups", id, "archived", None)?;
+        group(tx, id)
+    })
+}
+/// Mengaktifkan kembali kelompok arsip. Keanggotaan lama sudah ditutup saat diarsipkan.
+pub fn restore_group(c: &mut Connection, id: &str) -> Result<Group> {
+    write(c, |tx| {
+        let g = group(tx, id)?;
+        if !g.archived {
+            return Ok(g);
+        }
+        if group_name_taken(tx, id, &g.name)? {
+            return Err(CoreError::InvalidState(format!(
+                "Halaqah aktif bernama {} sudah ada. Ganti nama halaqah itu sebelum memulihkan.",
+                g.name
+            )));
+        }
+        tx.execute(
+            "UPDATE study_groups SET archived_at=NULL,updated_at=? WHERE id=?",
+            params![now_utc(), id],
+        )?;
+        audit::record(tx, "study_groups", id, "restored", None)?;
         group(tx, id)
     })
 }

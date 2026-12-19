@@ -16,7 +16,7 @@ import {
     StatusBadge,
     TextInput,
 } from '../../components/ui';
-import { addDays, formatApproxPages, formatDateLong } from '../../lib/format';
+import { localTodayISO, addDays, formatApproxPages, formatDateLong } from '../../lib/format';
 import { describeApiError } from '../../lib/errors';
 import { parseTodayShortcut } from '../../lib/shortcuts';
 import { HolidayView } from './HolidayView';
@@ -205,7 +205,7 @@ export function TodayPage() {
             showDatePicker
             onShiftDate={(delta) => setActiveDate(addDays(activeDate, delta))}
         >
-            <PageHeader title="Hari ini" subtitle={subtitle} />
+            <PageHeader title={activeDate === localTodayISO() ? 'Hari ini' : 'Setoran harian'} subtitle={subtitle} />
 
             {loading && !board && (
                 <section className="card card-flush">

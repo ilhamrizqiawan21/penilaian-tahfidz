@@ -17,7 +17,7 @@ fn encrypted_restore() {
     c.execute("UPDATE students SET name='Baru'", []).unwrap();
     assert!(matches!(
         preview(&mut c, &p, "sandi salah sekali"),
-        Err(CoreError::Validation(_))
+        Err(CoreError::Validation(e)) if e.field == "password" && e.message.contains("Kata sandi salah")
     ));
     std::fs::write(&p, &bytes[..bytes.len() - 1]).unwrap();
     assert!(matches!(

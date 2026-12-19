@@ -1,7 +1,7 @@
 use super::Draft;
 use crate::{
     decimal,
-    error::{Result, invalid},
+    error::{CoreError, Result, invalid},
     scoring::{self, Method},
 };
 use rust_decimal::Decimal;
@@ -23,6 +23,15 @@ fn name(s: &str, path: &str) -> Result<()> {
     }
     Ok(())
 }
+fn reject(field: &str, message: &str) -> CoreError {
+    crate::validation::ValidationError::new(field, message).into()
+}
+fn bands_gap() -> CoreError {
+    reject(
+        "bands",
+        "Rentang predikat harus bersambung dari 0 sampai 100 tanpa celah.",
+    )
+}
 pub(super) fn validate(d: &Draft, publish: bool) -> Result<scoring::Rubric> {
     name(&d.name, "name")?;
     let pass_threshold = number(&d.pass_threshold, "passThreshold")?;
@@ -30,7 +39,10 @@ pub(super) fn validate(d: &Draft, publish: bool) -> Result<scoring::Rubric> {
     if publish && pass_threshold > hundred {
         return Err(invalid("passThreshold"));
     }
-    if d.criteria.len() > 30 || (publish && d.criteria.is_empty()) {
+    if publish && d.criteria.is_empty() {
+        return Err(reject("criteria", "Tambahkan minimal satu kriteria sebelum menerbitkan."));
+    }
+    if d.criteria.len() > 30 {
         return Err(invalid("criteria"));
     }
     let mut total = Decimal::ZERO;
@@ -58,10 +70,16 @@ pub(super) fn validate(d: &Draft, publish: bool) -> Result<scoring::Rubric> {
             .transpose()?;
         if publish {
             if max_score <= min_score {
-                return Err(invalid(&format!("{p}.maxScore")));
+                return Err(reject(
+                    &format!("{p}.maxScore"),
+                    &format!("Nilai tertinggi {} harus lebih besar dari nilai terendahnya.", c.name.trim()),
+                ));
             }
             if weight.is_zero() {
-                return Err(invalid(&format!("{p}.weight")));
+                return Err(reject(
+                    &format!("{p}.weight"),
+                    &format!("Bobot {} belum diisi.", c.name.trim()),
+                ));
             }
             if min_pass_normalized.is_some_and(|v| v > hundred) {
                 return Err(invalid(&format!("{p}.minPassNormalized")));
@@ -87,7 +105,10 @@ pub(super) fn validate(d: &Draft, publish: bool) -> Result<scoring::Rubric> {
             let field = format!("{path}.deductionPoints");
             let deduction_points = number(&r.deduction_points, &field)?;
             if publish && deduction_points.is_zero() {
-                return Err(invalid(&field));
+                return Err(reject(
+                    &field,
+                    &format!("Potongan nilai untuk {} belum diisi.", r.name.trim()),
+                ));
             }
             rules.push(scoring::MistakeRule {
                 id: r.id.clone(),
@@ -107,7 +128,10 @@ pub(super) fn validate(d: &Draft, publish: bool) -> Result<scoring::Rubric> {
         });
     }
     if publish && total != hundred {
-        return Err(invalid("criteria"));
+        return Err(reject(
+            "criteria",
+            &format!("Jumlah bobot harus 100, sekarang {}.", total.normalize().to_string().replace('.', ",")),
+        ));
     }
     if d.bands.len() > 30 {
         return Err(invalid("bands"));
@@ -124,7 +148,7 @@ pub(super) fn validate(d: &Draft, publish: bool) -> Result<scoring::Rubric> {
         if publish
             && (lower_bound != expected || upper_bound <= lower_bound || upper_bound > hundred)
         {
-            return Err(invalid("bands"));
+            return Err(bands_gap());
         }
         expected = upper_bound;
         bands.push(scoring::GradeBand {
@@ -134,7 +158,7 @@ pub(super) fn validate(d: &Draft, publish: bool) -> Result<scoring::Rubric> {
         });
     }
     if publish && !bands.is_empty() && expected != hundred {
-        return Err(invalid("bands"));
+        return Err(bands_gap());
     }
     Ok(scoring::Rubric {
         pass_threshold,

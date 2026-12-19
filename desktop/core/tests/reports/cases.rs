@@ -164,3 +164,51 @@ fn csv_escapes_formula_and_quotes() {
     assert!(csv.contains("100.00"));
     assert!(reports::export("data.sqlite", vec![]).is_err());
 }
+#[test]
+fn recap_csv_matches_the_screen() {
+    use tahfidz_core::mutabaah::{Recap, RecapRow};
+    let row = |name: &str, ziyadah, target| RecapRow {
+        student_id: "x".into(),
+        name: name.into(),
+        ziyadah_ayahs: ziyadah,
+        target_ayahs: target,
+        murajaah_pages: "1.5".into(),
+        days_logged: 2,
+        needs_repeat: 1,
+    };
+    let recap = Recap {
+        working_days: 5,
+        rows: vec![row("Ali", 10, Some(10)), row("Budi", 3, Some(10)), row("Citra", 4, None)],
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("rekap.csv");
+    assert_eq!(reports::export_recap(path.to_str().unwrap(), &recap).unwrap().rows, 3);
+    let csv = std::fs::read_to_string(path).unwrap();
+    let lines = csv.lines().collect::<Vec<_>>();
+    assert!(lines[0].contains("Santri,Ziyadah (ayat),Target ziyadah (ayat)"));
+    assert_eq!(lines[1], r#""Ali","10","10","1.5","2","5","1","Tercapai""#);
+    assert!(lines[2].ends_with(r#""Belum tercapai""#));
+    assert_eq!(lines[3], r#""Citra","4","","1.5","2","5","1","Tanpa target""#);
+}
+#[test]
+fn list_without_status_hides_replaced_revisions() {
+    let (mut c, v) = setup();
+    let a = finish(&mut c, &v, 1);
+    let statuses = |c: &Connection, status: Option<&str>| {
+        list(c, Filter { status: status.map(str::to_owned), ..Default::default() })
+            .unwrap()
+            .items
+            .into_iter()
+            .map(|i| i.status)
+            .collect::<Vec<_>>()
+    };
+    let rev = revise(&mut c, &a.record_id, "Koreksi").unwrap();
+    assert_eq!(statuses(&c, None).len(), 2);
+    finalize(&mut c, &rev.id, 0).unwrap();
+    assert_eq!(statuses(&c, None), ["final"]);
+    assert_eq!(statuses(&c, Some("superseded")), ["superseded"]);
+    let rev = revise(&mut c, &a.record_id, "Batal koreksi").unwrap();
+    cancel(&mut c, &rev.id).unwrap();
+    assert_eq!(statuses(&c, None), ["final"]);
+    assert_eq!(statuses(&c, Some("cancelled")), ["cancelled"]);
+}

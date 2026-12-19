@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { app_info, quran_attribution } from '../../api/client';
 import type { AppInfo } from '../../api/types';
+import { QURAN_SOURCE, readableNotice } from '../../lib/quranSource';
 import { SettingsLayout } from './SettingsLayout';
 import { BrandMark, Card, Field, TextInput } from '../../components/ui';
 
@@ -41,12 +42,20 @@ export function AboutSettingsTab() {
 
                 <Card title="Sumber dan lisensi">
                     <div>
-                        <div className="row-between" style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', gap: 12 }}>
+                        <div className="row-between" style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', gap: 12, alignItems: 'flex-start' }}>
                             <div>
                                 <div style={{ fontSize: 14, fontWeight: 500 }}>Teks Al-Qur’an</div>
                                 <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                                    {attribution ? `${attribution.text} · ${attribution.url}` : 'Diambil dari dataset aplikasi'}
+                                    {QURAN_SOURCE}
                                 </div>
+                                {attribution && (
+                                    <details style={{ marginTop: 6, fontSize: 12, color: 'var(--muted-foreground)' }}>
+                                        <summary style={{ cursor: 'pointer' }}>Naskah lisensi lengkap</summary>
+                                        <p lang="en" style={{ marginTop: 6, whiteSpace: 'pre-wrap' }}>
+                                            {readableNotice(attribution.text)}
+                                        </p>
+                                    </details>
+                                )}
                             </div>
                             <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--muted-foreground)', whiteSpace: 'nowrap' }}>CC BY 3.0</span>
                         </div>

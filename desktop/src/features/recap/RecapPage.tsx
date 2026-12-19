@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ChartColumn, CircleCheck, CircleDashed, Download } from 'lucide-react';
-import { halaqah_recap, pick_save_path, reports_export_csv } from '../../api/client';
+import { halaqah_recap, halaqah_recap_export_csv, pick_save_path } from '../../api/client';
 import type { HalaqahRecap } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
@@ -74,22 +74,23 @@ export function RecapPage() {
     }, [loadRecap, dataVersion]);
 
     const handleExport = async () => {
-        if (exportBusy) return;
+        if (exportBusy || !effectiveGroupId) return;
         setExportErr(null);
         setExportMsg(null);
         setExportBusy(true);
         try {
-            const defaultName = `rekap-halaqah-${bounds.to.slice(0, 7)}.csv`;
+            const defaultName = `rekap-hafalan-${bounds.from}-sampai-${bounds.to}.csv`;
             const path = await pick_save_path('csv', defaultName);
             if (path === null) {
                 return;
             }
-            const res = await reports_export_csv({
+            const res = await halaqah_recap_export_csv({
+                groupId: effectiveGroupId,
                 from: bounds.from,
                 to: bounds.to,
                 path,
             });
-            setExportMsg(`Berhasil mengekspor ${res.rows} baris ke ${res.path}`);
+            setExportMsg(`Rekap ${res.rows} santri tersimpan di ${res.path}`);
         } catch (err) {
             setExportErr(describeApiError(err).message);
         } finally {
@@ -121,7 +122,7 @@ export function RecapPage() {
                         />
                         <Button
                             variant="secondary"
-                            disabled={exportBusy}
+                            disabled={exportBusy || !recap || recap.rows.length === 0}
                             icon={<Download size={16} strokeWidth={1.75} aria-hidden="true" />}
                             onClick={() => void handleExport()}
                         >
@@ -157,7 +158,7 @@ export function RecapPage() {
             )}
 
             <h2 style={{ fontSize: 16, fontWeight: 600 }}>
-                Siapa yang belum mencapai target ziyadah {mode === 'month' ? 'bulan ini' : 'pekan ini'}?
+                Siapa yang belum mencapai target ziyadah {mode === 'month' ? 'bulan ini' : mode === 'week' ? 'pekan ini' : 'pada periode ini'}?
             </h2>
 
             {loading && (

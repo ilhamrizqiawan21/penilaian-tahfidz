@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { splitOpening } from '../../lib/quranText';
 import { ChevronLeft, ChevronRight, Minus, Plus, Search } from 'lucide-react';
-import { quran_attribution, quran_ayahs, quran_juz, quran_page } from '../../api/client';
+import { quran_ayahs, quran_juz, quran_page } from '../../api/client';
 import type { JuzInfo, QuranPage as QuranPageData } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
@@ -14,6 +14,7 @@ import {
     TextInput,
 } from '../../components/ui';
 import { describeApiError } from '../../lib/errors';
+import { QURAN_SOURCE } from '../../lib/quranSource';
 
 export function QuranPage() {
     const { surahs, settings, saveSettings } = useApp();
@@ -23,13 +24,11 @@ export function QuranPage() {
     const [pageNum, setPageNum] = useState(1);
     const [focusSurah, setFocusSurah] = useState<number | null>(null);
     const [pageData, setPageData] = useState<QuranPageData | null>(null);
-    const [attribution, setAttribution] = useState<{ text: string; url: string } | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         quran_juz().then(setJuzList).catch(() => {});
-        quran_attribution().then(setAttribution).catch(() => {});
     }, []);
 
     const loadPage = useCallback(async (num: number) => {
@@ -283,7 +282,7 @@ export function QuranPage() {
                     )}
 
                     <p style={{ fontSize: 11, color: 'var(--muted-foreground)', textAlign: 'center', paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-                        {attribution ? `${attribution.text} · ${attribution.url}` : 'Teks Al-Qur’an dari dataset lokal aplikasi'}
+                        {QURAN_SOURCE}
                     </p>
                 </Card>
             </div>

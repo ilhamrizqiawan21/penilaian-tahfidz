@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Check, CircleAlert, LoaderCircle } from 'lucide-react';
 import {
     group_create,
+    group_update,
     rubric_create,
+    rubric_version_publish,
     settings_update,
     setup_status,
     student_create,
+    student_update,
 } from '../../api/client';
-import type { Settings } from '../../api/types';
+import type { Rubric, Settings } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { describeApiError } from '../../lib/errors';
 import { BrandMark, Button, Checkbox, Field, InfoBanner, SegmentedControl, TextInput } from '../../components/ui';
@@ -122,33 +125,51 @@ export function OnboardingPage() {
         }
     };
 
+    // Data yang sudah tersimpan diingat agar percobaan ulang tidak membuatnya dua kali.
+    const saved = useRef<{ groupId: string; studentId: string; rubric: Rubric | null }>({ groupId: '', studentId: '', rubric: null });
+
+    const saveFirstGroup = async () => {
+        const name = groupName.trim();
+        if (!name) return;
+        if (saved.current.groupId) await group_update({ id: saved.current.groupId, name });
+        else saved.current.groupId = (await group_create({ name })).id;
+    };
+
+    const saveFirstStudent = async () => {
+        if (!studentName.trim()) return;
+        const student = {
+            name: studentName.trim(),
+            code: studentCode.trim() || 'MT-001',
+            gender: null,
+            guardianName: null,
+            guardianPhone: null,
+            notes: null,
+            groupIds: saved.current.groupId ? [saved.current.groupId] : [],
+        };
+        if (saved.current.studentId) await student_update({ id: saved.current.studentId, ...student });
+        else saved.current.studentId = (await student_create(student)).id;
+    };
+
+    const publishBasicRubric = async () => {
+        if (!createBasicRubric) return;
+        saved.current.rubric ??= await rubric_create({ name: 'Tahfidz dasar', preset: 'tahfidz_basic' });
+        const draft = saved.current.rubric.versions.find((v) => v.status === 'draft');
+        if (!draft) return;
+        await rubric_version_publish({ rubricId: saved.current.rubric.id, versionId: draft.id });
+        saved.current.rubric = { ...saved.current.rubric, versions: [] };
+    };
+
     const handleFinish = async () => {
         setError(null);
         setFields({});
         setBusy(true);
         try {
-            let createdGroupId = '';
-            if (groupName.trim()) {
-                const group = await group_create({ name: groupName.trim() });
-                createdGroupId = group.id;
-            }
-            if (studentName.trim()) {
-                await student_create({
-                    name: studentName.trim(),
-                    code: studentCode.trim() || 'MT-001',
-                    gender: null,
-                    guardianName: null,
-                    guardianPhone: null,
-                    notes: null,
-                    groupIds: createdGroupId ? [createdGroupId] : [],
-                });
-            }
-            if (createBasicRubric) {
-                await rubric_create({ name: 'Tahfidz dasar', preset: 'tahfidz_basic' });
-            }
+            await saveFirstGroup();
+            await saveFirstStudent();
+            await publishBasicRubric();
             await settings_update({ onboardingCompleted: true });
             await refreshAll();
-            if (createdGroupId) setActiveGroupId(createdGroupId);
+            if (saved.current.groupId) setActiveGroupId(saved.current.groupId);
             navigate('/today', { replace: true });
         } catch (err) {
             const adv = describeApiError(err);

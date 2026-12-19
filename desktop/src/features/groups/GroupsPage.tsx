@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Layers, Plus, UserPlus } from 'lucide-react';
-import { group_archive, group_create, group_update, groups_list, students_list } from '../../api/client';
+import { group_archive, group_create, group_restore, group_update, groups_list, students_list } from '../../api/client';
 import type { Group, Student } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
@@ -15,7 +15,7 @@ import {
     SkeletonRows,
     TextInput,
 } from '../../components/ui';
-import { describeApiError } from '../../lib/errors';
+import { describeApiError, errorText } from '../../lib/errors';
 import { TransferGroupDialog } from '../students/TransferGroupDialog';
 import { StudentDialog } from '../students/StudentDialog';
 
@@ -36,6 +36,7 @@ export function GroupsPage() {
     const [addStudentOpen, setAddStudentOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const [dialogError, setDialogError] = useState<string | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
 
     const loadGroups = useCallback(async () => {
         setLoading(true);
@@ -105,7 +106,7 @@ export function GroupsPage() {
             await refreshGroups();
             await loadGroups();
         } catch (err) {
-            setDialogError(describeApiError(err).message);
+            setDialogError(errorText(err));
         } finally {
             setBusy(false);
         }
@@ -113,14 +114,30 @@ export function GroupsPage() {
 
     const handleArchiveGroup = async () => {
         if (!selectedGroup) return;
+        setActionError(null);
         setBusy(true);
         try {
             await group_archive({ id: selectedGroup.id });
+            await refreshGroups();
+            await loadGroups();
+            await loadMembers();
+        } catch (err) {
+            setActionError(errorText(err));
+        } finally {
             setArchiveOpen(false);
+            setBusy(false);
+        }
+    };
+
+    const handleRestoreGroup = async (id: string) => {
+        setActionError(null);
+        setBusy(true);
+        try {
+            await group_restore({ id });
             await refreshGroups();
             await loadGroups();
         } catch (err) {
-            setError(describeApiError(err).message);
+            setActionError(errorText(err));
         } finally {
             setBusy(false);
         }
@@ -155,7 +172,10 @@ export function GroupsPage() {
                                     key={g.id}
                                     type="button"
                                     className={g.id === selectedId ? 'side-list-item is-active' : 'side-list-item'}
-                                    onClick={() => setSelectedId(g.id)}
+                                    onClick={() => {
+                                        setActionError(null);
+                                        setSelectedId(g.id);
+                                    }}
                                 >
                                     <div>
                                         <div className="side-list-item-title">{g.name}</div>
@@ -175,7 +195,10 @@ export function GroupsPage() {
                                         key={g.id}
                                         type="button"
                                         className={g.id === selectedId ? 'side-list-item is-active' : 'side-list-item'}
-                                        onClick={() => setSelectedId(g.id)}
+                                        onClick={() => {
+                                        setActionError(null);
+                                        setSelectedId(g.id);
+                                    }}
                                     >
                                         <div>
                                             <div className="side-list-item-title">{g.name}</div>
@@ -224,7 +247,16 @@ export function GroupsPage() {
                     ) : (
                         <Card
                             title={`${selectedGroup.name} · ${members.length} santri`}
-                            right={!selectedGroup.archived && (
+                            right={selectedGroup.archived ? (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    disabled={busy}
+                                    onClick={() => void handleRestoreGroup(selectedGroup.id)}
+                                >
+                                    Pulihkan halaqah
+                                </Button>
+                            ) : (
                                 <div className="row-inline" style={{ gap: 4 }}>
                                     <Button
                                         variant="ghost"
@@ -251,6 +283,7 @@ export function GroupsPage() {
                                 </div>
                             )}
                         >
+                            {actionError && <InfoBanner tone="error">{actionError}</InfoBanner>}
                             {selectedStudents.size > 0 && (
                                 <div
                                     className="row-between"
@@ -271,7 +304,9 @@ export function GroupsPage() {
 
                             {members.length === 0 ? (
                                 <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                                    Belum ada santri aktif di kelompok ini.
+                                    {selectedGroup.archived
+                                        ? 'Halaqah ini diarsipkan. Setelah dipulihkan, tambahkan kembali santrinya karena keanggotaan lama sudah ditutup.'
+                                        : 'Belum ada santri aktif di kelompok ini.'}
                                 </p>
                             ) : (
                                 <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
@@ -354,7 +389,7 @@ export function GroupsPage() {
                 }
             >
                 <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                    Kelompok akan dipindahkan ke daftar diarsipkan. Data santri dan riwayat setoran tetap tersimpan.
+                    Kelompok akan dipindahkan ke daftar diarsipkan dan semua santrinya dikeluarkan dari kelompok ini. Data santri dan riwayat setoran tetap tersimpan.
                 </p>
             </Dialog>
 

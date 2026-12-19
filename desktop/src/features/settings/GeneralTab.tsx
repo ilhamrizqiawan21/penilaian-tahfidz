@@ -6,12 +6,10 @@ import { useApp } from '../../state/AppContext';
 import { SettingsLayout } from './SettingsLayout';
 import { Card, Field, IconButton, InfoBanner, SegmentedControl, Select, Textarea, TextInput } from '../../components/ui';
 import { describeApiError } from '../../lib/errors';
+import { useAutosaveText } from '../../lib/useAutosaveText';
 
 export function GeneralSettingsTab() {
     const { settings, saveSettings } = useApp();
-    const [teacherName, setTeacherName] = useState(settings?.teacherName ?? '');
-    const [institutionName, setInstitutionName] = useState(settings?.institutionName ?? '');
-    const [reportFooter, setReportFooter] = useState(settings?.reportFooter ?? '');
     const [rubrics, setRubrics] = useState<RubricSummary[]>([]);
     const [statusMsg, setStatusMsg] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -19,16 +17,6 @@ export function GeneralSettingsTab() {
     useEffect(() => {
         rubrics_list({ includeArchived: false }).then(setRubrics).catch(() => {});
     }, []);
-
-    useEffect(() => {
-        if (!settings) return;
-        const timer = window.setTimeout(() => {
-            setTeacherName(settings.teacherName);
-            setInstitutionName(settings.institutionName);
-            setReportFooter(settings.reportFooter);
-        }, 0);
-        return () => window.clearTimeout(timer);
-    }, [settings]);
 
     const persist = async (patch: Partial<Settings>) => {
         setError(null);
@@ -42,6 +30,10 @@ export function GeneralSettingsTab() {
         }
     };
 
+    const teacherName = useAutosaveText(settings?.teacherName ?? '', (value) => persist({ teacherName: value }));
+    const institutionName = useAutosaveText(settings?.institutionName ?? '', (value) => persist({ institutionName: value }));
+    const reportFooter = useAutosaveText(settings?.reportFooter ?? '', (value) => persist({ reportFooter: value }));
+
     const quranSize = settings?.quranFontSize ?? 28;
     const reminderVal = settings?.backupReminderDays === null ? 'none' : String(settings?.backupReminderDays ?? 7);
 
@@ -54,26 +46,18 @@ export function GeneralSettingsTab() {
                         <Field label="Nama guru" htmlFor="set-teacher">
                             <TextInput
                                 id="set-teacher"
-                                value={teacherName}
-                                onChange={(e) => setTeacherName(e.target.value)}
-                                onBlur={() => {
-                                    if (settings && teacherName !== settings.teacherName) {
-                                        void persist({ teacherName: teacherName.trim() });
-                                    }
-                                }}
+                                value={teacherName.value}
+                                onChange={(e) => teacherName.change(e.target.value)}
+                                onBlur={teacherName.flush}
                             />
                         </Field>
                         <Field label="Nama pondok atau sekolah" htmlFor="set-inst">
                             <TextInput
                                 id="set-inst"
-                                value={institutionName}
-                                onChange={(e) => setInstitutionName(e.target.value)}
+                                value={institutionName.value}
+                                onChange={(e) => institutionName.change(e.target.value)}
                                 placeholder="Ditulis di kop rekap wali"
-                                onBlur={() => {
-                                    if (settings && institutionName !== settings.institutionName) {
-                                        void persist({ institutionName: institutionName.trim() });
-                                    }
-                                }}
+                                onBlur={institutionName.flush}
                             />
                         </Field>
                     </div>
@@ -113,13 +97,9 @@ export function GeneralSettingsTab() {
                         <Textarea
                             id="set-footer"
                             rows={2}
-                            value={reportFooter}
-                            onChange={(e) => setReportFooter(e.target.value)}
-                            onBlur={() => {
-                                if (settings && reportFooter !== settings.reportFooter) {
-                                    void persist({ reportFooter: reportFooter.trim() });
-                                }
-                            }}
+                            value={reportFooter.value}
+                            onChange={(e) => reportFooter.change(e.target.value)}
+                            onBlur={reportFooter.flush}
                         />
                     </Field>
                 </Card>

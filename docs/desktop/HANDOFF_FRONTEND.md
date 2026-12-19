@@ -36,8 +36,8 @@ const firstPage = await students_list({ limit: 50 });
 | 07 Cadangan data | backups_list, backup_create, restore_preview, restore_confirm |
 | 08 Daftar penilaian | assessments_list, assessment_create_draft, assessment_get, students_list, activity_types_list, rubrics_list, rubric_get, reports_overview, reports_export_csv |
 | 09 Al-Qur’an | quran_surahs, quran_juz, quran_page, quran_ayahs, quran_attribution |
-| 10 Rekap hafalan | groups_list, halaqah_recap, student_progress |
-| 11 Kelompok halaqah | groups_list, group_create, group_update, group_archive, students_list, student_update |
+| 10 Rekap hafalan | groups_list, halaqah_recap, halaqah_recap_export_csv, student_progress |
+| 11 Kelompok halaqah | groups_list, group_create, group_update, group_archive, group_restore, students_list, student_update |
 | 12 Kurikulum hafalan | programs_list, program_get, program_create, program_version_update, program_version_publish, program_version_clone, program_archive, program_enroll, enrollment_transfer, enrollment_end, quran_range_summary |
 | 13 Kalender libur | calendar_get, off_day_set, off_day_remove, weekly_off_days_set |
 | 14 Pengaturan umum | settings_get, settings_update |

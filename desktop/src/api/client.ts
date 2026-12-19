@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { documentDir, homeDir, join } from '@tauri-apps/api/path';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import type * as T from './types';
 
@@ -67,6 +68,7 @@ export const student_restore = (input: T.Id) => call<T.Student>('student_restore
 export const groups_list = (input: T.ArchiveFilter = {}) => call<T.Group[]>('groups_list', input);
 export const group_create = (input: { name: string }) => call<T.Group>('group_create', input);
 export const group_update = (input: T.Id & { name: string }) => call<T.Group>('group_update', input);
+export const group_restore = (input: T.Id) => call<T.Group>('group_restore', input);
 export const group_archive = (input: T.Id) => call<T.Group>('group_archive', input);
 export const activity_types_list = (input: T.ArchiveFilter = {}) =>
     call<T.ActivityType[]>('activity_types_list', input);
@@ -155,6 +157,8 @@ export const reports_student = (input: T.ReportFilter & { studentId: string }) =
     call<T.StudentReport>('reports_student', input);
 export const reports_export_csv = (input: T.ReportFilter & { path: string }) =>
     call<{ path: string, rows: number }>('reports_export_csv', input);
+export const halaqah_recap_export_csv = (input: { groupId: string, from: T.DateString, to: T.DateString, path: string }) =>
+    call<{ path: string, rows: number }>('halaqah_recap_export_csv', input);
 
 export const backups_list = () => call<T.BackupRun[]>('backups_list');
 export const backup_create = (input: T.BackupInput) => call<T.BackupRun>('backup_create', input);
@@ -179,10 +183,20 @@ async function dialog<Result>(command: string, run: () => Promise<Result>): Prom
     }
 }
 
+/** Dialog dibuka di folder Dokumen, atau folder rumah bila Dokumen tidak diatur di komputer itu. */
+async function suggestedPath(name: string): Promise<string> {
+    try {
+        return await join(await documentDir().catch(homeDir), name);
+    } catch {
+        return name;
+    }
+}
+
 /** Dialog simpan. Mengembalikan jalur absolut berakhiran ekstensi jenisnya, atau null bila dibatalkan. */
 export async function pick_save_path(kind: FileKind, defaultName: string): Promise<string | null> {
     const filter = FILE_FILTERS[kind];
-    const path = await dialog('pick_save_path', () => save({ defaultPath: defaultName, filters: [filter] }));
+    const defaultPath = await suggestedPath(defaultName);
+    const path = await dialog('pick_save_path', () => save({ defaultPath, filters: [filter] }));
     if (path === null) return null;
     const extension = `.${filter.extensions[0]}`;
     return path.toLowerCase().endsWith(extension) ? path : `${path}${extension}`;

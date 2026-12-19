@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ClipboardCheck, Plus, Search } from 'lucide-react';
-import { assessments_list } from '../../api/client';
+import { ClipboardCheck, Download, Plus, Search } from 'lucide-react';
+import { assessments_list, pick_save_path, reports_export_csv } from '../../api/client';
 import type { AssessmentListItem } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
@@ -9,14 +9,15 @@ import {
     Button,
     EmptyState,
     ErrorState,
+    InfoBanner,
     PageHeader,
     SegmentedControl,
     SkeletonRows,
     StatusBadge,
     TextInput,
 } from '../../components/ui';
-import { formatDayMonth, formatDecimal } from '../../lib/format';
-import { describeApiError } from '../../lib/errors';
+import { formatDayMonth, formatDecimal, localTodayISO } from '../../lib/format';
+import { describeApiError, errorText } from '../../lib/errors';
 import { StartAssessmentDialog } from './StartAssessmentDialog';
 
 type StatusTab = 'all' | 'draft' | 'final' | 'cancelled';
@@ -32,6 +33,8 @@ export function AssessmentsListPage() {
     const [loadingMore, setLoadingMore] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [startOpen, setStartOpen] = useState(false);
+    const [exportBusy, setExportBusy] = useState(false);
+    const [exportNote, setExportNote] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
 
     const loadList = useCallback(async (cursor?: string) => {
@@ -75,6 +78,21 @@ export function AssessmentsListPage() {
         return () => window.removeEventListener('keydown', onKey);
     }, []);
 
+    const handleExport = async () => {
+        setExportNote(null);
+        setExportBusy(true);
+        try {
+            const path = await pick_save_path('csv', `penilaian-${localTodayISO()}.csv`);
+            if (path === null) return;
+            const res = await reports_export_csv({ path });
+            setExportNote({ tone: 'info', text: `${res.rows} penilaian selesai tersimpan di ${res.path}` });
+        } catch (err) {
+            setExportNote({ tone: 'error', text: errorText(err) });
+        } finally {
+            setExportBusy(false);
+        }
+    };
+
     const filtered = useMemo(() => {
         const q = query.trim().toLowerCase();
         if (!q) return items;
@@ -91,15 +109,29 @@ export function AssessmentsListPage() {
                 title="Penilaian"
                 subtitle="Ujian dan tasmi’ yang dinilai dengan kriteria nilai. Setoran harian dicatat di Hari ini."
                 actions={
-                    <Button
-                        variant="primary"
-                        icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
-                        onClick={() => setStartOpen(true)}
-                    >
-                        Mulai penilaian
-                    </Button>
+                    <>
+                        <Button
+                            variant="secondary"
+                            disabled={exportBusy}
+                            icon={<Download size={16} strokeWidth={1.75} aria-hidden="true" />}
+                            onClick={() => void handleExport()}
+                        >
+                            {exportBusy ? 'Menyimpan…' : 'Unduh CSV'}
+                        </Button>
+                        <Button
+                            variant="primary"
+                            icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
+                            onClick={() => setStartOpen(true)}
+                        >
+                            Mulai penilaian
+                        </Button>
+                    </>
                 }
             />
+
+            {exportNote && (
+                <InfoBanner tone={exportNote.tone === 'error' ? 'error' : undefined}>{exportNote.text}</InfoBanner>
+            )}
 
             <div className="toolbar">
                 <SegmentedControl
@@ -187,7 +219,7 @@ export function AssessmentsListPage() {
                                             </td>
                                             <td>
                                                 {isDraft ? (
-                                                    <StatusBadge kind="belum" label="Belum selesai" />
+                                                    <StatusBadge kind="belum" label={item.currentFinalId ? 'Revisi belum selesai' : 'Belum selesai'} />
                                                 ) : isCancelled ? (
                                                     <span style={{ color: 'var(--muted-foreground)' }}>—</span>
                                                 ) : (

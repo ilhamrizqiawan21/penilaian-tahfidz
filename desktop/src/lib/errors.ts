@@ -92,3 +92,12 @@ export function formatBackupErrorCode(code: string | null): string {
     };
     return map[code] ?? code;
 }
+
+const GENERIC_FIELD_MESSAGE = 'Isian tidak valid.';
+
+/** Satu kalimat galat untuk layar tanpa pesan per isian. Alasan dari isian didahulukan bila spesifik. */
+export function errorText(error: unknown): string {
+    const advice = describeApiError(error);
+    const reasons = Object.values(advice.fields ?? {}).filter((m) => m !== GENERIC_FIELD_MESSAGE);
+    return reasons.length > 0 ? reasons.join(' ') : advice.message;
+}
