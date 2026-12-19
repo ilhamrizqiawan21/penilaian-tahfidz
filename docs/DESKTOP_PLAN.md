@@ -83,6 +83,8 @@ Fitur di luar cakupan (tetap): multi-pengguna, sinkronisasi antar perangkat, aku
 
 ## Progres
 
+- [x] B1 — 19 Desember 2026. Migrasi 0002–0007, transaksi, pengaturan, kalender, audit dan error Tauri. Lulus 27 tes core, 2 tes adapter, Clippy kedua crate dan `npm run check`. Tema awal mengikuti sistem dan pengingat cadangan nonaktif. Tanpa dataset aktif, `setup_status` melaporkan `failed` sampai impor latar B2 tersedia.
+
 ### D0 — 19 Desember 2026 (selesai lokal)
 
 - [x] Scaffold Tauri 2 + React/TS di `desktop/`; nama, identifier, CSP ketat, target bundle NSIS/AppImage/deb/rpm.

@@ -1,7 +1,13 @@
 //! Logika inti Mutaba'ah Tahfidz: database dan aturan domain, tanpa ketergantungan pada Tauri.
 
+pub mod audit;
 pub mod db;
+pub mod decimal;
+pub mod error;
+pub mod ids;
 pub mod scoring;
+pub mod settings;
+pub mod time;
 pub mod validation;
 
 /// Diekspor ulang agar aplikasi Tauri memakai versi rusqlite yang sama.

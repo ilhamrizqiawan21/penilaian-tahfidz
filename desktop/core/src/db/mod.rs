@@ -1,12 +1,21 @@
 //! Koneksi SQLite dan migrasi berurutan berbasis `PRAGMA user_version`.
 
+pub mod tx;
 use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, TransactionBehavior};
 
 /// Migrasi berurutan. Indeks + 1 adalah versi skema setelah migrasi dijalankan.
 /// Jangan mengubah migrasi yang sudah dirilis; tambahkan migrasi baru.
-const MIGRATIONS: &[&str] = &[include_str!("migrations/0001_app_meta.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("migrations/0001_app_meta.sql"),
+    include_str!("migrations/0002_reference.sql"),
+    include_str!("migrations/0003_master.sql"),
+    include_str!("migrations/0004_rubrics.sql"),
+    include_str!("migrations/0005_assessments.sql"),
+    include_str!("migrations/0006_mutabaah.sql"),
+    include_str!("migrations/0007_backup.sql"),
+];
 
 /// Versi skema yang dipahami build ini.
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -20,7 +29,9 @@ pub enum DbError {
         path: PathBuf,
         source: std::io::Error,
     },
-    #[error("Database dibuat oleh versi aplikasi yang lebih baru (skema {found}, aplikasi ini {supported}). Perbarui aplikasi.")]
+    #[error(
+        "Database dibuat oleh versi aplikasi yang lebih baru (skema {found}, aplikasi ini {supported}). Perbarui aplikasi."
+    )]
     NewerSchema { found: u32, supported: u32 },
     #[error("Kesalahan database: {0}")]
     Sqlite(#[from] rusqlite::Error),
@@ -47,6 +58,8 @@ pub fn schema_version(conn: &Connection) -> Result<u32, DbError> {
 fn configure(conn: &Connection) -> Result<(), DbError> {
     conn.busy_timeout(std::time::Duration::from_millis(BUSY_TIMEOUT_MS))?;
     conn.pragma_update(None, "foreign_keys", true)?;
+    // REPLACE juga harus menjalankan trigger DELETE pada riwayat dan versi terbit.
+    conn.pragma_update(None, "recursive_triggers", true)?;
     conn.pragma_update(None, "journal_mode", "WAL")?;
     conn.pragma_update(None, "synchronous", "NORMAL")?;
     Ok(())
