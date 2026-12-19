@@ -159,16 +159,28 @@ pub(super) fn expected(
             .as_ref()
             .map(|d| time::date(d, "effectiveTo"))
             .transpose()?;
-        let periods = days
+        let covered = days
             .iter()
             .copied()
-            .filter(|d| *d >= start && end.is_none_or(|e| *d < e))
-            .map(|d| if t.period == "day" { d } else { cal.week(d) })
-            .collect::<HashSet<_>>();
+            .filter(|d| *d >= start && end.is_none_or(|e| *d < e));
         let amount = decimal::parse(&t.amount, "amount")?;
-        *total.get_or_insert(Decimal::ZERO) += amount * Decimal::from(periods.len() as u64);
+        let total = total.get_or_insert(Decimal::ZERO);
+        if t.period == "day" {
+            *total += amount * Decimal::from(covered.count() as u64);
+            continue;
+        }
+        // A weekly target is prorated by the share of the week's active days
+        // that fall inside the report period and the target's effective range.
+        let mut weeks = HashMap::<NaiveDate, u64>::new();
+        for d in covered {
+            *weeks.entry(cal.week(d)).or_default() += 1;
+        }
+        for (week, inside) in weeks {
+            *total += amount * Decimal::from(inside) / Decimal::from(cal.active_days(week));
+        }
     }
+    // Ayahs are whole numbers; round the prorated sum half away from zero.
     total
-        .map(|n| u64::try_from(n).map_err(|_| invalid("amount")))
+        .map(|n| u64::try_from(n.round_dp_with_strategy(0, rust_decimal::RoundingStrategy::MidpointAwayFromZero)).map_err(|_| invalid("amount")))
         .transpose()
 }

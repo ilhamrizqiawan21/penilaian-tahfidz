@@ -141,7 +141,13 @@ fn week_boundary_holidays_and_recap() {
     assert_eq!(r.working_days, 2);
     assert_eq!(r.rows[0].days_logged, 2);
     assert_eq!(r.rows[0].ziyadah_ayahs, 10);
-    assert_eq!(r.rows[0].target_ayahs, Some(10));
+    // Week Sat 3 - Fri 9 has 5 active days (Sun off, Mon holiday); 2 fall in the period.
+    assert_eq!(r.rows[0].target_ayahs, Some(4));
+    let full = recap(&c, &g, "2026-01-03", "2026-01-09").unwrap();
+    assert_eq!(full.rows[0].target_ayahs, Some(10));
+    // 1 of 5 active days: 10 * 1/5 = 2.
+    let one = recap(&c, &g, "2026-01-07", "2026-01-07").unwrap();
+    assert_eq!(one.rows[0].target_ayahs, Some(2));
 }
 #[test]
 fn target_history_and_guardian_period() {

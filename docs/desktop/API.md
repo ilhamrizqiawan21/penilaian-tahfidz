@@ -171,7 +171,7 @@ type TargetProgress = { target: RecitationTarget; achieved: Decimal; percent: nu
 | `recitation_target_end` | `{ id; effectiveTo }` | `RecitationTarget` |
 | `student_progress` | `{ studentId; weeks?: number }` (default 12) | `StudentProgress` |
 | `guardian_report` | `{ studentId; from; to }` | `GuardianReport` |
-| `halaqah_recap` | `{ groupId; from; to }` | `{ workingDays: number; rows: { studentId; name; ziyadahAyahs; targetAyahs: number \| null; murajaahPages: Decimal; daysLogged; needsRepeat }[] }` (layar 10; hari libur tidak dihitung) |
+| `halaqah_recap` | `{ groupId; from; to }` | `{ workingDays: number; rows: { studentId; name; ziyadahAyahs; targetAyahs: number \| null; murajaahPages: Decimal; daysLogged; needsRepeat }[] }` (layar 10; hari libur tidak dihitung; target pekanan diprorata menurut hari aktif pekan itu yang masuk periode dan masa berlaku target, lalu dibulatkan ke ayat terdekat) |
 | `guardian_report_text` | `{ studentId; from; to }` | `{ text: string; phone: string \| null }`: teks siap tempel WhatsApp, tanpa kirim otomatis |
 
 ```ts

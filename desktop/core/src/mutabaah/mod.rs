@@ -68,6 +68,11 @@ impl Calendar {
     fn off(&self, d: NaiveDate) -> bool {
         self.weekly.contains(&d.weekday().number_from_monday()) || self.days.contains_key(&d)
     }
+    /// Active (non-off) days in the week starting at `start`; at least 1.
+    fn active_days(&self, start: NaiveDate) -> u64 {
+        let n = (0..7).filter(|i| !self.off(start + Days::new(*i))).count();
+        n.max(1) as u64
+    }
     fn week(&self, d: NaiveDate) -> NaiveDate {
         d - Days::new(((d.weekday().number_from_monday() + 7 - self.first) % 7).into())
     }

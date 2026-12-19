@@ -122,16 +122,14 @@ Fase D1–D6 di atas digantikan fase B1–B10 (backend) lalu fase frontend. Kepu
 
 - `desktop/core/src/scoring.rs` + `validation.rs`: port `ScoreCalculator.php`. 15 test lulus. Uji silang 2.000 kasus acak terhadap PHP: 1.998 identik; 2 berbeda hanya pada event `note` yang membawa field `criterion_id` liar, yang tidak bisa terjadi lewat `AssessmentDrafts.php` (event catatan dinormalisasi lebih dulu) maupun lewat tipe Rust.
 
-## Pertanyaan terbuka
+## Keputusan pemilik atas pertanyaan B4–B9 (19 Desember 2026)
 
-- B9 — Rencana awal menyebut AES-256-GCM. Implementasi mengikuti kontrak desktop §9 yang menetapkan XChaCha20-Poly1305. Apakah batas arsip 64 MiB dan masa berlaku pratinjau 30 menit cukup untuk pemakaian guru?
-  - Uji beban 2026-12-19 (`desktop/core/tests/backup_large.rs`, diabaikan secara bawaan): JSON mentah sekitar 2,85 KB per penilaian final, sehingga format 1 gagal di sekitar 22 ribu penilaian dengan galat `path` yang menyesatkan. Format 2 mengompres dengan deflate. 24 ribu penilaian (300 santri × 80) menjadi 8,21 MiB, create 1,7 detik, preview 1,0 detik, confirm 17,5 detik (build release). Batas 64 MiB kini cukup. Confirm yang tumbuh kuadratik disebabkan 27 kolom foreign key tanpa indeks. Migrasi 0008 menambahkannya: 24 ribu penilaian kini confirm 2,9 detik (dari 17,5 detik), mendekati linear. UI tetap perlu indikator proses untuk create, preview dan confirm. Masa berlaku pratinjau 30 menit belum diuji dengan guru.
+Semua pertanyaan terbuka B4 sampai B9 sudah diputuskan pemilik.
 
-- B8 — API semula merujuk `AssessmentReports::student`, sedangkan Laravel menyediakan `profile`. Usulan yang diterapkan memakai isi `profile` dengan histori berformat `AssessmentListItem[]` tanpa paginasi dan filter `rubricId` lintas versi sesuai kontrak desktop. Apakah perlu filter versi khusus seperti di web?
-
-- B7 — Bagaimana batas siklus murajaah ditentukan? Belum ada konfigurasi siklus di skema. Usulan yang diterapkan melanjutkan ke ayat berikutnya dalam gabungan hafalan sah dan kembali ke awal saat selesai. Tanpa hafalan tercatat, siklus mengikuti urutan mushaf. Tanpa riwayat jenis tersebut, hasilnya `null`.
-- B7 — Untuk rekap halaqah, satu target pekanan dihitung sekali per pekan yang memiliki hari aktif dalam periode berlaku, termasuk pekan parsial. Target halaman tidak dikonversi menjadi ayat. `needsRepeat` menghitung setoran yang perlu diulang. Apakah pekan parsial perlu diprorata? Catatan khusus wali belum punya kolom tersendiri sehingga `teacherNote` tetap `null` demi menjaga catatan internal santri.
-
-- B5 — Apakah preset web akan diselaraskan? Desktop memakai batas atas 60, 70, 80 dan 90 agar predikat berurutan tanpa celah sesuai CAP-03. Preset web memakai 59,99 sampai 89,99 yang menyisakan celah. Pratinjau desktop mengikuti API.md dengan draf yang memenuhi syarat terbit dan nilai langsung yang boleh belum lengkap. Laravel mensyaratkan versi terbit. Untuk B6, gunakan versi terbit terbaru saat membuka sesi baru dan ID versi asli saat membaca histori.
-
-- B4 — Apakah status historis perlu disimpan terpisah? Laravel mengubah versi terbit menjadi `retired`, sedangkan arsitektur desktop dan trigger SQLite melarang pembaruan itu. Usulan yang diterapkan di `programs.rs` menghitung `retired` bila sudah ada versi terbit lebih baru. Hanya versi terbit terbaru menerima pendaftaran dan transfer. Peserta lama tetap terdaftar sampai dipindahkan atau diakhiri secara eksplisit. Query berikutnya yang memerlukan versi aktif perlu memakai aturan yang sama.
+- B4 — Versi program: versi terbit lama dihitung `retired` bila ada versi terbit lebih baru. Pendaftaran dan transfer hanya ke versi terbaru. Peserta lama tetap di versinya sampai guru memindahkan atau mengakhirinya. Tidak ada kolom status historis terpisah.
+- B5 — Predikat tanpa celah dengan batas atas 60, 70, 80 dan 90 menjadi acuan. Preset web perlu diselaraskan ke aturan ini (pekerjaan terpisah di Laravel). Aturan pratinjau draf dan versi rubrik B6 tetap seperti diterapkan.
+- B7 — Siklus murajaah mengitari gabungan hafalan sah lalu kembali ke awal, mengikuti urutan mushaf bila belum ada hafalan. Tidak ada konfigurasi siklus.
+- B7 — Target pekanan di rekap halaqah **diprorata**: jumlah target × hari aktif pekan itu yang masuk periode dan masa berlaku ÷ hari aktif pekan itu, dijumlahkan lalu dibulatkan ke ayat terdekat. Diterapkan di `targets::expected`, diuji `tests/mutabaah.rs`. `teacherNote` tetap `null`.
+- B8 — Filter rubrik lintas versi saja, tanpa filter per versi. Riwayat profil santri dimuat tanpa paginasi; UI boleh memakai scroll virtual.
+- B9 — XChaCha20-Poly1305, batas berkas 64 MiB dengan kompresi format 2, pratinjau berlaku 30 menit.
+  - Uji beban (`desktop/core/tests/backup_large.rs`, diabaikan secara bawaan): JSON mentah sekitar 2,85 KB per penilaian final, sehingga format 1 gagal di sekitar 22 ribu penilaian. Format 2 mengompres dengan deflate: 24 ribu penilaian (300 santri × 80) menjadi 8,21 MiB. Migrasi 0008 mengindeks 27 kolom foreign key sehingga confirm 24 ribu penilaian turun dari 17,5 menjadi 2,9 detik. UI perlu indikator proses untuk create, preview dan confirm.
