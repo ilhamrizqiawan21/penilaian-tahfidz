@@ -88,6 +88,7 @@ Fitur di luar cakupan (tetap): multi-pengguna, sinkronisasi antar perangkat, aku
 - [x] B3 — 19 Desember 2026. Santri, halaqah, riwayat keanggotaan, kegiatan, kelancaran dan data awal satu kali termasuk peningkatan dari B2. Keanggotaan diatur lewat `groupIds` santri sesuai API desktop. Tes akun web tidak berlaku untuk instalasi satu pengguna. Lulus 37 tes core, 4 tes adapter, Clippy kedua crate dan `npm run check`.
 
 - [x] B4 — 19 Desember 2026. Sepuluh command program berversi, pendaftaran massal atomik, transfer eksplisit dan riwayat peserta. Lulus 42 tes core, 5 tes adapter, Clippy kedua crate dan `npm run check`. Status versi lama dihitung saat dibaca.
+- [x] B5 — 19 Desember 2026. Delapan command rubrik, validasi CAP-03, kloning, arsip dan pratinjau CAP-04. Lulus 46 tes core, 6 tes adapter, Clippy kedua crate dan `npm run check`. Status lama dihitung seperti B4. Penyesuaian preset dan pratinjau dicatat di bawah.
 
 ### D0 — 19 Desember 2026 (selesai lokal)
 
@@ -113,5 +114,7 @@ Fase D1–D6 di atas digantikan fase B1–B10 (backend) lalu fase frontend. Kepu
 - `desktop/core/src/scoring.rs` + `validation.rs`: port `ScoreCalculator.php`. 15 test lulus. Uji silang 2.000 kasus acak terhadap PHP: 1.998 identik; 2 berbeda hanya pada event `note` yang membawa field `criterion_id` liar, yang tidak bisa terjadi lewat `AssessmentDrafts.php` (event catatan dinormalisasi lebih dulu) maupun lewat tipe Rust.
 
 ## Pertanyaan terbuka
+
+- B5 — Apakah preset web akan diselaraskan? Desktop memakai batas atas 60, 70, 80 dan 90 agar predikat berurutan tanpa celah sesuai CAP-03. Preset web memakai 59,99 sampai 89,99 yang menyisakan celah. Pratinjau desktop mengikuti API.md dengan draf yang memenuhi syarat terbit dan nilai langsung yang boleh belum lengkap. Laravel mensyaratkan versi terbit. Untuk B6, gunakan versi terbit terbaru saat membuka sesi baru dan ID versi asli saat membaca histori.
 
 - B4 — Apakah status historis perlu disimpan terpisah? Laravel mengubah versi terbit menjadi `retired`, sedangkan arsitektur desktop dan trigger SQLite melarang pembaruan itu. Usulan yang diterapkan di `programs.rs` menghitung `retired` bila sudah ada versi terbit lebih baru. Hanya versi terbit terbaru menerima pendaftaran dan transfer. Peserta lama tetap terdaftar sampai dipindahkan atau diakhiri secara eksplisit. Query berikutnya yang memerlukan versi aktif perlu memakai aturan yang sama.
