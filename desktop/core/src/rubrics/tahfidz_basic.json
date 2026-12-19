@@ -7,7 +7,7 @@
       "method": "deduction",
       "minScore": "0",
       "maxScore": "100",
-      "weight": "40",
+      "weight": "0",
       "minPassNormalized": "60",
       "rules": [
         {
@@ -37,7 +37,7 @@
       "method": "deduction",
       "minScore": "0",
       "maxScore": "100",
-      "weight": "30",
+      "weight": "0",
       "minPassNormalized": "60",
       "rules": [
         {
@@ -67,7 +67,7 @@
       "method": "deduction",
       "minScore": "0",
       "maxScore": "100",
-      "weight": "30",
+      "weight": "0",
       "minPassNormalized": "60",
       "rules": [
         {

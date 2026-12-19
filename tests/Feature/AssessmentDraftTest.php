@@ -18,8 +18,8 @@ class AssessmentDraftTest extends TestCase
         $this->actingAs($owner)->post('/students', ['code' => 'S-01', 'name' => 'Santri uji']);
         $this->actingAs($owner)->post('/activity-types', ['name' => 'Setoran', 'counts_toward_progress' => true]);
         $this->actingAs($owner)->post('/rubrics', ['name' => 'Rubrik uji', 'pass_threshold' => '80', 'criteria' => [
-            ['name' => 'Kelancaran', 'method' => 'deduction', 'min_score' => '0', 'max_score' => '100', 'weight' => '60', 'rules' => [['name' => 'Terhenti', 'deduction_points' => '5']]],
-            ['name' => 'Fashahah', 'method' => 'direct', 'min_score' => '0', 'max_score' => '100', 'weight' => '40', 'rules' => []],
+            ['name' => 'Kelancaran', 'method' => 'deduction', 'min_score' => '0', 'max_score' => '100', 'rules' => [['name' => 'Terhenti', 'deduction_points' => '5']]],
+            ['name' => 'Fashahah', 'method' => 'direct', 'min_score' => '0', 'max_score' => '100', 'rules' => []],
         ], 'bands' => []]);
         $rubric = DB::table('rubrics')->sole();
         $version = DB::table('rubric_versions')->sole();
@@ -113,10 +113,10 @@ class AssessmentDraftTest extends TestCase
         $save['events'][0]['ayah_id'] = $ayahs[0];
         $this->actingAs($owner)->putJson("/assessments/$id/draft", $save)->assertOk();
         $mutationId = (string) Str::ulid();
-        $final = $this->actingAs($owner)->postJson("/assessments/$id/finalize", ['lock_version' => 1, 'mutation_id' => $mutationId])->assertOk()->assertJsonPath('display_score', '93.00');
+        $final = $this->actingAs($owner)->postJson("/assessments/$id/finalize", ['lock_version' => 1, 'mutation_id' => $mutationId])->assertOk()->assertJsonPath('display_score', '85.00');
         $this->assertSame('final', DB::table('assessments')->where('id', $id)->value('status'));
         $this->assertSame($id, DB::table('assessment_records')->where('id', $created->json('record_id'))->value('current_final_id'));
-        $this->actingAs($owner)->postJson("/assessments/$id/finalize", ['lock_version' => 1, 'mutation_id' => $mutationId])->assertOk()->assertJsonPath('display_score', '93.00');
+        $this->actingAs($owner)->postJson("/assessments/$id/finalize", ['lock_version' => 1, 'mutation_id' => $mutationId])->assertOk()->assertJsonPath('display_score', '85.00');
         $this->assertSame($final->json('unrounded_score'), DB::table('assessments')->where('id', $id)->value('final_score'));
         $this->assertDatabaseCount('assessments', 1);
     }
@@ -152,7 +152,7 @@ class AssessmentDraftTest extends TestCase
         $save = ['lock_version' => 0, 'mutation_id' => (string) Str::ulid(), 'direct' => [$criteria[1]->id => '90'], 'actual_ranges' => [$this->range(1, 1)], 'events' => [$event]];
         $this->actingAs($owner)->putJson("/assessments/$id/draft", $save)->assertOk();
         $undone = [...$save, 'lock_version' => 1, 'mutation_id' => (string) Str::ulid(), 'events' => [[...$event, 'active' => false]]];
-        $this->actingAs($owner)->putJson("/assessments/$id/draft", $undone)->assertOk()->assertJsonPath('preview.display_score', '96.00');
+        $this->actingAs($owner)->putJson("/assessments/$id/draft", $undone)->assertOk()->assertJsonPath('preview.display_score', '90.00');
         $this->assertNotNull(DB::table('annotations')->where('assessment_id', $id)->value('retracted_at'));
         $this->actingAs($owner)->putJson("/assessments/$id/draft", [...$save, 'lock_version' => 2, 'mutation_id' => (string) Str::ulid()])->assertConflict();
         $this->assertDatabaseCount('annotations', 1);

@@ -98,7 +98,7 @@ Mockup: [mockup/mutabaah-tahfidz.figcraft](mockup/mutabaah-tahfidz.figcraft) (na
 | 02 | Santri | Tabel santri dengan hafalan terakhir dan hari setor terakhir |
 | 03 | Profil santri | Hafalan 30 juz besar; grafik menjawab "berapa ayat ziyadah tiap pekan, 12 pekan terakhir" |
 | 04 | Penilaian (lembar) | Lembar ayat (kiri) dan nilai sementara (kanan) |
-| 05 | Kriteria nilai | Tabel kriteria dengan jumlah bobot = 100 |
+| 05 | Kriteria nilai | Tabel kriteria dan poin potongannya |
 | 06 | Rekap untuk wali | Pratinjau cetak A4 dan teks WhatsApp |
 | 07 | Cadangan data | Tombol "Cadangkan sekarang" dan waktu pencadangan terakhir |
 | 08 | Penilaian (daftar) | Penilaian yang belum selesai dan tombol Mulai penilaian |

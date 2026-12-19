@@ -1,18 +1,18 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Icon } from '../../Components/Icon';
 
 type Rule = { id?: string; name: string; severity_label: string | null; deduction_points: string };
-type Criterion = { id?: string; name: string; description: string; method: 'direct' | 'deduction'; min_score: string; max_score: string; weight: string; min_pass_normalized: string | null; rules: Rule[] };
+type Criterion = { id?: string; name: string; description: string; method: 'direct' | 'deduction'; min_score: string; max_score: string; min_pass_normalized: string | null; rules: Rule[] };
 type Band = { label: string; lower_bound: string; upper_bound: string };
 type Version = { id: string; version: number; name: string; status: string; pass_threshold: string; criteria: Criterion[]; bands: Band[] };
 type Rubric = { id: string; name: string; archived_at: string | null; versions: Version[] };
 type Props = { rubrics: Rubric[] };
 type Payload = { name: string; pass_threshold: string; criteria: Criterion[]; bands: Band[] };
 type Event = { id: string; kind: 'penalty' | 'note'; criterion_id?: string; rule_id?: string; note?: string; active: boolean };
-type Preview = { complete: boolean; display_score: string | null; unrounded_score: string | null; passed: boolean | null; grade: string | null; criteria: { id: string; name: string; computed_raw: string | null; effective_raw: string | null; normalized: string | null; weighted: string | null; deductions: { event_id: string; name: string; points: string }[] }[] };
+type Preview = { complete: boolean; display_score: string | null; unrounded_score: string | null; passed: boolean | null; grade: string | null; criteria: { id: string; name: string; computed_raw: string | null; effective_raw: string | null; normalized: string | null; deductions: { event_id: string; name: string; points: string }[] }[] };
 
-const newCriterion = (): Criterion => ({ name: '', description: '', method: 'direct', min_score: '0', max_score: '100', weight: '100', min_pass_normalized: null, rules: [] });
+const newCriterion = (): Criterion => ({ name: '', description: '', method: 'direct', min_score: '0', max_score: '100', min_pass_normalized: null, rules: [] });
 const newRule = (): Rule => ({ name: '', severity_label: null, deduction_points: '5' });
 const token = () => { const value = document.cookie.split('; ').find((part) => part.startsWith('XSRF-TOKEN='))?.split('=')[1]; return value ? decodeURIComponent(value) : ''; };
 
@@ -104,10 +104,6 @@ export default function RubricsIndex({ rubrics }: Props) {
         }
     }
 
-    const totalWeight = useMemo(() => {
-        return form.data.criteria.reduce((sum, item) => sum + (Number(item.weight) || 0), 0);
-    }, [form.data.criteria]);
-
     function applyTahfidzStandardPreset() {
         form.setData({
             ...form.data,
@@ -120,7 +116,6 @@ export default function RubricsIndex({ rubrics }: Props) {
                     method: 'deduction',
                     min_score: '0',
                     max_score: '100',
-                    weight: '40',
                     min_pass_normalized: '60',
                     rules: [
                         { name: 'Tawaqquf / Lupa (Ditegur)', severity_label: 'Sedang', deduction_points: '2' },
@@ -134,7 +129,6 @@ export default function RubricsIndex({ rubrics }: Props) {
                     method: 'deduction',
                     min_score: '0',
                     max_score: '100',
-                    weight: '30',
                     min_pass_normalized: '60',
                     rules: [
                         { name: 'Kurang Ghunnah / Dengung', severity_label: 'Ringan', deduction_points: '1' },
@@ -148,7 +142,6 @@ export default function RubricsIndex({ rubrics }: Props) {
                     method: 'deduction',
                     min_score: '0',
                     max_score: '100',
-                    weight: '30',
                     min_pass_normalized: '60',
                     rules: [
                         { name: 'Makhraj Huruf Kurang Tepat', severity_label: 'Ringan', deduction_points: '1' },
@@ -178,7 +171,6 @@ export default function RubricsIndex({ rubrics }: Props) {
                     method: 'direct',
                     min_score: '0',
                     max_score: '100',
-                    weight: '50',
                     min_pass_normalized: null,
                     rules: [],
                 },
@@ -188,7 +180,6 @@ export default function RubricsIndex({ rubrics }: Props) {
                     method: 'direct',
                     min_score: '0',
                     max_score: '100',
-                    weight: '50',
                     min_pass_normalized: null,
                     rules: [],
                 },
@@ -219,7 +210,7 @@ export default function RubricsIndex({ rubrics }: Props) {
                 <p className="eyebrow">Rubrik dan Skema Penilaian</p>
                 <h1>Rubrik Penilaian Tahfidz</h1>
                 <p className="muted">
-                    Rancang kriteria penilaian, metode pengurangan otomatis, bobot, dan predikat kelulusan. Versi terbit dijamin kekal (immutable) agar histori nilai santri tidak berubah.
+                    Rancang kriteria penilaian, metode pengurangan otomatis, dan predikat kelulusan. Versi terbit dijamin kekal (immutable) agar histori nilai santri tidak berubah.
                 </p>
 
                 <div className="section-switcher" role="tablist">
@@ -293,7 +284,7 @@ export default function RubricsIndex({ rubrics }: Props) {
                                                                 </span>
                                                             </div>
                                                             <div className="rubric-version-meta">
-                                                                {version.criteria.length} Kriteria ({version.criteria.map((c) => `${c.name} [${c.weight}%]`).join(', ')})
+                                                                {version.criteria.length} Kriteria ({version.criteria.map((c) => `${c.name}`).join(', ')})
                                                                 {version.bands.length > 0 && ` · ${version.bands.length} Predikat`}
                                                             </div>
                                                         </div>
@@ -339,10 +330,10 @@ export default function RubricsIndex({ rubrics }: Props) {
                             <div className="rubric-preset-label">Template Cepat:</div>
                             <div className="preset-buttons-bar">
                                 <button type="button" className="preset-chip-btn" onClick={applyTahfidzStandardPreset}>
-                                    Standar Tahfidz 3 Kriteria (Kelancaran 40%, Tajwid 30%, Makhraj 30%)
+                                    Standar Tahfidz 3 Kriteria (Kelancaran, Tajwid, Makhraj)
                                 </button>
                                 <button type="button" className="preset-chip-btn" onClick={applyDirectScorePreset}>
-                                    Standar Nilai Langsung (Kelancaran 50%, Tajwid 50%)
+                                    Standar Nilai Langsung (Kelancaran, Tajwid)
                                 </button>
                             </div>
                         </div>
@@ -361,14 +352,9 @@ export default function RubricsIndex({ rubrics }: Props) {
                                 </label>
                             </div>
 
-                            <div className={`weight-indicator ${Math.abs(totalWeight - 100) < 0.001 ? 'valid' : 'invalid'}`}>
-                                <span>Total Bobot Kriteria: <strong>{totalWeight}%</strong></span>
-                                <span>{Math.abs(totalWeight - 100) < 0.001 ? 'Bobot pas 100%' : `Total bobot harus tepat 100% (saat ini ${totalWeight}%)`}</span>
-                            </div>
-
                             <div className="rubric-criteria-head">
                                 <h3>Daftar Kriteria Penilaian</h3>
-                                <button type="button" onClick={() => form.setData('criteria', [...form.data.criteria, { ...newCriterion(), weight: '0' }])}>
+                                <button type="button" onClick={() => form.setData('criteria', [...form.data.criteria, newCriterion()])}>
                                     <Icon name="plus" /> Tambah Kriteria
                                 </button>
                             </div>
@@ -388,10 +374,6 @@ export default function RubricsIndex({ rubrics }: Props) {
                                                 <option value="deduction">Pengurangan (Deduction)</option>
                                                 <option value="direct">Nilai Langsung (Direct Input)</option>
                                             </select>
-                                        </label>
-                                        <label>
-                                            Bobot (%)
-                                            <input type="number" min="0" max="100" step="0.0001" value={item.weight} onChange={(e) => criterion(index, { weight: e.target.value })} />
                                         </label>
                                     </div>
 
@@ -539,7 +521,7 @@ export default function RubricsIndex({ rubrics }: Props) {
                                 {selected.version.criteria.map((criterion) => (
                                     <div key={criterion.id} className="criterion-summary-card">
                                         <div className="rubric-criterion-head">
-                                            <strong className="rubric-criterion-title">{criterion.name} (Bobot {criterion.weight}%)</strong>
+                                            <strong className="rubric-criterion-title">{criterion.name}</strong>
                                             <span className="rubric-criterion-method">Metode: {criterion.method === 'direct' ? 'Nilai Langsung' : 'Pengurangan'} (Rentang {criterion.min_score}–{criterion.max_score})</span>
                                         </div>
 
@@ -659,7 +641,6 @@ export default function RubricsIndex({ rubrics }: Props) {
                                                     </div>
                                                     <div className="rubric-result-criterion-sub">
                                                         <span>Normalisasi: {c.normalized ?? '—'}%</span>
-                                                        <span>Kontribusi: {c.weighted ?? '—'} poin</span>
                                                     </div>
                                                     {c.deductions.map((d) => (
                                                         <div key={d.event_id} className="rubric-result-deduction">• {d.name} (−{d.points})</div>

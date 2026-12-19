@@ -94,9 +94,9 @@ erDiagram
 | mistake_rules | id, criterion_id, name, severity_label?, deduction_points |
 | grade_bands | id, rubric_version_id, label, lower_bound, upper_bound |
 
-Unique(rubric_id, version). Semua score/weight/threshold berupa DECIMAL; rekomendasi input DECIMAL(12,4), normalized/final DECIMAL(18,8), evaluasi dengan arithmetic decimal sebelum format tampilan. calculation_version memungkinkan reproduksi ketika engine berubah. Audit contoh hitung wajib saat menentukan presisi migration.
+Unique(rubric_id, version). Semua score/weight/threshold berupa DECIMAL; rekomendasi input DECIMAL(12,4), normalized/final DECIMAL(18,8), evaluasi dengan arithmetic decimal sebelum format tampilan. calculation_version memungkinkan reproduksi ketika engine berubah. Kolom `weight` dan `weighted_score` hanya data lama: tidak dihitung, dan `weighted_score` baru selalu null. Nilai final lama tetap tersimpan sebagai snapshot. Audit contoh hitung wajib saat menentukan presisi migration.
 
-Validasi publish atomik: bobot total 100; max > min; threshold 0–100; deduction_points > 0; mistake_rules hanya pada deduction criteria; grade bands memenuhi CAP-03/04. Published parent beserta children dilarang update/delete. Retired tetap bisa dibaca oleh sesi lama.
+Validasi publish atomik: max > min; threshold 0–100; deduction_points > 0; mistake_rules hanya pada deduction criteria; grade bands memenuhi CAP-03/04. Published parent beserta children dilarang update/delete. Retired tetap bisa dibaca oleh sesi lama.
 
 Implementasi F4 menyimpan konfigurasi numerik sebagai `DECIMAL(12,4)` dan `calculation_version=1`. Service skor memakai BCMath pada presisi antara 12 desimal, mengevaluasi ambang/predikat sebelum format dua desimal, dan mengembalikan rincian potongan per kejadian. Pratinjau tidak menyimpan sesi atau nilai santri; tabel sesi penilaian tetap pekerjaan F5.
 

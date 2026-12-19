@@ -41,7 +41,6 @@ pub struct Criterion {
     pub method: Method,
     pub min_score: Decimal,
     pub max_score: Decimal,
-    pub weight: Decimal,
     pub min_pass_normalized: Option<Decimal>,
     pub rules: Vec<MistakeRule>,
 }
@@ -115,7 +114,6 @@ pub struct CriterionResult {
     pub computed_raw: Option<String>,
     pub effective_raw: Option<String>,
     pub normalized: Option<String>,
-    pub weighted: Option<String>,
     pub deductions: Vec<Deduction>,
 }
 
@@ -133,7 +131,9 @@ pub struct ScoreResult {
 pub fn calculate(rubric: &Rubric, input: &ScoreInput, mode: Mode) -> Result<ScoreResult, ValidationError> {
     let mut deductions = collect_deductions(&input.events, &rubric.criteria)?;
     let mut items = Vec::with_capacity(rubric.criteria.len());
-    let mut total = Decimal::ZERO;
+    let mut direct_total = Decimal::ZERO;
+    let mut direct_count = 0_u32;
+    let mut deducted = Decimal::ZERO;
     let mut complete = true;
     let mut criteria_passed = true;
 
@@ -149,8 +149,13 @@ pub fn calculate(rubric: &Rubric, input: &ScoreInput, mode: Mode) -> Result<Scor
             mul(effective - criterion.min_score, Decimal::ONE_HUNDRED),
             criterion.max_score - criterion.min_score,
         );
-        let weighted = div(mul(normalized, criterion.weight), Decimal::ONE_HUNDRED);
-        total += weighted;
+        match criterion.method {
+            Method::Direct => {
+                direct_total += normalized;
+                direct_count += 1;
+            }
+            Method::Deduction => deducted += criterion.max_score - effective,
+        }
         if criterion.min_pass_normalized.is_some_and(|threshold| normalized < threshold) {
             criteria_passed = false;
         }
@@ -161,7 +166,6 @@ pub fn calculate(rubric: &Rubric, input: &ScoreInput, mode: Mode) -> Result<Scor
             computed_raw: Some(fixed(raw)),
             effective_raw: Some(fixed(effective)),
             normalized: Some(fixed(normalized)),
-            weighted: Some(fixed(weighted)),
             deductions: own,
         });
     }
@@ -176,6 +180,10 @@ pub fn calculate(rubric: &Rubric, input: &ScoreInput, mode: Mode) -> Result<Scor
             criteria: items,
         });
     }
+
+    // Nilai dasar 100, atau rata-rata nilai langsung bila ada; potongan mengurangi apa adanya
+    let base = if direct_count == 0 { Decimal::ONE_HUNDRED } else { div(direct_total, Decimal::from(direct_count)) };
+    let total = (base - deducted).max(Decimal::ZERO);
 
     Ok(ScoreResult {
         complete: true,
@@ -223,7 +231,6 @@ fn empty_item(criterion: &Criterion) -> CriterionResult {
         computed_raw: None,
         effective_raw: None,
         normalized: None,
-        weighted: None,
         deductions: Vec::new(),
     }
 }

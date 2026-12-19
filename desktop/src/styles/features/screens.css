@@ -134,6 +134,11 @@
   border-color: var(--border);
 }
 
+.word-token[aria-expanded='true'] {
+  background: var(--hover);
+  border-color: var(--primary);
+}
+
 .word-token.is-marked {
   background: var(--tint-attention);
   border-color: var(--accent-attention);

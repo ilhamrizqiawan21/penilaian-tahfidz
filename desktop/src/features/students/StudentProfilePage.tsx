@@ -353,7 +353,7 @@ export function StudentProfilePage() {
                                                 <ClipboardCheck size={16} strokeWidth={1.75} style={{ color: 'var(--chart-4)', flexShrink: 0 }} aria-hidden="true" />
                                                 <div style={{ minWidth: 0, flex: 1 }}>
                                                     <div className="tnum" style={{ fontSize: 13, fontWeight: 600 }}>
-                                                        {a.activityName} · {formatDecimal(a.displayScore)}
+                                                        {a.activityName} · {formatDecimal(a.displayScore, { trimZeros: true })}
                                                     </div>
                                                     <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
                                                         {formatDate(a.assessedAt)}

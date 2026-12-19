@@ -231,7 +231,7 @@ export function AssessmentsListPage() {
                                             <td>{item.activityName}</td>
                                             <td className="tnum">{item.actualLabel ?? '—'}</td>
                                             <td className="col-right tnum" style={{ fontWeight: 600 }}>
-                                                {isDraft || isCancelled ? '—' : formatDecimal(item.displayScore)}
+                                                {isDraft || isCancelled ? '—' : formatDecimal(item.displayScore, { trimZeros: true })}
                                             </td>
                                             <td>
                                                 {isDraft ? (

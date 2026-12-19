@@ -13,9 +13,9 @@ class ScoreCalculatorTest extends TestCase
         return [
             'pass_threshold' => '80',
             'criteria' => [
-                ['id' => 'fluency', 'name' => 'Kelancaran', 'method' => 'deduction', 'min_score' => '0', 'max_score' => '100', 'weight' => '50', 'min_pass_normalized' => null, 'rules' => [['id' => 'pause', 'name' => 'Terhenti', 'deduction_points' => '5']]],
-                ['id' => 'tajwid', 'name' => 'Tajwid', 'method' => 'deduction', 'min_score' => '0', 'max_score' => '100', 'weight' => '30', 'min_pass_normalized' => '85', 'rules' => [['id' => 'makhraj', 'name' => 'Makhraj', 'deduction_points' => '20']]],
-                ['id' => 'fashahah', 'name' => 'Fashahah', 'method' => 'direct', 'min_score' => '0', 'max_score' => '100', 'weight' => '20', 'min_pass_normalized' => null, 'rules' => []],
+                ['id' => 'fluency', 'name' => 'Kelancaran', 'method' => 'deduction', 'min_score' => '0', 'max_score' => '100', 'min_pass_normalized' => null, 'rules' => [['id' => 'pause', 'name' => 'Terhenti', 'deduction_points' => '5']]],
+                ['id' => 'tajwid', 'name' => 'Tajwid', 'method' => 'deduction', 'min_score' => '0', 'max_score' => '100', 'min_pass_normalized' => '85', 'rules' => [['id' => 'makhraj', 'name' => 'Makhraj', 'deduction_points' => '20']]],
+                ['id' => 'fashahah', 'name' => 'Fashahah', 'method' => 'direct', 'min_score' => '0', 'max_score' => '100', 'min_pass_normalized' => null, 'rules' => []],
             ],
             'bands' => [['label' => 'Perlu latihan', 'lower_bound' => '0', 'upper_bound' => '80'], ['label' => 'Baik', 'lower_bound' => '80', 'upper_bound' => '100']],
         ];
@@ -34,18 +34,18 @@ class ScoreCalculatorTest extends TestCase
             ],
         ], true);
 
-        $this->assertSame('86.00', $result['display_score']);
+        $this->assertSame('55.00', $result['display_score']);
         $this->assertSame('90.00000000', $result['criteria'][0]['computed_raw']);
         $this->assertSame('80.00000000', $result['criteria'][1]['computed_raw']);
         $this->assertFalse($result['passed']);
-        $this->assertSame('Baik', $result['grade']);
+        $this->assertSame('Perlu latihan', $result['grade']);
         $this->assertCount(2, $result['criteria'][0]['deductions']);
         $this->assertCount(1, $result['criteria'][1]['deductions']);
     }
 
     public function test_scale_clamp_override_and_rounding_do_not_change_pass_decision(): void
     {
-        $rubric = ['pass_threshold' => '80', 'criteria' => [['id' => 'direct', 'name' => 'Langsung', 'method' => 'direct', 'min_score' => '1', 'max_score' => '5', 'weight' => '100', 'min_pass_normalized' => null, 'rules' => []]], 'bands' => []];
+        $rubric = ['pass_threshold' => '80', 'criteria' => [['id' => 'direct', 'name' => 'Langsung', 'method' => 'direct', 'min_score' => '1', 'max_score' => '5', 'min_pass_normalized' => null, 'rules' => []]], 'bands' => []];
         $calculator = new ScoreCalculator;
         $this->assertSame('75.00', $calculator->calculate($rubric, ['direct' => ['direct' => '4']], true)['display_score']);
 
@@ -114,5 +114,18 @@ class ScoreCalculatorTest extends TestCase
         $event2 = ['active' => true, 'rule_id' => 'pause', 'criterion_id' => 'fluency', 'id' => 'same'];
         $result = (new ScoreCalculator)->calculate($this->rubric(), ['direct' => ['fashahah' => '85'], 'events' => [$event1, $event2]], true);
         $this->assertSame('95.00000000', $result['criteria'][0]['computed_raw']);
+    }
+
+    public function test_deduction_points_reduce_the_final_score_one_to_one(): void
+    {
+        $rubric = $this->rubric();
+        $rubric['criteria'] = array_slice($rubric['criteria'], 0, 2);
+        $calculator = new ScoreCalculator;
+        $this->assertSame('100.00', $calculator->calculate($rubric, [], true)['display_score']);
+        $events = [
+            ['id' => 'a', 'criterion_id' => 'fluency', 'rule_id' => 'pause', 'active' => true],
+            ['id' => 'b', 'criterion_id' => 'tajwid', 'rule_id' => 'makhraj', 'active' => true],
+        ];
+        $this->assertSame('75.00', $calculator->calculate($rubric, ['events' => $events], true)['display_score']);
     }
 }

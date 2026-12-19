@@ -124,8 +124,8 @@ pub(super) fn scores(
     for item in &result.criteria {
         let o = v.overrides.get(&item.id);
         tx.execute("INSERT INTO criterion_scores(id,assessment_id,criterion_id,direct_input,computed_raw,override_raw,override_reason,normalized_score,weighted_score)
- VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(assessment_id,criterion_id) DO UPDATE SET direct_input=excluded.direct_input,computed_raw=excluded.computed_raw,override_raw=excluded.override_raw,override_reason=excluded.override_reason,normalized_score=excluded.normalized_score,weighted_score=excluded.weighted_score",
- params![ids::new(),id,item.id,v.direct.get(&item.id),item.computed_raw,o.map(|x|&x.raw),o.map(|x|&x.reason),item.normalized,item.weighted])?;
+ VALUES(?,?,?,?,?,?,?,?,NULL) ON CONFLICT(assessment_id,criterion_id) DO UPDATE SET direct_input=excluded.direct_input,computed_raw=excluded.computed_raw,override_raw=excluded.override_raw,override_reason=excluded.override_reason,normalized_score=excluded.normalized_score,weighted_score=excluded.weighted_score",
+ params![ids::new(),id,item.id,v.direct.get(&item.id),item.computed_raw,o.map(|x|&x.raw),o.map(|x|&x.reason),item.normalized])?;
     }
     Ok(())
 }

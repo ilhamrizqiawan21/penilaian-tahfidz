@@ -14,7 +14,9 @@ class ScoreCalculator
         $overrides = $input['overrides'] ?? [];
         $events = $this->events($input['events'] ?? [], $rubric['criteria']);
         $items = [];
-        $total = '0';
+        $directTotal = '0';
+        $directCount = 0;
+        $deducted = '0';
         $complete = true;
         $criteriaPassed = true;
 
@@ -30,7 +32,7 @@ class ScoreCalculator
                         throw ValidationException::withMessages(["direct.$id" => 'Nilai langsung wajib diisi sebelum finalisasi.']);
                     }
                     $complete = false;
-                    $items[] = ['id' => $id, 'name' => $criterion['name'], 'method' => 'direct', 'computed_raw' => null, 'effective_raw' => null, 'normalized' => null, 'weighted' => null, 'deductions' => []];
+                    $items[] = ['id' => $id, 'name' => $criterion['name'], 'method' => 'direct', 'computed_raw' => null, 'effective_raw' => null, 'normalized' => null, 'deductions' => []];
 
                     continue;
                 }
@@ -58,21 +60,32 @@ class ScoreCalculator
             }
 
             $normalized = bcdiv(bcmul(bcsub($effective, $minimum, self::SCALE), '100', self::SCALE), bcsub($maximum, $minimum, self::SCALE), self::SCALE);
-            $weighted = bcdiv(bcmul($normalized, (string) $criterion['weight'], self::SCALE), '100', self::SCALE);
-            $total = bcadd($total, $weighted, self::SCALE);
+            if ($criterion['method'] === 'direct') {
+                $directTotal = bcadd($directTotal, $normalized, self::SCALE);
+                $directCount++;
+            } else {
+                $deducted = bcadd($deducted, bcsub($maximum, $effective, self::SCALE), self::SCALE);
+            }
             if ($criterion['min_pass_normalized'] !== null && bccomp($normalized, (string) $criterion['min_pass_normalized'], self::SCALE) < 0) {
                 $criteriaPassed = false;
             }
             $items[] = [
                 'id' => $id, 'name' => $criterion['name'], 'method' => $criterion['method'],
                 'computed_raw' => $this->fixed($raw), 'effective_raw' => $this->fixed($effective),
-                'normalized' => $this->fixed($normalized), 'weighted' => $this->fixed($weighted),
+                'normalized' => $this->fixed($normalized),
                 'deductions' => $deductions,
             ];
         }
 
         if (! $complete) {
             return ['complete' => false, 'unrounded_score' => null, 'display_score' => null, 'passed' => null, 'grade' => null, 'criteria' => $items];
+        }
+
+        // Nilai dasar 100, atau rata-rata nilai langsung bila ada; potongan mengurangi apa adanya
+        $base = $directCount === 0 ? '100' : bcdiv($directTotal, (string) $directCount, self::SCALE);
+        $total = bcsub($base, $deducted, self::SCALE);
+        if (bccomp($total, '0', self::SCALE) < 0) {
+            $total = '0';
         }
 
         $grade = null;

@@ -427,7 +427,7 @@ class AssessmentDrafts
                 'direct_input' => $direct[$item['id']] ?? null,
                 'computed_raw' => $item['computed_raw'], 'override_raw' => $overrides[$item['id']]['raw'] ?? null,
                 'override_reason' => $overrides[$item['id']]['reason'] ?? null,
-                'normalized_score' => $item['normalized'], 'weighted_score' => $item['weighted'],
+                'normalized_score' => $item['normalized'], 'weighted_score' => null,
             ]);
         }
     }

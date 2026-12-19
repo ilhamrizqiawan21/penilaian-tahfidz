@@ -110,7 +110,7 @@ export type Enrollment = { id: string; programId: string; programName: string; v
 export type MistakeRule = { id: string; name: string; severityLabel: string | null; deductionPoints: Decimal };
 export type Criterion = {
   id: string; name: string; description: string | null; method: 'direct' | 'deduction';
-  minScore: Decimal; maxScore: Decimal; weight: Decimal; minPassNormalized: Decimal | null;
+  minScore: Decimal; maxScore: Decimal; weight: Decimal /* data lama, tidak dihitung */; minPassNormalized: Decimal | null;
   rules: MistakeRule[];
 };
 export type GradeBand = { id: string; label: string; lowerBound: Decimal; upperBound: Decimal };
@@ -127,7 +127,7 @@ export type ScoreInputDto = { direct: Record<string, string>; overrides: Record<
 export type ScoreResultDto = {
   complete: boolean; unroundedScore: Decimal | null; displayScore: Decimal | null; passed: boolean | null; grade: string | null;
   criteria: { id: string; name: string; method: 'direct' | 'deduction'; computedRaw: Decimal | null; effectiveRaw: Decimal | null;
-              normalized: Decimal | null; weighted: Decimal | null; deductions: { eventId: string; ruleId: string; name: string; points: Decimal }[] }[];
+              normalized: Decimal | null; deductions: { eventId: string; ruleId: string; name: string; points: Decimal }[] }[];
 };
 export type Annotation = {
   clientEventId: string; ayah: AyahKey; wordId: string | null; kind: 'note' | 'penalty';

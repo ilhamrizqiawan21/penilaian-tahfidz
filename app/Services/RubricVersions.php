@@ -22,7 +22,7 @@ class RubricVersions
             'criteria.*.method' => ['required', 'in:direct,deduction'],
             'criteria.*.min_score' => $decimal,
             'criteria.*.max_score' => $decimal,
-            'criteria.*.weight' => $decimal,
+            'criteria.*.weight' => ['nullable', 'regex:/^\d{1,8}(?:\.\d{1,4})?$/'],
             'criteria.*.min_pass_normalized' => ['nullable', 'regex:/^\d+(?:\.\d{1,4})?$/'],
             'criteria.*.rules' => ['present', 'array', 'max:100'],
             'criteria.*.rules.*.name' => ['required', 'string', 'max:160'],
@@ -43,7 +43,7 @@ class RubricVersions
                 'id' => $criterionId, 'rubric_version_id' => $versionId, 'name' => $criterion['name'],
                 'description' => $criterion['description'] ?? null, 'method' => $criterion['method'],
                 'min_score' => $criterion['min_score'], 'max_score' => $criterion['max_score'],
-                'weight' => $criterion['weight'], 'min_pass_normalized' => $criterion['min_pass_normalized'] ?? null,
+                'weight' => $criterion['weight'] ?? '0', 'min_pass_normalized' => $criterion['min_pass_normalized'] ?? null,
                 'sort_order' => $index + 1,
             ]);
             foreach ($criterion['rules'] as $rule) {
@@ -139,15 +139,10 @@ class RubricVersions
         if (bccomp((string) $rubric['pass_threshold'], '0', 4) < 0 || bccomp((string) $rubric['pass_threshold'], '100', 4) > 0) {
             throw ValidationException::withMessages(['pass_threshold' => 'Ambang akhir harus 0–100.']);
         }
-        $weight = '0';
         foreach ($rubric['criteria'] as $index => $criterion) {
             if (bccomp((string) $criterion['max_score'], (string) $criterion['min_score'], 4) <= 0) {
                 throw ValidationException::withMessages(["criteria.$index.max_score" => 'Skala maksimum harus lebih besar dari minimum.']);
             }
-            if (bccomp((string) $criterion['weight'], '0', 4) <= 0) {
-                throw ValidationException::withMessages(["criteria.$index.weight" => 'Bobot harus positif.']);
-            }
-            $weight = bcadd($weight, (string) $criterion['weight'], 4);
             $threshold = $criterion['min_pass_normalized'];
             if ($threshold !== null && (bccomp((string) $threshold, '0', 4) < 0 || bccomp((string) $threshold, '100', 4) > 0)) {
                 throw ValidationException::withMessages(["criteria.$index.min_pass_normalized" => 'Ambang kriteria harus 0–100.']);
@@ -160,9 +155,6 @@ class RubricVersions
                     throw ValidationException::withMessages(["criteria.$index.rules.$ruleIndex.deduction_points" => 'Potongan harus positif.']);
                 }
             }
-        }
-        if (bccomp($weight, '100', 4) !== 0) {
-            throw ValidationException::withMessages(['criteria' => 'Jumlah bobot kriteria harus tepat 100%.']);
         }
 
         if (count($rubric['bands']) > 0) {

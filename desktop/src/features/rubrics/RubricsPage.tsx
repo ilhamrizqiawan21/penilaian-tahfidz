@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, ListChecks, Plus } from 'lucide-react';
+import { ListChecks, Plus } from 'lucide-react';
 import {
     rubric_create,
     rubric_get,
@@ -173,15 +173,13 @@ export function RubricsPage() {
         }
     };
 
-    const totalWeight = currentVersion?.criteria.reduce((sum, c) => sum + Number(c.weight), 0) ?? 0;
-    const weightOk = Math.abs(totalWeight - 100) < 0.001;
     const deductionCriteria = currentVersion?.criteria.filter((c) => c.method === 'deduction') ?? [];
 
     return (
         <AppShell crumbs={[{ label: 'Persiapan' }, { label: 'Kriteria nilai' }]} showGroupPicker={false}>
             <PageHeader
                 title="Kriteria nilai"
-                subtitle="Cara menghitung nilai penilaian hafalan. Dipakai di layar Penilaian."
+                subtitle="Nilai mulai dari 100, lalu dikurangi poin setiap kesalahan."
             />
 
             {loading && (
@@ -271,7 +269,7 @@ export function RubricsPage() {
                             <InfoBanner>
                                 {currentVersion.status === 'published'
                                     ? `Versi ${currentVersion.version} terbit ${formatDate(currentVersion.publishedAt)}. Mengubah kriteria membuat versi baru; nilai yang sudah selesai tetap memakai versi lama.`
-                                    : `Versi ${currentVersion.version} masih berupa draf. Pastikan jumlah bobot = 100 sebelum diterbitkan.`}
+                                    : `Versi ${currentVersion.version} masih berupa draf. Periksa poin potongannya, lalu terbitkan.`}
                             </InfoBanner>
 
                             <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
@@ -280,7 +278,6 @@ export function RubricsPage() {
                                         <tr>
                                             <th>Kriteria</th>
                                             <th style={{ width: 210 }}>Cara menilai</th>
-                                            <th className="col-right" style={{ width: 80 }}>Bobot</th>
                                             <th className="col-right" style={{ width: 96 }}>Nilai awal</th>
                                         </tr>
                                     </thead>
@@ -293,30 +290,11 @@ export function RubricsPage() {
                                                         ? 'dipotong tiap kesalahan'
                                                         : `diisi langsung ${formatDecimal(c.minScore, { trimZeros: true })}–${formatDecimal(c.maxScore, { trimZeros: true })}`}
                                                 </td>
-                                                <td className="col-right tnum">{formatDecimal(c.weight, { trimZeros: true })}</td>
                                                 <td className="col-right tnum">
                                                     {c.method === 'deduction' ? formatDecimal(c.maxScore, { trimZeros: true }) : '—'}
                                                 </td>
                                             </tr>
                                         ))}
-                                        <tr className="is-summary">
-                                            <td>Jumlah bobot</td>
-                                            <td />
-                                            <td className="col-right tnum">
-                                                <span
-                                                    className="row-inline"
-                                                    style={{
-                                                        justifyContent: 'flex-end',
-                                                        gap: 4,
-                                                        color: weightOk ? 'var(--success)' : 'var(--destructive)',
-                                                    }}
-                                                >
-                                                    {weightOk && <Check size={16} strokeWidth={2} aria-hidden="true" />}
-                                                    {formatDecimal(totalWeight, { trimZeros: true })}
-                                                </span>
-                                            </td>
-                                            <td />
-                                        </tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -368,7 +346,7 @@ export function RubricsPage() {
                             </div>
 
                             <p className="helper-footer tnum">
-                                Batas lulus: {formatDecimal(currentVersion.passThreshold, { trimZeros: true })}. Nilai ditampilkan dua angka di belakang koma; kelulusan dihitung dari nilai sebelum dibulatkan.
+                                Batas lulus: {formatDecimal(currentVersion.passThreshold, { trimZeros: true })}.
                             </p>
                         </Card>
                     )}
@@ -473,7 +451,7 @@ export function RubricsPage() {
                             </div>
                             {draft.criteria.map((c, idx) => (
                                 <div key={c.id} className="stack-sm" style={{ padding: 10, border: '1px solid var(--border)', borderRadius: 6 }}>
-                                    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 124px 72px', gap: 8 }}>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 124px', gap: 8 }}>
                                         <TextInput
                                             size="sm"
                                             value={c.name}
@@ -501,19 +479,6 @@ export function RubricsPage() {
                                             <option value="direct">Langsung</option>
                                             <option value="deduction">Potongan</option>
                                         </Select>
-                                        <TextInput
-                                            size="sm"
-                                            className="tnum"
-                                            value={c.weight}
-                                            onChange={(e) => {
-                                                const val = e.target.value;
-                                                setDraft({
-                                                    ...draft,
-                                                    criteria: draft.criteria.map((x, i) => (i === idx ? { ...x, weight: val } : x)),
-                                                });
-                                            }}
-                                            aria-label={`Bobot ${idx + 1}`}
-                                        />
                                     </div>
                                 </div>
                             ))}
