@@ -23,7 +23,6 @@ import {
     InfoBanner,
     PageHeader,
     SaveIndicator,
-    SegmentedControl,
     SkeletonRows,
     Textarea,
 } from '../../components/ui';
@@ -33,6 +32,8 @@ import { flushDraftBeforeFinalize, initialSaveState, saveStateReducer } from '..
 import { createUlid } from '../../lib/ulid';
 import { AssessmentScorePanel } from './AssessmentScorePanel';
 import { VoidRecordDialog } from './VoidRecordDialog';
+import { splitOpening } from '../../lib/quranText';
+import { RulePicker } from './RulePicker';
 
 export function AssessmentSheetPage() {
     const { assessmentId = '' } = useParams();
@@ -445,14 +446,10 @@ export function AssessmentSheetPage() {
                         <section className="card" aria-label="Lembar ayat" style={{ gap: 12 }}>
                             <div className="toolbar" style={{ paddingBottom: 12, borderBottom: '1px solid var(--border)' }}>
                                 {mode === 'draft' && activeRules.length > 0 ? (
-                                    <SegmentedControl
-                                        ariaLabel="Aturan potongan aktif"
+                                    <RulePicker
+                                        criteria={work?.rubric.criteria ?? []}
                                         value={selectedRuleId}
                                         onChange={setSelectedRuleId}
-                                        options={activeRules.slice(0, 4).map((r) => ({
-                                            value: r.id,
-                                            label: `${r.name} −${r.deductionPoints.replace(/\.00$/, '')}`,
-                                        }))}
                                     />
                                 ) : (
                                     <span style={{ fontSize: 13, fontWeight: 600 }}>Teks ayat penilaian</span>
@@ -478,10 +475,12 @@ export function AssessmentSheetPage() {
                             <div>
                                 {ayahs.map((ayah) => {
                                     const ayahMarks = markedMap.get(`${ayah.key}|`) ?? [];
+                                    const { opening, body } = splitOpening(ayah.words);
                                     return (
                                         <div key={ayah.key} className="ayah-block" lang="ar" dir="rtl">
+                                            {opening && <div className="surah-opening">{opening}</div>}
                                             <div className="ayah-flow">
-                                                {ayah.words.map((w) => {
+                                                {body.map((w) => {
                                                     const wMarks = markedMap.get(`${ayah.key}|${w.id}`) ?? [];
                                                     return (
                                                         <button

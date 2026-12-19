@@ -155,7 +155,7 @@ fn annotations(tx: &Transaction, d: &Data, v: &Inputs, actual: &Bounds, now: &st
         }
         if let Some(word) = &a.word_id {
             tx.query_row(
-                "SELECT 1 FROM edition_words WHERE id=? AND edition_id=? AND ayah_id=?",
+                "SELECT 1 FROM edition_words WHERE id=? AND edition_id=? AND ayah_id=? AND token_kind='word'",
                 params![word, d.edition.id, p.id],
                 |_| Ok(()),
             )

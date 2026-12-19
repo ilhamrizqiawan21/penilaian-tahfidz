@@ -108,6 +108,7 @@ export function GuardianReportPage() {
     };
 
     const memorizedJuz = report?.juzMap.filter((j) => j.status === 'memorized').length ?? 0;
+    const logNotes = report?.logs.filter((l) => l.notes?.trim()) ?? [];
 
     return (
         <AppShell
@@ -245,8 +246,11 @@ export function GuardianReportPage() {
                                                 {tp.target.kind === 'ziyadah' ? 'Ziyadah' : 'Murajaah'}
                                             </span>
                                             <strong className="tnum">
-                                                {formatDecimal(tp.achieved, { trimZeros: true })} / {formatDecimal(tp.target.amount, { trimZeros: true })}{' '}
+                                                {formatDecimal(tp.achieved, { trimZeros: true })} / {formatDecimal(tp.expected, { trimZeros: true })}{' '}
                                                 {tp.target.unit === 'ayah' ? 'ayat' : 'hlm'} ({tp.met ? 'tercapai' : 'belum tercapai'})
+                                                <span style={{ fontWeight: 400, color: '#565d57' }}>
+                                                    {' '}· {formatDecimal(tp.target.amount, { trimZeros: true })} {tp.target.unit === 'ayah' ? 'ayat' : 'hlm'} per {tp.target.period === 'week' ? 'pekan' : 'hari'}
+                                                </span>
                                             </strong>
                                         </div>
                                     ))}
@@ -283,12 +287,19 @@ export function GuardianReportPage() {
                                 </div>
                             )}
 
-                            {showNote && (report.teacherNote || report.footer) && (
+                            {showNote && (report.teacherNote || logNotes.length > 0) && (
                                 <div>
                                     <div style={{ fontSize: 10, fontWeight: 600, marginBottom: 2 }}>Catatan guru</div>
-                                    <p>{report.teacherNote || report.footer}</p>
+                                    {report.teacherNote && <p>{report.teacherNote}</p>}
+                                    {logNotes.map((l) => (
+                                        <p key={l.id}>
+                                            <span className="tnum" style={{ color: '#565d57' }}>{formatDate(l.loggedOn)}:</span> {l.notes}
+                                        </p>
+                                    ))}
                                 </div>
                             )}
+
+                            {report.footer && <p style={{ color: '#565d57' }}>{report.footer}</p>}
 
                             <div style={{ marginTop: 'auto', paddingTop: 24, display: 'flex', justifyContent: 'flex-end' }}>
                                 <div style={{ textAlign: 'center' }}>

@@ -92,7 +92,7 @@ pub fn summary(c: &Connection, ranges: &[AyahRange]) -> Result<RangeSummary> {
             .collect::<Result<_>>()?,
     );
     let mut query = c.prepare(
-        "SELECT a.global_order,s.number,a.number,s.name_latin,a.page_number,a.juz_number
+        "SELECT a.global_order,s.number,a.number,s.name_local,a.page_number,a.juz_number
         FROM ayahs a
         JOIN surahs s ON s.id=a.surah_id
         JOIN quran_datasets d ON d.id=a.dataset_id

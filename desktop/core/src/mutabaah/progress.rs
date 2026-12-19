@@ -192,7 +192,7 @@ pub struct Mistake {
     pub sessions: i64,
 }
 fn mistakes(c: &Connection, s: &str) -> Result<Vec<Mistake>> {
-    Ok(c.prepare("SELECT u.number||':'||a.number,u.name_latin||' '||a.number,count(*),count(DISTINCT n.assessment_id)
+    Ok(c.prepare("SELECT u.number||':'||a.number,u.name_local||' '||a.number,count(*),count(DISTINCT n.assessment_id)
 FROM assessment_records r JOIN annotations n ON n.assessment_id=r.current_final_id
 JOIN ayahs a ON a.id=n.ayah_id JOIN surahs u ON u.id=a.surah_id
 WHERE r.student_id=? AND r.voided_at IS NULL AND n.kind='penalty' AND n.retracted_at IS NULL

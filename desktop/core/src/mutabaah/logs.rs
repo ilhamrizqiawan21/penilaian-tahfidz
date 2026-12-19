@@ -110,7 +110,12 @@ fn links(c: &Connection, log_id: &str, s: &str, v: &LogData) -> Result<(Option<S
 fn save(tx: &rusqlite::Transaction, id: &str, s: &str, v: LogData, new: bool) -> Result<Log> {
     active(tx, s)?;
     kind(&v.kind)?;
-    time::date(&v.logged_on, "loggedOn")?;
+    let day = time::date(&v.logged_on, "loggedOn")?;
+    if day > time::today_local(&settings::get(tx)?.timezone)? {
+        return Err(CoreError::InvalidState(
+            "Setoran tidak bisa dicatat untuk tanggal yang belum tiba.".into(),
+        ));
+    }
     if v.notes.as_ref().is_some_and(|n| n.chars().count() > 2000) {
         return Err(invalid("notes"));
     }
@@ -231,7 +236,7 @@ pub(super) fn history(c: &Connection, s: Option<&str>, to: NaiveDate) -> Result<
 }
 pub(super) fn read(c: &Connection, f: &Filter, id: Option<&str>, limit: i64) -> Result<Vec<Log>> {
     let mut stmt=c.prepare("SELECT l.id,l.student_id,l.kind,l.logged_on,l.ayah_count,l.page_count,l.fluency_level_id,l.fluency_name_snapshot,l.needs_repeat_snapshot,l.mistake_count,l.notes,l.assessment_record_id,l.void_reason,l.created_at,
-x.number,a.number,x.name_latin,a.page_number,a.juz_number,y.number,b.number,y.name_latin,b.page_number,b.juz_number,a.global_order,b.global_order
+x.number,a.number,x.name_local,a.page_number,a.juz_number,y.number,b.number,y.name_local,b.page_number,b.juz_number,a.global_order,b.global_order
 FROM recitation_logs l JOIN ayahs a ON a.id=l.start_ayah_id JOIN ayahs b ON b.id=l.end_ayah_id JOIN surahs x ON x.id=a.surah_id JOIN surahs y ON y.id=b.surah_id
 WHERE (?1 IS NULL OR l.student_id=?1) AND (?2 IS NULL OR l.logged_on>=?2) AND (?3 IS NULL OR l.logged_on<=?3)
 AND (?4 IS NULL OR l.kind=?4) AND (?5 OR l.voided_at IS NULL) AND (?6 IS NULL OR l.id=?6)

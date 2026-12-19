@@ -119,7 +119,7 @@ pub struct Mistake {
     pub session_count: i64,
 }
 fn mistakes(c: &Connection, ids: &str) -> Result<Vec<Mistake>> {
-    Ok(c.prepare("SELECT s.name_latin,s.number,a.number,m.name,count(*),count(DISTINCT n.assessment_id)
+    Ok(c.prepare("SELECT s.name_local,s.number,a.number,m.name,count(*),count(DISTINCT n.assessment_id)
  FROM annotations n JOIN ayahs a ON a.id=n.ayah_id JOIN surahs s ON s.id=a.surah_id
  JOIN mistake_rules m ON m.id=n.mistake_rule_id
  WHERE n.assessment_id IN (SELECT value FROM json_each(?1)) AND n.kind='penalty' AND n.retracted_at IS NULL
@@ -204,7 +204,7 @@ pub fn student(c: &Connection, f: &ReportFilter) -> Result<Profile> {
     let student = students::student(c, id)?;
     let Overview { summary, rows } = overview(c, f)?;
     let ids = keys(&rows)?;
-    let last_ayah=c.query_row("SELECT s.name_latin,s.number,y.number FROM assessments a JOIN ayahs y ON y.id=a.last_ayah_id JOIN surahs s ON s.id=y.surah_id WHERE a.id=?1",[rows.first().map(|i|&i.assessment_id)],position).optional()?;
+    let last_ayah=c.query_row("SELECT s.name_local,s.number,y.number FROM assessments a JOIN ayahs y ON y.id=a.last_ayah_id JOIN surahs s ON s.id=y.surah_id WHERE a.id=?1",[rows.first().map(|i|&i.assessment_id)],position).optional()?;
     Ok(Profile {
         student,
         summary: StudentSummary {

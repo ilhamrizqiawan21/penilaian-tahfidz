@@ -20,6 +20,15 @@ export function Dialog({
     const titleId = useId();
     const panelRef = useRef<HTMLDivElement>(null);
 
+    // onClose sering berupa fungsi inline yang berganti tiap render. Simpan di ref agar efek fokus
+    // hanya berjalan saat dialog dibuka; bila tidak, setiap ketikan memindahkan fokus ke kolom pertama.
+    const onCloseRef = useRef(onClose);
+    const closeDisabledRef = useRef(closeDisabled);
+    useEffect(() => {
+        onCloseRef.current = onClose;
+        closeDisabledRef.current = closeDisabled;
+    });
+
     useEffect(() => {
         if (!open) return;
         const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -29,9 +38,9 @@ export function Dialog({
         firstFocusable?.focus();
 
         const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape' && !closeDisabled) {
+            if (event.key === 'Escape' && !closeDisabledRef.current) {
                 event.preventDefault();
-                onClose();
+                onCloseRef.current();
             }
         };
         document.addEventListener('keydown', onKeyDown);
@@ -39,7 +48,7 @@ export function Dialog({
             document.removeEventListener('keydown', onKeyDown);
             previous?.focus();
         };
-    }, [open, onClose, closeDisabled]);
+    }, [open]);
 
     if (!open) return null;
 

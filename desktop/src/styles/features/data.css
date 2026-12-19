@@ -95,6 +95,86 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* ---------- Setoran yang sudah dicatat (formulir Hari ini) ---------- */
+.today-logged {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+
+.today-logged-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.today-logged-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+/* ---------- Pemilih jenis kesalahan ---------- */
+.rule-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.rule-picker-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rule-picker-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.rule-picker-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.rule-chip {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.rule-chip:hover {
+  border-color: var(--primary);
+}
+
+.rule-chip.is-selected {
+  border-color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 16%, transparent);
+  font-weight: 600;
+}
+
+.rule-chip-points {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- State Views ---------- */
 .empty-state {
   display: flex;

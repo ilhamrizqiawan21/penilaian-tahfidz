@@ -115,3 +115,52 @@ fn union_pages_and_validation() {
         assert!(matches!(summary(&c, &rs), Err(CoreError::Validation(_))));
     }
 }
+#[test]
+fn indonesian_surah_names_and_bismillah_decoration() {
+    let mut c = database();
+    quran::install(&mut c, TEXT, XML).unwrap();
+    let s = quran::surahs(&c).unwrap();
+    assert_eq!(s[0].name_local, "Al-Fatihah");
+    assert_eq!(s[35].name_local, "Yasin");
+    assert_eq!(s[77].name_local, "An-Naba'");
+    assert_eq!(s[113].name_local, "An-Nas");
+    assert_eq!(s[35].name_latin, "Yaseen", "tname Tanzil tetap disimpan");
+
+    let kinds = |key: &str| {
+        quran::ayahs(&c, &range(key, key)).unwrap()[0]
+            .words
+            .iter()
+            .map(|w| w.kind.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(kinds("2:1"), ["decoration", "decoration", "decoration", "decoration", "word"]);
+    assert!(kinds("1:1").iter().all(|k| k == "word"), "Al-Fatihah 1 adalah ayat");
+    assert!(kinds("9:1").iter().all(|k| k == "word"), "At-Taubah tanpa basmalah");
+    assert!(kinds("2:2").iter().all(|k| k == "word"));
+    let decorations = |c: &rusqlite::Connection| {
+        c.query_row("SELECT count(*) FROM edition_words WHERE token_kind='decoration'", [], |r| r.get::<_, i64>(0))
+            .unwrap()
+    };
+    assert_eq!(decorations(&c), 112 * 4);
+    c.execute_batch(quran::REFERENCE_FIXUPS).unwrap();
+    assert_eq!(decorations(&c), 112 * 4, "perapian idempoten");
+}
+#[test]
+fn reference_fixups_apply_to_existing_database_on_open() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("lama.sqlite");
+    {
+        let mut c = db::open(&path).unwrap();
+        quran::install(&mut c, TEXT, XML).unwrap();
+        // Tiru database lama: nama Inggris dan basmalah masih kata biasa.
+        c.execute_batch("UPDATE surahs SET name_local='The Opening' WHERE number=1; UPDATE edition_words SET token_kind='word';")
+            .unwrap();
+    }
+    let c = db::open(&path).unwrap();
+    assert_eq!(quran::surahs(&c).unwrap()[0].name_local, "Al-Fatihah");
+    assert_eq!(
+        c.query_row("SELECT count(*) FROM edition_words WHERE token_kind='decoration'", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        112 * 4
+    );
+}

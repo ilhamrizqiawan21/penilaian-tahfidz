@@ -6,6 +6,9 @@ import { createUlid } from '../../lib/ulid';
 import { describeApiError } from '../../lib/errors';
 import { formatApproxPages, formatDayMonth, formatDecimal, makeAyahKey, parseAyahKey } from '../../lib/format';
 import { Button, Field, InfoBanner, SegmentedControl, Select, Stepper, Textarea, TextInput } from '../../components/ui';
+import { VoidRecitationDialog } from './VoidRecitationDialog';
+
+const KIND_LABEL: Record<RecitationKind, string> = { ziyadah: 'Ziyadah', murajaah: 'Murajaah', tasmi: 'Tasmi’' };
 
 export type TodayFormHandle = {
     setKind: (kind: RecitationKind) => void;
@@ -21,10 +24,12 @@ type Props = {
     surahs: SurahInfo[];
     fluencyLevels: FluencyLevel[];
     onSaved: (studentId: string, advanceNext: boolean) => void;
+    /** Dipanggil setelah setoran dibatalkan agar papan dimuat ulang. */
+    onChanged: () => void;
 };
 
 export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
-    { row, date, surahs, fluencyLevels, onSaved },
+    { row, date, surahs, fluencyLevels, onSaved, onChanged },
     ref,
 ) {
     const activeFluency = fluencyLevels.filter((f) => !f.archived).sort((a, b) => a.sortOrder - b.sortOrder);
@@ -38,6 +43,7 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
     const [mistakes, setMistakes] = useState<number>(0);
     const [notes, setNotes] = useState<string>('');
     const [nextHint, setNextHint] = useState<string | null>(null);
+    const [voidTarget, setVoidTarget] = useState<{ id: string; label: string } | null>(null);
     const [summary, setSummary] = useState<RangeSummary | null>(null);
     const [rangeError, setRangeError] = useState<string | null>(null);
 
@@ -225,6 +231,7 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
 
     const startSurahMeta = surahs.find((s) => s.number === startSurah);
     const endSurahMeta = surahs.find((s) => s.number === endSurah);
+    const activeTodayLogs = row.todayLogs.filter((l) => !l.voided);
     const primaryTarget = row.targets.find((t) => t.target.kind === 'ziyadah') ?? row.targets[0];
     const lastLogged = row.lastZiyadah
         ? `Setoran terakhir ${formatDayMonth(row.lastZiyadah.loggedOn, date)}`
@@ -258,6 +265,27 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                     </p>
                 )}
             </div>
+
+            {activeTodayLogs.length > 0 && (
+                <div className="today-logged">
+                    <span className="today-logged-title">Sudah dicatat pada tanggal ini</span>
+                    {activeTodayLogs.map((l) => {
+                        const label = `${KIND_LABEL[l.kind]} · ${l.summary.label}`;
+                        return (
+                            <div key={l.id} className="today-logged-row">
+                                <span className="tnum">{label}</span>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setVoidTarget({ id: l.id, label: `${label}, ${formatDayMonth(l.loggedOn)}` })}
+                                >
+                                    Batalkan
+                                </Button>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
 
             {error && (
                 <InfoBanner tone="error">
@@ -426,6 +454,15 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                     Simpan
                 </Button>
             </div>
+
+            <VoidRecitationDialog
+                open={voidTarget !== null}
+                onClose={() => setVoidTarget(null)}
+                logId={voidTarget?.id ?? ''}
+                studentName={row.student.name}
+                detailLabel={voidTarget?.label ?? ''}
+                onVoided={onChanged}
+            />
         </aside>
     );
 });

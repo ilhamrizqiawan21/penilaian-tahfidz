@@ -262,3 +262,40 @@ fn juz_maps_match_progress_on_board_and_in_batches() {
     let empty = db::open(":memory:".as_ref()).unwrap();
     assert!(juz_maps(&empty, &["x".into()]).unwrap()["x"].is_empty());
 }
+#[test]
+fn rejects_setoran_on_future_date() {
+    let (mut c, s, _) = setup();
+    let tz = settings::get(&c).unwrap().timezone;
+    let today = tahfidz_core::time::today_local(&tz).unwrap();
+    let tomorrow = today.succ_opt().unwrap().to_string();
+    let Err(err) = create(&mut c, input(&s, &tomorrow, "ziyadah", "1:1", "1:7")) else {
+        panic!("setoran tanggal depan harus ditolak");
+    };
+    assert!(matches!(err, tahfidz_core::error::CoreError::InvalidState(_)), "{err}");
+    let log = create(&mut c, input(&s, &today.to_string(), "ziyadah", "1:1", "1:7")).unwrap();
+    let mut moved = input(&s, &tomorrow, "ziyadah", "1:1", "1:7").data;
+    moved.logged_on = tomorrow;
+    assert!(update(&mut c, &log.id, moved).is_err(), "pindah ke tanggal depan juga ditolak");
+}
+#[test]
+fn guardian_month_target_counts_whole_period() {
+    let (mut c, s, _) = setup();
+    set_target(&mut c, target(&s, "2026-01-01", "week")).unwrap();
+    let mut v = input(&s, "2026-01-03", "ziyadah", "2:1", "2:14");
+    v.data.notes = Some("Perbaiki mad".into());
+    create(&mut c, v).unwrap();
+    // Sebelumnya target dihitung untuk pekan berisi tanggal akhir (31 Jan) sehingga capaian 0.
+    let g = guardian(&c, &s, "2026-01-01", "2026-01-31").unwrap();
+    assert_eq!(g.targets.len(), 1);
+    assert_eq!(g.targets[0].achieved, "14");
+    let expected: u32 = g.targets[0].expected.parse().unwrap();
+    assert!(expected > 40 && expected < 46, "sekitar 4,4 pekan × 10 ayat, dapat {expected}");
+    assert!(!g.targets[0].met);
+    let week = guardian(&c, &s, "2026-01-01", "2026-01-07").unwrap();
+    assert!(week.targets[0].met, "14 dari 10 ayat pada pekan itu");
+
+    let text = guardian_text(&c, &s, "2026-01-01", "2026-01-31").unwrap().text;
+    assert!(text.contains("1 Jan 2026 sampai 31 Jan 2026"), "{text}");
+    assert!(text.contains(&format!("Target ziyadah: 14 / {expected} ayat (belum tercapai)")), "{text}");
+    assert!(text.contains("- 3 Jan 2026: Perbaiki mad"), "{text}");
+}

@@ -22,7 +22,8 @@ export type RangeSummary = {
 
 export type SurahInfo = { number: number; nameArabic: string; nameLatin: string; nameLocal: string; ayahCount: number; revelation: 'meccan' | 'medinan' };
 export type JuzInfo = { number: number; start: AyahKey; end: AyahKey; ayahCount: number };
-export type Word = { id: string; position: number; text: string };
+/** `decoration` = basmalah pembuka surah: ditampilkan terpisah, tidak dinilai. */
+export type Word = { id: string; position: number; text: string; kind: 'word' | 'decoration' };
 export type Ayah = { key: AyahKey; surah: number; number: number; juz: number; page: number; text: string; words: Word[] };
 
 export type Settings = {
@@ -61,7 +62,8 @@ export type RecitationTarget = {
   id: string; kind: 'ziyadah' | 'murajaah'; unit: 'ayah' | 'page'; amount: Decimal;
   period: 'day' | 'week'; effectiveFrom: DateString; effectiveTo: DateString | null;
 };
-export type TargetProgress = { target: RecitationTarget; achieved: Decimal; percent: number; met: boolean };
+/** `expected` = jumlah target pada periode yang dinilai (pekan/hari berjalan, atau seluruh periode rekap wali). */
+export type TargetProgress = { target: RecitationTarget; achieved: Decimal; expected: Decimal; percent: number; met: boolean };
 
 export type TodayBoard = {
   date: DateString; isOffDay: boolean; offDayLabel: string | null;

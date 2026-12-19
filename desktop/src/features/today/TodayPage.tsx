@@ -331,6 +331,7 @@ export function TodayPage() {
                             surahs={surahs}
                             fluencyLevels={fluencyLevels}
                             onSaved={(id, adv) => void handleSaved(id, adv)}
+                            onChanged={() => void loadBoard()}
                         />
                     )}
                 </div>

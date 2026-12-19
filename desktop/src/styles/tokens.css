@@ -171,6 +171,37 @@ ol {
   border: 0;
 }
 
+.surah-opening {
+  font-family: var(--font-quran);
+  font-size: calc(var(--quran-size) * 0.85);
+  line-height: 2;
+  text-align: center;
+  color: var(--muted-foreground);
+  margin-bottom: 4px;
+}
+
+.surah-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 8px 0 4px;
+  padding: 8px 0;
+  border-block: 1px solid var(--border);
+}
+
+.surah-heading-arabic {
+  font-family: var(--font-quran);
+  font-size: calc(var(--quran-size) * 0.9);
+  line-height: 1.6;
+}
+
+.surah-heading-local {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
 .quran-text {
   font-family: var(--font-quran);
   font-size: var(--quran-size);

@@ -49,6 +49,7 @@ pub fn open(path: &Path) -> Result<Connection, DbError> {
     let mut conn = Connection::open(path)?;
     configure(&conn)?;
     migrate(&mut conn)?;
+    conn.execute_batch(crate::quran::REFERENCE_FIXUPS)?;
     Ok(conn)
 }
 

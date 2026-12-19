@@ -154,6 +154,7 @@ pub fn install(c: &mut Connection, text: &str, xml: &str) -> Result<()> {
             "UPDATE quran_datasets SET validation_status='active' WHERE id=?",
             [dataset],
         )?;
+        tx.execute_batch(super::REFERENCE_FIXUPS)?;
         crate::seed::master(tx)
     })
 }

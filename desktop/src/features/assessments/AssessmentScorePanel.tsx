@@ -102,7 +102,7 @@ export function AssessmentScorePanel({
                                 </span>
                             )}
                             <span className="tnum" style={{ fontSize: 13, fontWeight: 500, color: 'var(--muted-foreground)', textAlign: 'right' }}>
-                                {formatDecimal(scored?.weighted)}
+                                {formatDecimal(scored?.weighted, { decimals: 2 })}
                             </span>
                         </div>
                     );
@@ -113,7 +113,7 @@ export function AssessmentScorePanel({
                 <div className="row-between">
                     <span style={{ fontSize: 13, fontWeight: 600 }}>Kesalahan hafalan</span>
                     <span className="tnum" style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                        {activePenalties.length} · −{formatDecimal(totalDeductions, { trimZeros: true })}
+                        {activePenalties.length} tanda{totalDeductions > 0 ? ` · −${formatDecimal(totalDeductions, { trimZeros: true })} poin` : ''}
                     </span>
                 </div>
                 {activePenalties.length === 0 ? (

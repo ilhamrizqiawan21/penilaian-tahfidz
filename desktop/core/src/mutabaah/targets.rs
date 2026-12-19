@@ -14,8 +14,87 @@ pub struct SetTarget {
 pub struct TargetProgress {
     pub target: Target,
     pub achieved: String,
+    /// Jumlah yang diharapkan pada periode yang dinilai (pekan/hari berjalan, atau seluruh periode laporan).
+    pub expected: String,
     pub percent: u32,
     pub met: bool,
+}
+fn progress(target: Target, sum: Decimal, expected: Decimal) -> Result<TargetProgress> {
+    let percent = if sum >= expected {
+        100
+    } else {
+        u32::try_from((sum * Decimal::from(100) / expected).floor()).map_err(|_| invalid("amount"))?
+    };
+    Ok(TargetProgress {
+        target,
+        achieved: decimal::canonical(sum),
+        expected: decimal::canonical(expected),
+        percent,
+        met: sum >= expected,
+    })
+}
+fn logged(target: &Target, l: &Log) -> Decimal {
+    if target.unit == "page" {
+        l.pages
+    } else {
+        Decimal::from(l.summary.ayah_count)
+    }
+}
+/// Hari-hari periode yang tercakup masa berlaku target.
+fn covered(days: &[NaiveDate], t: &Target) -> Result<Vec<NaiveDate>> {
+    let start = time::date(&t.effective_from, "effectiveFrom")?;
+    let end = t.effective_to.as_ref().map(|d| time::date(d, "effectiveTo")).transpose()?;
+    Ok(days.iter().copied().filter(|d| *d >= start && end.is_none_or(|e| *d < e)).collect())
+}
+/// Jumlah target untuk sekumpulan hari aktif. Target pekanan dibagi rata ke hari aktif pekannya,
+/// sehingga pekan yang hanya sebagian masuk periode dihitung sebanding.
+fn period_amount(cal: &Calendar, covered: &[NaiveDate], t: &Target) -> Result<Decimal> {
+    let amount = decimal::parse(&t.amount, "amount")?;
+    if t.period == "day" {
+        return Ok(amount * Decimal::from(covered.len() as u64));
+    }
+    let mut weeks = HashMap::<NaiveDate, u64>::new();
+    for d in covered {
+        *weeks.entry(cal.week(*d)).or_default() += 1;
+    }
+    Ok(weeks
+        .into_iter()
+        .map(|(week, inside)| amount * Decimal::from(inside) / Decimal::from(cal.active_days(week)))
+        .sum())
+}
+/// Capaian target untuk seluruh periode laporan `from..=to` (dipakai rekap wali).
+/// Target yang tidak berlaku pada satu pun hari aktif periode tidak ditampilkan.
+pub(super) fn over_period(
+    cal: &Calendar,
+    days: &[NaiveDate],
+    to: NaiveDate,
+    logs: &[Log],
+    targets: Vec<Target>,
+) -> Result<Vec<TargetProgress>> {
+    let mut out = vec![];
+    for target in targets {
+        let covered = covered(days, &target)?;
+        let Some(first) = covered.first().copied() else {
+            continue;
+        };
+        let mut expected = period_amount(cal, &covered, &target)?;
+        expected = if target.unit == "ayah" {
+            expected.round_dp_with_strategy(0, rust_decimal::RoundingStrategy::MidpointAwayFromZero)
+        } else {
+            expected.round_dp(2)
+        };
+        if expected.is_zero() {
+            continue;
+        }
+        let end = target.effective_to.as_ref().map(|d| time::date(d, "effectiveTo")).transpose()?;
+        let sum: Decimal = logs
+            .iter()
+            .filter(|l| l.kind == target.kind && l.date >= first && l.date <= to && end.is_none_or(|e| l.date < e))
+            .map(|l| logged(&target, l))
+            .sum();
+        out.push(progress(target, sum, expected)?);
+    }
+    Ok(out)
 }
 pub fn set_target(c: &mut Connection, v: SetTarget) -> Result<Target> {
     tx::write(c, |tx| {
@@ -119,27 +198,10 @@ pub(super) fn achieved(
                         && l.date <= day
                         && l.logged_on >= target.effective_from
                 })
-                .map(|l| {
-                    if target.unit == "page" {
-                        l.pages
-                    } else {
-                        Decimal::from(l.summary.ayah_count)
-                    }
-                })
+                .map(|l| logged(&target, l))
                 .sum();
             let amount = decimal::parse(&target.amount, "amount")?;
-            let percent = if sum >= amount {
-                100
-            } else {
-                u32::try_from((sum * Decimal::from(100) / amount).floor())
-                    .map_err(|_| invalid("amount"))?
-            };
-            Ok(TargetProgress {
-                target,
-                achieved: decimal::canonical(sum),
-                percent,
-                met: sum >= amount,
-            })
+            progress(target, sum, amount)
         })
         .collect()
 }
@@ -153,31 +215,8 @@ pub(super) fn expected(
         .iter()
         .filter(|t| t.kind == "ziyadah" && t.unit == "ayah")
     {
-        let start = time::date(&t.effective_from, "effectiveFrom")?;
-        let end = t
-            .effective_to
-            .as_ref()
-            .map(|d| time::date(d, "effectiveTo"))
-            .transpose()?;
-        let covered = days
-            .iter()
-            .copied()
-            .filter(|d| *d >= start && end.is_none_or(|e| *d < e));
-        let amount = decimal::parse(&t.amount, "amount")?;
-        let total = total.get_or_insert(Decimal::ZERO);
-        if t.period == "day" {
-            *total += amount * Decimal::from(covered.count() as u64);
-            continue;
-        }
-        // A weekly target is prorated by the share of the week's active days
-        // that fall inside the report period and the target's effective range.
-        let mut weeks = HashMap::<NaiveDate, u64>::new();
-        for d in covered {
-            *weeks.entry(cal.week(d)).or_default() += 1;
-        }
-        for (week, inside) in weeks {
-            *total += amount * Decimal::from(inside) / Decimal::from(cal.active_days(week));
-        }
+        let covered = covered(days, t)?;
+        *total.get_or_insert(Decimal::ZERO) += period_amount(cal, &covered, t)?;
     }
     // Ayahs are whole numbers; round the prorated sum half away from zero.
     total

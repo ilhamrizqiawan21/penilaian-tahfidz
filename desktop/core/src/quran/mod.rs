@@ -5,6 +5,9 @@ use crate::{
     settings,
 };
 pub use import::{NOTICE, install};
+
+/// Perapian idempoten data referensi (nama surah Indonesia, basmalah pembuka sebagai hiasan).
+pub const REFERENCE_FIXUPS: &str = include_str!("reference_fixups.sql");
 use rusqlite::Connection;
 use serde::Serialize;
 
@@ -37,6 +40,8 @@ pub struct Word {
     pub id: String,
     pub position: i32,
     pub text: String,
+    /// `word` untuk kata ayat; `decoration` untuk basmalah pembuka yang tidak dinilai.
+    pub kind: String,
 }
 #[derive(Serialize)]
 pub struct Ayah {
@@ -101,7 +106,7 @@ pub fn juz(c: &Connection) -> Result<Vec<JuzInfo>> {
 }
 fn read(c: &Connection, start: i32, end: i32) -> Result<Vec<Ayah>> {
     let mut q = c.prepare(
-        "SELECT s.number,a.number,a.juz_number,a.page_number,a.text_uthmani,w.id,w.position,w.text_or_glyph
+        "SELECT s.number,a.number,a.juz_number,a.page_number,a.text_uthmani,w.id,w.position,w.text_or_glyph,w.token_kind
         FROM quran_datasets d
         JOIN ayahs a ON a.dataset_id=d.id
         JOIN surahs s ON s.id=a.surah_id
@@ -135,6 +140,7 @@ fn read(c: &Connection, start: i32, end: i32) -> Result<Vec<Ayah>> {
                 id: r.get(5)?,
                 position: r.get(6)?,
                 text: r.get(7)?,
+                kind: r.get(8)?,
             });
     }
     if out.len() as i32 != end - start + 1 {

@@ -254,6 +254,7 @@ export function AppShell({
                             <span className="topbar-date-label tnum">{formatDateShortDay(activeDate)}</span>
                             <IconButton
                                 label="Hari berikutnya"
+                                disabled={activeDate >= localTodayISO()}
                                 onClick={() => {
                                     if (onShiftDate) onShiftDate(1);
                                     else {

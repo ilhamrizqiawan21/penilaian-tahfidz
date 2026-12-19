@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { splitOpening } from '../../lib/quranText';
 import { ChevronLeft, ChevronRight, Minus, Plus, Search } from 'lucide-react';
 import { quran_attribution, quran_ayahs, quran_juz, quran_page } from '../../api/client';
 import type { JuzInfo, QuranPage as QuranPageData } from '../../api/types';
@@ -20,6 +21,7 @@ export function QuranPage() {
     const [query, setQuery] = useState('');
     const [juzList, setJuzList] = useState<JuzInfo[]>([]);
     const [pageNum, setPageNum] = useState(1);
+    const [focusSurah, setFocusSurah] = useState<number | null>(null);
     const [pageData, setPageData] = useState<QuranPageData | null>(null);
     const [attribution, setAttribution] = useState<{ text: string; url: string } | null>(null);
     const [loading, setLoading] = useState(true);
@@ -76,7 +78,12 @@ export function QuranPage() {
         );
     }, [surahs, query]);
 
-    const currentSurahNum = pageData?.ayahs[0]?.surah ?? 1;
+    // Judul: surah yang dipilih (bila ada di halaman ini), lalu surah yang dimulai di halaman ini, lalu ayat pertama.
+    const surahsOnPage = new Set(pageData?.ayahs.map((a) => a.surah) ?? []);
+    const currentSurahNum = (focusSurah !== null && surahsOnPage.has(focusSurah) ? focusSurah : null)
+        ?? pageData?.surahsStarting[0]
+        ?? pageData?.ayahs[0]?.surah
+        ?? 1;
     const currentSurah = surahs.find((s) => s.number === currentSurahNum);
     const currentJuz = pageData?.ayahs[0]?.juz ?? 1;
     const quranSize = settings?.quranFontSize ?? 28;
@@ -84,7 +91,10 @@ export function QuranPage() {
     const jumpToSurah = async (surahNumber: number) => {
         try {
             const list = await quran_ayahs({ range: { start: `${surahNumber}:1`, end: `${surahNumber}:1` } });
-            if (list[0]) setPageNum(list[0].page);
+            if (list[0]) {
+                setFocusSurah(surahNumber);
+                setPageNum(list[0].page);
+            }
         } catch (err) {
             setError(describeApiError(err).message);
         }
@@ -250,15 +260,18 @@ export function QuranPage() {
                             {pageData.ayahs.map((ayah) => {
                                 const startsHere = pageData.surahsStarting.includes(ayah.surah) && ayah.number === 1;
                                 const sMeta = startsHere ? surahs.find((s) => s.number === ayah.surah) : undefined;
+                                const { opening, body } = splitOpening(ayah.words);
                                 return (
                                     <div key={ayah.key} className="ayah-block">
                                         {sMeta && (
-                                            <div style={{ textAlign: 'center', marginBottom: 8, fontSize: '0.8em', fontWeight: 700 }}>
-                                                {sMeta.nameArabic}
+                                            <div className="surah-heading">
+                                                <span className="surah-heading-arabic">{sMeta.nameArabic}</span>
+                                                <span className="surah-heading-local" dir="ltr">{sMeta.number}. {sMeta.nameLocal}</span>
                                             </div>
                                         )}
+                                        {opening && <div className="surah-opening">{opening}</div>}
                                         <p className="quran-text">
-                                            {ayah.text}{' '}
+                                            {body.map((w) => w.text).join(' ')}{' '}
                                             <span className="ayah-marker" style={{ verticalAlign: 'middle' }}>
                                                 {ayah.number}
                                             </span>

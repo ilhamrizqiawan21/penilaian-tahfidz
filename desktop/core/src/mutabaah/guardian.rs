@@ -35,21 +35,22 @@ pub fn guardian(c: &Connection, s: &str, from: &str, to: &str) -> Result<Guardia
     let cal = Calendar::load(c, &settings.week_starts_on)?;
     let mut logs = history(c, Some(s), b)?;
     let juz_map = map(c, &logs)?;
-    let targets = targets::achieved(
-        &cal,
-        b,
-        &logs,
-        targets::load(c, Some(s), b, b)?
-            .remove(s)
-            .unwrap_or_default(),
-    )?;
     logs.retain(|l| l.date >= a);
-    let sum = Stats::sum(logs.iter());
-    let active_days = a
+    let days = a
         .iter_days()
         .take_while(|d| *d <= b)
         .filter(|d| !cal.off(*d))
-        .count();
+        .collect::<Vec<_>>();
+    // Target dinilai untuk seluruh periode laporan (pekan, bulan, atau rentang bebas), sama dengan rekap halaqah.
+    let targets = targets::over_period(
+        &cal,
+        &days,
+        b,
+        &logs,
+        targets::load(c, Some(s), a, b)?.remove(s).unwrap_or_default(),
+    )?;
+    let sum = Stats::sum(logs.iter());
+    let active_days = days.len();
     let totals = GuardianTotals {
         ziyadah_ayahs: sum.ayahs,
         ziyadah_pages: decimal::canonical(sum.pages),
@@ -79,25 +80,58 @@ pub struct Text {
     pub text: String,
     pub phone: Option<String>,
 }
+const BULAN: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
+/// Tanggal untuk teks wali, mis. "19 Des 2026".
+fn tanggal(d: NaiveDate) -> String {
+    format!("{} {} {}", d.day(), BULAN[d.month0() as usize], d.year())
+}
+/// Angka desimal kanonik ke gaya Indonesia tanpa nol berlebih: "1.40" → "1,4", "40" → "40".
+fn angka(n: &str) -> String {
+    let n = if n.contains('.') { n.trim_end_matches('0').trim_end_matches('.') } else { n };
+    n.replace('.', ",")
+}
 pub fn guardian_text(c: &Connection, s: &str, from: &str, to: &str) -> Result<Text> {
+    let (a, b) = period(from, to)?;
     let g = guardian(c, s, from, to)?;
-    let t = g.totals;
-    let text = format!(
-        "{}\nRekap hafalan {}\n{} sampai {}\n\nZiyadah: {} ayat (≈ {} halaman)\nMurajaah: ≈ {} halaman\nHari setoran: {}\nHari aktif: {}\n\n{}\n{}",
-        g.institution_name,
-        g.student.name,
-        from,
-        to,
-        t.ziyadah_ayahs,
-        t.ziyadah_pages.replace('.', ","),
-        t.murajaah_pages.replace('.', ","),
-        t.log_days,
-        t.active_days,
-        g.teacher_name,
-        g.footer
-    );
+    let t = &g.totals;
+    let mut lines = vec![
+        g.institution_name.clone(),
+        format!("Rekap hafalan {}", g.student.name),
+        if a == b { tanggal(a) } else { format!("{} sampai {}", tanggal(a), tanggal(b)) },
+        String::new(),
+        format!("Ziyadah: {} ayat (≈ {} halaman)", t.ziyadah_ayahs, angka(&t.ziyadah_pages)),
+        format!("Murajaah: ≈ {} halaman", angka(&t.murajaah_pages)),
+        format!("Hari setoran: {} dari {} hari halaqah", t.log_days, t.active_days),
+    ];
+    for tp in &g.targets {
+        let unit = if tp.target.unit == "ayah" { "ayat" } else { "halaman" };
+        let kind = if tp.target.kind == "ziyadah" { "ziyadah" } else { "murajaah" };
+        lines.push(format!(
+            "Target {kind}: {} / {} {unit} ({})",
+            angka(&tp.achieved),
+            angka(&tp.expected),
+            if tp.met { "tercapai" } else { "belum tercapai" }
+        ));
+    }
+    let notes = g
+        .logs
+        .iter()
+        .filter_map(|l| l.notes.as_deref().map(str::trim).filter(|n| !n.is_empty()).map(|n| (l.date, n)))
+        .collect::<Vec<_>>();
+    if !notes.is_empty() {
+        lines.push(String::new());
+        lines.push("Catatan guru:".into());
+        for (day, note) in notes {
+            lines.push(format!("- {}: {note}", tanggal(day)));
+        }
+    }
+    lines.push(String::new());
+    lines.push(g.teacher_name.clone());
+    lines.push(g.footer.clone());
     Ok(Text {
-        text: text.trim().into(),
+        text: lines.join("\n").trim().into(),
         phone: g.student.guardian_phone,
     })
 }

@@ -97,10 +97,11 @@ export function ProgramsPage() {
         return () => window.clearTimeout(timer);
     }, [selectedId, loadDetail]);
 
-    const currentVersion = detail?.versions.find((v) => v.status === 'published')
-        ?? detail?.versions.find((v) => v.status === 'draft')
-        ?? detail?.versions[0]
-        ?? null;
+    // Versi diurutkan dari yang terbaru. Draf (paling banyak satu) ditampilkan lebih dulu agar bisa diperiksa
+    // dan diterbitkan; peserta selalu didaftarkan ke versi terbit terakhir.
+    const publishedVersion = detail?.versions.find((v) => v.status === 'published') ?? null;
+    const draftVersion = detail?.versions.find((v) => v.status === 'draft') ?? null;
+    const currentVersion = draftVersion ?? publishedVersion ?? detail?.versions[0] ?? null;
 
     const openCreate = () => {
         setEditingVersion(null);
@@ -214,13 +215,13 @@ export function ProgramsPage() {
     };
 
     const handleEnroll = async () => {
-        if (!detail || !currentVersion || enrollIds.size === 0) return;
+        if (!detail || !publishedVersion || enrollIds.size === 0) return;
         setBusy(true);
         setFormError(null);
         try {
             await program_enroll({
                 programId: detail.id,
-                versionId: currentVersion.id,
+                versionId: publishedVersion.id,
                 studentIds: [...enrollIds],
             });
             setEnrollOpen(false);
@@ -309,20 +310,20 @@ export function ProgramsPage() {
                         />
                     ) : (
                         <Card
-                            title={`${detail.name} · versi ${currentVersion.version}`}
+                            title={`${detail.name} · versi ${currentVersion.version}${currentVersion.status === 'draft' ? ' (draf)' : ''}`}
                             right={
                                 <div className="row-inline" style={{ gap: 6 }}>
                                     <Button variant="ghost" size="sm" onClick={() => void handleArchive()} disabled={busy}>
                                         Arsipkan
                                     </Button>
-                                    {currentVersion.status === 'published' && (
+                                    {publishedVersion && (
                                         <Button variant="ghost" size="sm" onClick={() => void openEnroll()}>
                                             Atur peserta
                                         </Button>
                                     )}
-                                    {currentVersion.status === 'draft' && (
-                                        <Button variant="primary" size="sm" onClick={() => void handlePublish(currentVersion)} disabled={busy}>
-                                            Terbitkan versi {currentVersion.version}
+                                    {draftVersion && (
+                                        <Button variant="primary" size="sm" onClick={() => void handlePublish(draftVersion)} disabled={busy}>
+                                            Terbitkan versi {draftVersion.version}
                                         </Button>
                                     )}
                                     <Button variant="secondary" size="sm" onClick={() => openEdit(currentVersion)}>
@@ -335,9 +336,11 @@ export function ProgramsPage() {
                                 <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>{currentVersion.description}</p>
                             )}
                             <InfoBanner>
-                                {currentVersion.status === 'published'
-                                    ? `Versi ${currentVersion.version} terbit ${formatDate(currentVersion.publishedAt)}. Mengubah urutan akan membuat versi baru; peserta tetap di versi lama sampai dipindahkan.`
-                                    : `Versi ${currentVersion.version} masih berupa draf. Terbitkan agar santri dapat didaftarkan.`}
+                                {draftVersion && publishedVersion
+                                    ? `Versi ${draftVersion.version} masih draf dan belum dipakai. Peserta saat ini memakai versi ${publishedVersion.version} (terbit ${formatDate(publishedVersion.publishedAt)}). Terbitkan versi ${draftVersion.version} bila urutannya sudah benar.`
+                                    : draftVersion
+                                        ? `Versi ${draftVersion.version} masih berupa draf. Terbitkan agar santri dapat didaftarkan.`
+                                        : `Versi ${currentVersion.version} terbit ${formatDate(currentVersion.publishedAt)}. Mengubah urutan akan membuat versi baru; peserta tetap di versi lama sampai dipindahkan.`}
                             </InfoBanner>
 
                             <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
