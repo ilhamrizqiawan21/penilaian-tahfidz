@@ -1,0 +1,245 @@
+import { useCallback, useEffect, useState } from 'react';
+import { HardDriveDownload, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { backups_list } from '../../api/client';
+import type { BackupRun, Settings } from '../../api/types';
+import { useApp } from '../../state/AppContext';
+import { AppShell } from '../../components/layout/AppShell';
+import {
+    Button,
+    Card,
+    EmptyState,
+    ErrorState,
+    PageHeader,
+    SegmentedControl,
+    SkeletonRows,
+} from '../../components/ui';
+import { formatDateTime } from '../../lib/format';
+import { describeApiError, formatBackupErrorCode } from '../../lib/errors';
+import { BackupCreateDialog } from './BackupCreateDialog';
+import { RestoreDialog } from './RestoreDialog';
+
+export function BackupsPage() {
+    const { settings, saveSettings, refreshBackups, refreshAll, dataVersion } = useApp();
+    const [runs, setRuns] = useState<BackupRun[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [createOpen, setCreateOpen] = useState(false);
+    const [restoreOpen, setRestoreOpen] = useState(false);
+    const [restorePath, setRestorePath] = useState('');
+
+    const loadRuns = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const list = await backups_list();
+            setRuns(list);
+        } catch (err) {
+            setError(describeApiError(err).message);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            void loadRuns();
+        }, 0);
+        return () => window.clearTimeout(timer);
+    }, [loadRuns, dataVersion]);
+
+    const latestOk = runs.find((r) => r.completedAt && !r.errorCode);
+    const reminderValue = settings?.backupReminderDays === null
+        ? 'none'
+        : String(settings?.backupReminderDays ?? 7);
+
+    const handleReminderChange = async (val: string) => {
+        const next: Settings['backupReminderDays'] = val === '3' ? 3 : val === '7' ? 7 : null;
+        try {
+            await saveSettings({ backupReminderDays: next });
+        } catch (err) {
+            setError(describeApiError(err).message);
+        }
+    };
+
+    const opLabel = (op: BackupRun['operation']) => {
+        if (op === 'restore') return 'Pemulihan';
+        if (op === 'auto') return 'Cadangan pra-pulih';
+        return 'Cadangan';
+    };
+
+    return (
+        <AppShell crumbs={[{ label: 'Lainnya' }, { label: 'Cadangan data' }]} showGroupPicker={false}>
+            <PageHeader
+                title="Cadangan data"
+                subtitle="Semua data tersimpan di komputer ini saja. Cadangkan rutin ke flashdisk atau folder lain."
+            />
+
+            <Card>
+                <div className="row-inline" style={{ gap: 12, flexWrap: 'wrap' }}>
+                    {latestOk ? (
+                        <ShieldCheck size={20} strokeWidth={1.75} style={{ color: 'var(--success)', flexShrink: 0 }} aria-hidden="true" />
+                    ) : (
+                        <ShieldAlert size={20} strokeWidth={1.75} style={{ color: 'var(--accent-attention)', flexShrink: 0 }} aria-hidden="true" />
+                    )}
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="tnum" style={{ fontSize: 14, fontWeight: 600 }}>
+                            {latestOk
+                                ? `Data terakhir dicadangkan ${formatDateTime(latestOk.completedAt)}`
+                                : 'Belum ada cadangan data yang selesai'}
+                        </div>
+                        <div style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
+                            {latestOk?.filePath || 'Berkas terenkripsi dengan kata sandi (.mtbackup)'}
+                        </div>
+                    </div>
+                    <Button
+                        variant="primary"
+                        icon={<HardDriveDownload size={16} strokeWidth={1.75} aria-hidden="true" />}
+                        onClick={() => setCreateOpen(true)}
+                    >
+                        Cadangkan sekarang
+                    </Button>
+                </div>
+            </Card>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 380px', gap: 16, alignItems: 'start' }}>
+                <Card title="Riwayat cadangan" flush={false}>
+                    {loading && <SkeletonRows count={4} label="Memuat riwayat cadangan…" />}
+                    {error && !loading && (
+                        <ErrorState
+                            title="Riwayat cadangan gagal dimuat"
+                            message={error}
+                            onRetry={() => void loadRuns()}
+                        />
+                    )}
+                    {!loading && !error && runs.length === 0 && (
+                        <EmptyState
+                            icon={<HardDriveDownload size={20} strokeWidth={1.75} />}
+                            title="Belum ada riwayat cadangan"
+                            description="Buat cadangan pertama agar data santri dan setoran aman."
+                            action={
+                                <Button variant="secondary" onClick={() => setCreateOpen(true)}>
+                                    Cadangkan sekarang
+                                </Button>
+                            }
+                        />
+                    )}
+                    {!loading && !error && runs.length > 0 && (
+                        <div className="table-wrap" style={{ border: '1px solid var(--border)', borderRadius: 8 }}>
+                            <table className="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Waktu</th>
+                                        <th style={{ width: 128 }}>Jenis</th>
+                                        <th style={{ width: 130 }}>Status</th>
+                                        <th className="col-right" style={{ width: 92 }}></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {runs.map((r) => (
+                                        <tr key={r.id}>
+                                            <td>
+                                                <div className="tnum" style={{ fontWeight: 500 }}>
+                                                    {formatDateTime(r.completedAt ?? r.startedAt)}
+                                                </div>
+                                                {r.filePath && (
+                                                    <div style={{ fontSize: 12, color: 'var(--muted-foreground)', wordBreak: 'break-all' }}>
+                                                        {r.filePath}
+                                                    </div>
+                                                )}
+                                            </td>
+                                            <td>{opLabel(r.operation)}</td>
+                                            <td>
+                                                {r.errorCode ? (
+                                                    <span style={{ color: 'var(--destructive)', fontSize: 12 }}>
+                                                        Gagal: {formatBackupErrorCode(r.errorCode)}
+                                                    </span>
+                                                ) : r.completedAt ? (
+                                                    <span style={{ color: 'var(--success)', fontSize: 12, fontWeight: 500 }}>
+                                                        Selesai
+                                                    </span>
+                                                ) : (
+                                                    <span style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>
+                                                        Berjalan
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="col-right">
+                                                {r.filePath && r.operation !== 'restore' && !r.errorCode && (
+                                                    <Button
+                                                        variant="link"
+                                                        onClick={() => {
+                                                            setRestorePath(r.filePath ?? '');
+                                                            setRestoreOpen(true);
+                                                        }}
+                                                    >
+                                                        Pulihkan…
+                                                    </Button>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </Card>
+
+                <div className="stack-lg">
+                    <Card title="Pengingat cadangan">
+                        <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
+                            Muncul di menu samping bila belum mencadangkan dalam jangka waktu ini.
+                        </p>
+                        <SegmentedControl
+                            ariaLabel="Pengingat cadangan"
+                            fullWidth
+                            value={reminderValue}
+                            onChange={(v) => void handleReminderChange(v)}
+                            options={[
+                                { value: '3', label: '3 hari' },
+                                { value: '7', label: '7 hari' },
+                                { value: 'none', label: 'Tidak' },
+                            ]}
+                        />
+                    </Card>
+
+                    <Card title="Pulihkan dari file">
+                        <div className="row-inline" style={{ alignItems: 'flex-start', gap: 8 }}>
+                            <TriangleAlert size={16} strokeWidth={1.75} style={{ color: 'var(--warning)', flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                            <p style={{ fontSize: 13 }}>
+                                Memulihkan akan mengganti seluruh data sekarang dengan isi file cadangan. Sebelum mulai, aplikasi menampilkan isi file dan meminta Anda mengetik GANTI DATA.
+                            </p>
+                        </div>
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                setRestorePath('');
+                                setRestoreOpen(true);
+                            }}
+                        >
+                            Pilih file cadangan…
+                        </Button>
+                    </Card>
+                </div>
+            </div>
+
+            <BackupCreateDialog
+                open={createOpen}
+                onClose={() => setCreateOpen(false)}
+                onCreated={() => {
+                    void loadRuns();
+                    void refreshBackups();
+                }}
+            />
+
+            <RestoreDialog
+                open={restoreOpen}
+                onClose={() => setRestoreOpen(false)}
+                initialPath={restorePath}
+                onRestored={async () => {
+                    await refreshAll();
+                    await loadRuns();
+                }}
+            />
+        </AppShell>
+    );
+}
