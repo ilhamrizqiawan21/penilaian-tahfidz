@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="jade" x1="0" y1="0" x2=".38" y2="1">
+      <stop stop-color="#16ae80"/>
+      <stop offset="1" stop-color="#005446"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff1a5"/>
+      <stop offset="1" stop-color="#ffbd43"/>
+    </linearGradient>
+    <linearGradient id="paper">
+      <stop stop-color="#fffdf1"/>
+      <stop offset=".72" stop-color="#fffdf1"/>
+      <stop offset="1" stop-color="#bde6d7"/>
+    </linearGradient>
+    <g id="page">
+      <path fill="url(#gold)" d="M73 214h15v132q89-1 156 47v11Q166 367 73 369Z"/>
+      <path fill="url(#paper)" d="M106 174q81 2 140 57v144q-54-46-140-49Z"/>
+    </g>
+  </defs>
+  <rect x="22" y="30" width="468" height="466" rx="112" fill="#003a32"/>
+  <rect x="22" y="16" width="468" height="466" rx="112" fill="url(#jade)"/>
+  <rect x="26" y="20" width="460" height="458" rx="108" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="6"/>
+  <path fill="url(#gold)" d="M267 71a61 61 0 1 0 50 90A57 57 0 0 1 267 71Z"/>
+  <path fill="#ffdf78" d="M303 76q4 25 27 29-23 4-27 29-4-25-27-29 23-4 27-29Z"/>
+  <use href="#page"/>
+  <use href="#page" transform="translate(512 0) scale(-1 1)"/>
+</svg>
