@@ -39,7 +39,7 @@ Pemetaan pilihan teknis (versi dipastikan lewat dokumentasi saat D0):
 | Login | akun pemilik + sesi | Tidak ada login; aplikasi satu pengguna. Opsional: PIN pembuka aplikasi |
 | Konkurensi (`lockForUpdate`) | transaksi MySQL | transaksi `BEGIN IMMEDIATE` SQLite; satu proses penulis |
 | Idempotensi (`mutation_receipts`) | tabel receipt | Dipertahankan untuk autosave draf, tanpa throttle HTTP |
-| Backup terenkripsi | arsip + kata sandi | Argon2id + AES-256-GCM (crate RustCrypto), format arsip berversi |
+| Backup terenkripsi | arsip + kata sandi | Argon2id + XChaCha20-Poly1305 sesuai API desktop §9, format arsip berversi |
 | Lokasi data | server | Folder data aplikasi per pengguna OS; satu file `.sqlite` |
 
 ## CAP-09 — Mutaba'ah harian (fitur baru)
@@ -95,6 +95,8 @@ Fitur di luar cakupan (tetap): multi-pengguna, sinkronisasi antar perangkat, aku
 
 - [x] B8 — 19 Desember 2026. Ringkasan, laporan santri dan CSV. Tes awal gagal karena modul belum tersedia. Lulus 60 tes core termasuk revisi, pembatalan, penalti, transfer versi dan keamanan CSV, 7 tes adapter, Clippy kedua crate dan `npm run check`. Kontrak profil diperjelas di API.md. Ekspor berjalan di `spawn_blocking` dengan penulisan atomik setelah kunci koneksi dilepas.
 
+- [x] B9 — 19 Desember 2026. Arsip terenkripsi, pratinjau dan pemulihan atomik dengan cadangan otomatis. Tes kegagalan transaksi menemukan berkas otomatis tertinggal, lalu lulus setelah pembersihan ditambahkan. Lulus 63 tes core termasuk pemulihan lintas instalasi, 7 tes adapter, Clippy kedua crate dan `npm run check`. Audit tetap bisa ditambah saja.
+
 ### D0 — 19 Desember 2026 (selesai lokal)
 
 - [x] Scaffold Tauri 2 + React/TS di `desktop/`; nama, identifier, CSP ketat, target bundle NSIS/AppImage/deb/rpm.
@@ -119,6 +121,8 @@ Fase D1–D6 di atas digantikan fase B1–B10 (backend) lalu fase frontend. Kepu
 - `desktop/core/src/scoring.rs` + `validation.rs`: port `ScoreCalculator.php`. 15 test lulus. Uji silang 2.000 kasus acak terhadap PHP: 1.998 identik; 2 berbeda hanya pada event `note` yang membawa field `criterion_id` liar, yang tidak bisa terjadi lewat `AssessmentDrafts.php` (event catatan dinormalisasi lebih dulu) maupun lewat tipe Rust.
 
 ## Pertanyaan terbuka
+
+- B9 — Rencana awal menyebut AES-256-GCM. Implementasi mengikuti kontrak desktop §9 yang menetapkan XChaCha20-Poly1305. Apakah batas arsip 64 MiB dan masa berlaku pratinjau 30 menit cukup untuk pemakaian guru?
 
 - B8 — API semula merujuk `AssessmentReports::student`, sedangkan Laravel menyediakan `profile`. Usulan yang diterapkan memakai isi `profile` dengan histori berformat `AssessmentListItem[]` tanpa paginasi dan filter `rubricId` lintas versi sesuai kontrak desktop. Apakah perlu filter versi khusus seperti di web?
 

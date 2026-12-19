@@ -2,6 +2,7 @@
 
 pub mod assessments;
 pub mod audit;
+pub mod backup;
 pub mod db;
 pub mod decimal;
 pub mod error;

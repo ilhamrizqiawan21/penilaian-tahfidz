@@ -4,6 +4,33 @@ use serde_json::json;
 mod reports;
 use tahfidz_core::{assessments::*, db, error::CoreError, quran, rubrics, students};
 #[test]
+fn restore_final_on_another_installation_checks_mushaf() {
+    use tahfidz_core::backup;
+    let (mut source, data) = setup();
+    let id = create(&mut source, data).unwrap().id;
+    save(&mut source, input(&id)).unwrap();
+    let expected = finalize(&mut source, &id, 1).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("final.mtbackup");
+    let pw = "sandi sintetis";
+    backup::create(&mut source, &path, pw).unwrap();
+    let (mut dest, _) = setup();
+    let stage = backup::preview(&mut dest, &path, pw).unwrap();
+    backup::confirm(&mut dest, dir.path(), &stage.staging_id, pw, "GANTI DATA").unwrap();
+    let restored = get(&dest, &id).unwrap();
+    assert_eq!(json!(restored.result), json!(expected.result));
+    assert_eq!(
+        json!(restored.data.inputs.annotations),
+        json!(expected.data.inputs.annotations)
+    );
+    dest.execute("UPDATE mushaf_editions SET checksum='drift'", [])
+        .unwrap();
+    assert!(matches!(
+        backup::preview(&mut dest, &path, pw),
+        Err(CoreError::Validation(_))
+    ));
+}
+#[test]
 fn program_and_dashboard_filters() {
     use tahfidz_core::programs;
     let (mut c, mut v) = setup();

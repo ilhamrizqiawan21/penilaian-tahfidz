@@ -360,4 +360,8 @@ Port dari `PrivateBackups`. Format arsip `.mtbackup`: XChaCha20-Poly1305, kunci 
 
 ```ts
 type BackupRun = { id: string; operation: 'backup' | 'restore' | 'auto'; status: string; filePath: string | null; startedAt: Timestamp; completedAt: Timestamp | null; errorCode: string | null };
+type BackupManifest = { schemaVersion: number; appVersion: string; checksum: string; counts: Record<string, number>; sources: string[] };
+type RestorePreview = { stagingId: string; manifest: BackupManifest; counts: Record<string, { current: number; incoming: number }> };
 ```
+
+Pilih nama baru berakhiran `.mtbackup` (maksimal 64 MiB). Pratinjau berlaku 30 menit dan konfirmasi membaca ulang berkas yang sama. Cadangan otomatis memakai kata sandi pemulihan. Riwayat audit digabung menurut ID dan riwayat operasi cadangan tetap lokal. Kolom `sources` berisi identitas sumber untuk pemeriksaan kompatibilitas.
