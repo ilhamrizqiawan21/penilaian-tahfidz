@@ -121,7 +121,7 @@ type StudentInput = Omit<Student, 'id' | 'archived' | 'groups'> & { groupIds: st
 
 | Command | Input | Output |
 |---|---|---|
-| `students_list` | `{ query?; groupId?; includeArchived?; cursor?; limit? }` | `Page<Student>` |
+| `students_list` | `{ query?; groupId?; includeArchived?; cursor?; limit? }` | `Page<Student & { juzMap: JuzStatus[] }>` (`StudentListItem`; `juzMap` 30 elemen, `[]` bila Al-Qur'an belum siap) |
 | `student_get` | `{ id }` | `Student & { enrollments: Enrollment[]; targets: RecitationTarget[] }` |
 | `student_create` | `StudentInput` | `Student` (`code` unik → `validation.code`) |
 | `student_update` | `{ id } & StudentInput` | `Student` (terarsip → `invalid_state`) |
@@ -186,6 +186,7 @@ type TodayBoard = {
     nextStart: AyahKey | null;
     targets: TargetProgress[];
     streak: number;
+    juzMap: JuzStatus[];             // 30 elemen per tanggal board; [] bila Al-Qur'an belum siap
   }[];
 };
 type JuzStatus = { juz: number; percent: number; status: 'memorized' | 'partial' | 'none' };
@@ -215,7 +216,9 @@ Port dari `ProgramController` dan `ProgramTargets`. Rentang dikirim sebagai `Aya
 type ProgramVersion = {
   id: string; version: number; status: 'draft' | 'published' | 'retired';
   name: string; description: string | null; startDate: DateString | null; targetDate: DateString | null;
-  ranges: AyahRange[]; summary: RangeSummary; publishedAt: Timestamp | null;
+  ranges: AyahRange[];
+  rangeAyahCounts: number[];     // jumlah ayat tiap baris ranges, urutan sama; [] bila ranges dikosongkan
+  summary: RangeSummary; publishedAt: Timestamp | null;
 };
 type Program = { id: string; name: string; archived: boolean; versions: ProgramVersion[]; activeEnrollments: number };
 type Enrollment = { id: string; programId: string; programName: string; version: number; studentId: string; startedAt: Timestamp; endedAt: Timestamp | null };

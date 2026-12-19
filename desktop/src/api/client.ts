@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import type * as T from './types';
 
 export type { AppInfo } from './types';
@@ -57,7 +58,7 @@ export const quran_range_summary = (input: { ranges: T.AyahRange[] }) =>
     call<T.RangeSummary & { union: T.AyahRange[] }>('quran_range_summary', input);
 export const quran_attribution = () => call<{ text: string, url: string }>('quran_attribution');
 
-export const students_list = (input: T.StudentFilter = {}) => call<T.Page<T.Student>>('students_list', input);
+export const students_list = (input: T.StudentFilter = {}) => call<T.Page<T.StudentListItem>>('students_list', input);
 export const student_get = (input: T.Id) => call<T.StudentDetail>('student_get', input);
 export const student_create = (input: T.StudentInput) => call<T.Student>('student_create', input);
 export const student_update = (input: T.Id & T.StudentInput) => call<T.Student>('student_update', input);
@@ -161,3 +162,34 @@ export const restore_preview = (input: T.BackupInput) => call<T.RestorePreview>(
 export const restore_confirm = (input: T.RestoreConfirm) => call<T.BackupRun>('restore_confirm', input);
 
 export const getAppInfo = app_info;
+
+/** Jenis berkas yang dipilih guru lewat dialog bawaan sistem. */
+export type FileKind = 'backup' | 'csv';
+
+const FILE_FILTERS: Record<FileKind, { name: string, extensions: string[] }> = {
+    backup: { name: 'Cadangan Mutaba’ah Tahfidz', extensions: ['mtbackup'] },
+    csv: { name: 'Lembar CSV', extensions: ['csv'] },
+};
+
+async function dialog<Result>(command: string, run: () => Promise<Result>): Promise<Result> {
+    try {
+        return await run();
+    } catch {
+        throw new ApiError(command, { code: 'io', message: 'Jendela pemilih berkas tidak dapat dibuka.' });
+    }
+}
+
+/** Dialog simpan. Mengembalikan jalur absolut berakhiran ekstensi jenisnya, atau null bila dibatalkan. */
+export async function pick_save_path(kind: FileKind, defaultName: string): Promise<string | null> {
+    const filter = FILE_FILTERS[kind];
+    const path = await dialog('pick_save_path', () => save({ defaultPath: defaultName, filters: [filter] }));
+    if (path === null) return null;
+    const extension = `.${filter.extensions[0]}`;
+    return path.toLowerCase().endsWith(extension) ? path : `${path}${extension}`;
+}
+
+/** Dialog buka untuk satu berkas. Mengembalikan jalur absolut, atau null bila dibatalkan. */
+export async function pick_open_path(kind: FileKind): Promise<string | null> {
+    const path = await dialog('pick_open_path', () => open({ multiple: false, directory: false, filters: [FILE_FILTERS[kind]] }));
+    return typeof path === 'string' ? path : null;
+}

@@ -42,31 +42,77 @@ pub struct JuzStatus {
     pub percent: i32,
     pub status: &'static str,
 }
-pub(super) fn map(c: &Connection, logs: &[Log]) -> Result<Vec<JuzStatus>> {
-    let spans = memorized(logs);
+fn strict_bounds(c: &Connection) -> Result<Vec<(i32, i32)>> {
+    Ok(quran::juz(c)?
+        .into_iter()
+        .map(|j| (j.number, j.ayah_count))
+        .collect())
+}
+/// Nomor juz dan jumlah ayatnya, berurutan. Kosong bila Al-Qur'an belum siap.
+pub(super) fn juz_bounds(c: &Connection) -> Result<Vec<(i32, i32)>> {
+    if !settings::quran_ready(c)? {
+        return Ok(vec![]);
+    }
+    strict_bounds(c)
+}
+pub(super) fn map_spans(bounds: &[(i32, i32)], spans: &[(i32, i32)]) -> Vec<JuzStatus> {
     let mut start = 1;
-    let mut out = vec![];
-    for j in quran::juz(c)? {
-        let end = start + j.ayah_count - 1;
+    let mut out = Vec::with_capacity(bounds.len());
+    for &(juz, ayahs) in bounds {
+        let end = start + ayahs - 1;
         let count: i32 = spans
             .iter()
             .map(|&(a, b)| (end.min(b) - start.max(a) + 1).max(0))
             .sum();
         let status = if count == 0 {
             "none"
-        } else if count == j.ayah_count {
+        } else if count == ayahs {
             "memorized"
         } else {
             "partial"
         };
         out.push(JuzStatus {
-            juz: j.number,
-            percent: 100 * count / j.ayah_count,
+            juz,
+            percent: 100 * count / ayahs,
             status,
         });
         start = end + 1;
     }
-    Ok(out)
+    out
+}
+pub(super) fn map(c: &Connection, logs: &[Log]) -> Result<Vec<JuzStatus>> {
+    Ok(map_spans(&strict_bounds(c)?, &memorized(logs)))
+}
+/// Peta 30 juz untuk banyak santri sekaligus dengan satu query; setiap ID yang diminta
+/// mendapat entri. Aturannya sama dengan `progress`: ziyadah sah sampai hari ini, tanpa
+/// setoran yang dibatalkan atau berlabel perlu diulang.
+pub fn juz_maps(c: &Connection, student_ids: &[String]) -> Result<HashMap<String, Vec<JuzStatus>>> {
+    let bounds = juz_bounds(c)?;
+    let mut spans = HashMap::<String, Vec<(i32, i32)>>::new();
+    if !bounds.is_empty() && !student_ids.is_empty() {
+        let today = time::today_local(&settings::get(c)?.timezone)?;
+        let mut stmt = c.prepare(
+            "SELECT l.student_id,a.global_order,b.global_order
+            FROM recitation_logs l JOIN ayahs a ON a.id=l.start_ayah_id JOIN ayahs b ON b.id=l.end_ayah_id
+            WHERE l.kind='ziyadah' AND l.voided_at IS NULL AND l.needs_repeat_snapshot=0 AND l.logged_on<=?1
+            AND l.student_id IN (SELECT value FROM json_each(?2))",
+        )?;
+        let rows = stmt.query_map(
+            params![today.to_string(), serde_json::to_string(student_ids)?],
+            |r| Ok((r.get::<_, String>(0)?, (r.get(1)?, r.get(2)?))),
+        )?;
+        for row in rows {
+            let (student, span) = row?;
+            spans.entry(student).or_default().push(span);
+        }
+    }
+    Ok(student_ids
+        .iter()
+        .map(|id| {
+            let union = ranges::union(spans.remove(id).unwrap_or_default());
+            (id.clone(), map_spans(&bounds, &union))
+        })
+        .collect())
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

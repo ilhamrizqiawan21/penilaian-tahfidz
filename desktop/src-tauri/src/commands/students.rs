@@ -1,8 +1,12 @@
 use super::system::decode;
 use crate::{error::AppResult, state::AppState};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tahfidz_core::{audit::Page, students::*};
+use tahfidz_core::{
+    audit::Page,
+    mutabaah::{JuzStatus, juz_maps},
+    students::*,
+};
 use tauri::State;
 
 #[derive(Deserialize)]
@@ -42,10 +46,37 @@ struct LevelInput {
     sort_order: Option<i64>,
 }
 
+/// Baris daftar santri beserta peta 30 juz ringkas (kosong bila Al-Qur'an belum siap).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentListItem {
+    #[serde(flatten)]
+    student: Student,
+    juz_map: Vec<JuzStatus>,
+}
+
+pub(crate) fn list_with_juz(conn: &tahfidz_core::rusqlite::Connection, filter: Filter) -> AppResult<Page<StudentListItem>> {
+    let page = list(conn, filter)?;
+    let ids: Vec<String> = page.items.iter().map(|s| s.id.clone()).collect();
+    let mut maps = juz_maps(conn, &ids)?;
+    let items = page
+        .items
+        .into_iter()
+        .map(|student| StudentListItem {
+            juz_map: maps.remove(&student.id).unwrap_or_default(),
+            student,
+        })
+        .collect();
+    Ok(Page {
+        items,
+        next_cursor: page.next_cursor,
+    })
+}
+
 #[tauri::command]
-pub fn students_list(state: State<'_, AppState>, input: Value) -> AppResult<Page<Student>> {
+pub fn students_list(state: State<'_, AppState>, input: Value) -> AppResult<Page<StudentListItem>> {
     let v: Filter = decode(input, "input")?;
-    Ok(list(&*state.conn()?, v)?)
+    list_with_juz(&*state.conn()?, v)
 }
 
 #[tauri::command]

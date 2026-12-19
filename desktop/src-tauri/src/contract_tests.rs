@@ -67,3 +67,31 @@ fn setup_failure_has_a_message() {
     assert_eq!(status.quran, "failed");
     assert_eq!(status.quran_error, Some("Impor gagal."));
 }
+
+#[test]
+fn students_list_carries_flat_student_and_juz_map() {
+    use crate::commands::students::list_with_juz;
+    use tahfidz_core::{db, quran, students};
+    let mut conn = db::open(":memory:".as_ref()).unwrap();
+    let input = || students::StudentInput {
+        code: "A".into(),
+        name: "Ali".into(),
+        ..Default::default()
+    };
+    students::save_student(&mut conn, None, input()).unwrap();
+    let before = to_value(list_with_juz(&conn, Default::default()).unwrap()).unwrap();
+    assert_eq!(before["items"][0]["juzMap"], json!([]));
+    quran::install(
+        &mut conn,
+        include_str!("../resources/quran/quran-uthmani.txt"),
+        include_str!("../resources/quran/quran-data.xml"),
+    )
+    .unwrap();
+    let page = to_value(list_with_juz(&conn, Default::default()).unwrap()).unwrap();
+    let item = &page["items"][0];
+    assert_eq!(item["name"], "Ali");
+    assert!(item["groups"].is_array());
+    assert_eq!(item["juzMap"].as_array().unwrap().len(), 30);
+    assert_eq!(item["juzMap"][0], json!({"juz": 1, "percent": 0, "status": "none"}));
+    assert!(page["nextCursor"].is_null());
+}
