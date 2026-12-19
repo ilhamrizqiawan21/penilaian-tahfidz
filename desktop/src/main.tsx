@@ -4,7 +4,10 @@ import { HashRouter } from 'react-router';
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource/amiri-quran/400.css';
 import './styles/tokens.css';
-import './styles/app.css';
+import './styles/layout.css';
+import './styles/components.css';
+import './styles/features/data.css';
+import './styles/features/screens.css';
 import { AppProvider } from './state/AppContext';
 import { App } from './App';
 
