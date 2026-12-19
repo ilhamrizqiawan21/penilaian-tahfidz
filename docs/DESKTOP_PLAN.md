@@ -91,3 +91,17 @@ Fitur di luar cakupan (tetap): multi-pengguna, sinkronisasi antar perangkat, aku
 - [x] Workflow CI `.github/workflows/desktop.yml` untuk Ubuntu dan Windows.
 - [x] `cargo build` dan `cargo clippy -D warnings` lulus untuk kedua crate; `npm run tauri dev` membuka jendela dan membuat `~/.local/share/id.tahfidz.mutabaah/tahfidz.sqlite` (user_version 1). Tampilan belum diperiksa visual oleh pemilik.
 - [ ] CI hijau di GitHub (setelah branch di-push).
+
+## Pembagian kerja (keputusan pemilik, 19 Desember 2026)
+
+| Peran | Pelaksana | Acuan |
+|---|---|---|
+| Arah visual, mockup FigCraft, kontrak API, skema database, arsitektur | Claude | [DESIGN.md](DESIGN.md), [desktop/API.md](desktop/API.md), [desktop/DATABASE.md](desktop/DATABASE.md), [desktop/schema.sql](desktop/schema.sql), [desktop/ARCHITECTURE.md](desktop/ARCHITECTURE.md) |
+| Seluruh backend Rust (fase B1–B10) sampai selesai | Codex | [desktop/ARCHITECTURE.md](desktop/ARCHITECTURE.md) "Urutan kerja" |
+| Frontend sesuai mockup yang disetujui, setelah backend selesai | Gemini | [DESIGN.md](DESIGN.md), mockup FigCraft, `desktop/src/api/` dari fase B10 |
+
+Fase D1–D6 di atas digantikan fase B1–B10 (backend) lalu fase frontend. Keputusan stack: [decisions/2026-12-19-desktop-tauri.md](decisions/2026-12-19-desktop-tauri.md).
+
+### Sudah dikerjakan Claude sebelum serah terima
+
+- `desktop/core/src/scoring.rs` + `validation.rs`: port `ScoreCalculator.php`. 15 test lulus. Uji silang 2.000 kasus acak terhadap PHP: 1.998 identik; 2 berbeda hanya pada event `note` yang membawa field `criterion_id` liar, yang tidak bisa terjadi lewat `AssessmentDrafts.php` (event catatan dinormalisasi lebih dulu) maupun lewat tipe Rust.
