@@ -114,7 +114,7 @@ pub fn run() {
             commands::reports::reports_overview,
             commands::reports::reports_student,
             commands::reports::reports_export_csv,
-            commands::reports::halaqah_recap_export_csv,
+            commands::reports::halaqah_recap_export,
             commands::backup::backups_list,
             commands::backup::backup_create,
             commands::backup::restore_preview,

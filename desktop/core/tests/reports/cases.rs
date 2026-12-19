@@ -164,31 +164,115 @@ fn csv_escapes_formula_and_quotes() {
     assert!(csv.contains("100.00"));
     assert!(reports::export("data.sqlite", vec![]).is_err());
 }
-#[test]
-fn recap_csv_matches_the_screen() {
+fn recap_report(count: usize, target: Option<u64>) -> reports::RecapReport {
     use tahfidz_core::mutabaah::{Recap, RecapRow};
-    let row = |name: &str, ziyadah, target| RecapRow {
-        student_id: "x".into(),
-        name: name.into(),
-        ziyadah_ayahs: ziyadah,
-        target_ayahs: target,
-        murajaah_pages: "1.5".into(),
-        days_logged: 2,
-        needs_repeat: 1,
-    };
-    let recap = Recap {
-        working_days: 5,
-        rows: vec![row("Ali", 10, Some(10)), row("Budi", 3, Some(10)), row("Citra", 4, None)],
-    };
+    let names = ["=Ali \"Uji\"", "Budi", "Muḥammad ʿAbdurraḥmān bin Abdullah Al-Faruqi Nasution", "Citra"];
+    reports::RecapReport {
+        institution: "Rumah Tahfidz Al-Furqan".into(),
+        teacher: "Ustadz Ahmad".into(),
+        group: "Halaqah Subuh".into(),
+        period: "14 Des 2026 sampai 20 Des 2026".into(),
+        created: "20 Des 2026".into(),
+        footer: "Laporan ini dibuat untuk wali santri dan pengurus.".into(),
+        recap: Recap {
+            working_days: 5,
+            rows: (0..count)
+                .map(|i| RecapRow {
+                    student_id: i.to_string(),
+                    name: names[i % names.len()].into(),
+                    ziyadah_ayahs: if i % 2 == 0 { 10 } else { 3 },
+                    target_ayahs: target.filter(|_| i % 4 != 3),
+                    murajaah_pages: "1.5".into(),
+                    days_logged: 2,
+                    needs_repeat: i % 3,
+                })
+                .collect(),
+        },
+    }
+}
+fn save_recap(dir: &std::path::Path, name: &str, report: &reports::RecapReport) -> std::path::PathBuf {
+    let path = dir.join(name);
+    let out = reports::export_recap(path.to_str().unwrap(), report).unwrap();
+    assert_eq!(out.rows, report.recap.rows.len());
+    path
+}
+fn sheet_xml(path: &std::path::Path) -> String {
+    use std::io::Read;
+    let mut archive = zip::ZipArchive::new(std::fs::File::open(path).unwrap()).unwrap();
+    let mut xml = String::new();
+    archive.by_name("xl/worksheets/sheet1.xml").unwrap().read_to_string(&mut xml).unwrap();
+    xml
+}
+#[test]
+fn recap_excel_matches_the_screen() {
+    use calamine::{Data, Reader};
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("rekap.csv");
-    assert_eq!(reports::export_recap(path.to_str().unwrap(), &recap).unwrap().rows, 3);
-    let csv = std::fs::read_to_string(path).unwrap();
-    let lines = csv.lines().collect::<Vec<_>>();
-    assert!(lines[0].contains("Santri,Ziyadah (ayat),Target ziyadah (ayat)"));
-    assert_eq!(lines[1], r#""Ali","10","10","1.5","2","5","1","Tercapai""#);
-    assert!(lines[2].ends_with(r#""Belum tercapai""#));
-    assert_eq!(lines[3], r#""Citra","4","","1.5","2","5","1","Tanpa target""#);
+    let path = save_recap(dir.path(), "rekap.xlsx", &recap_report(4, Some(10)));
+    let mut book: calamine::Xlsx<_> = calamine::open_workbook(&path).unwrap();
+    let sheet = book.worksheet_range("Rekap Hafalan").unwrap();
+    let rows = sheet.rows().map(<[Data]>::to_vec).collect::<Vec<_>>();
+    let head = rows.iter().position(|r| r[0] == Data::String("No".into())).unwrap();
+    assert_eq!(rows[head].len(), 8);
+    let text = |t: &str| Data::String(t.into());
+    assert_eq!(
+        rows[head + 1],
+        [
+            Data::Float(1.0),
+            text("=Ali \"Uji\""),
+            Data::Float(10.0),
+            Data::Float(10.0),
+            Data::Float(1.5),
+            Data::Float(2.0),
+            Data::Float(0.0),
+            text("Tercapai"),
+        ]
+    );
+    assert_eq!(rows[head + 2][7], text("Kurang 7 ayat"));
+    assert_eq!(rows[head + 4][7], text("Tanpa target"));
+    assert!(!sheet_xml(&path).contains("<f>"));
+    let all = format!("{rows:?}");
+    assert!(all.contains("2 dari 3 santri bertarget"));
+    assert!(all.contains("Halaqah Subuh") && all.contains("14 Des 2026 sampai 20 Des 2026"));
+}
+#[test]
+fn recap_paper_is_a4_and_follows_the_columns() {
+    let dir = tempfile::tempdir().unwrap();
+    for (target, orientation, media_box) in [
+        (Some(10), "landscape", "[0 0 841.8898 595.27563]"),
+        (None, "portrait", "[0 0 595.27563 841.8898]"),
+    ] {
+        let report = recap_report(60, target);
+        let xml = sheet_xml(&save_recap(dir.path(), "rekap.xlsx", &report));
+        assert!(xml.contains(r#"paperSize="9""#), "{xml}");
+        assert_eq!(xml.contains(r#"orientation="landscape""#), orientation == "landscape");
+        let pdf = std::fs::read(save_recap(dir.path(), "rekap.PDF", &report)).unwrap();
+        assert!(pdf.starts_with(b"%PDF-"));
+        let text = String::from_utf8_lossy(&pdf);
+        assert!(text.contains(&format!("/MediaBox{media_box}")), "{media_box}");
+        assert!(text.matches("/MediaBox").count() > 1);
+    }
+}
+#[test]
+fn recap_export_rejects_other_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let report = recap_report(1, None);
+    for name in ["rekap.csv", "rekap.xls", "rekap"] {
+        let path = dir.path().join(name);
+        assert!(reports::export_recap(path.to_str().unwrap(), &report).is_err());
+        assert!(!path.exists());
+    }
+    assert!(reports::export_recap("rekap.pdf", &report).is_err());
+}
+/// Menyimpan contoh untuk diperiksa mata: CONTOH_REKAP=/folder cargo test contoh_rekap -- --ignored
+#[test]
+#[ignore]
+fn contoh_rekap() {
+    let dir = std::path::PathBuf::from(std::env::var("CONTOH_REKAP").unwrap());
+    for (name, target) in [("mendatar", Some(10)), ("tegak", None)] {
+        let report = recap_report(45, target);
+        save_recap(&dir, &format!("{name}.pdf"), &report);
+        save_recap(&dir, &format!("{name}.xlsx"), &report);
+    }
 }
 #[test]
 fn list_without_status_hides_replaced_revisions() {

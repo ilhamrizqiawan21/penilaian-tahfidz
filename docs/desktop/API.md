@@ -333,7 +333,7 @@ type AssessmentResult = Omit<AssessmentWork, 'lockVersion' | 'status' | 'preview
 | `reports_overview` | `ReportFilter` | `{ summary: { sessions; passed; murajaah; students }; rows: AssessmentListItem[] }` |
 | `reports_student` | `{ studentId } & ReportFilter` | `StudentReport`, port dari `AssessmentReports::profile` |
 | `reports_export_csv` | `ReportFilter & { path: string }` | `{ path; rows: number }`. Path dari dialog simpan (`@tauri-apps/plugin-dialog`) |
-| `halaqah_recap_export_csv` | `{ groupId; from; to; path: string }` | `{ path; rows: number }`. Isi sama dengan `halaqah_recap` |
+| `halaqah_recap_export` | `{ groupId; from; to; path: string }` | `{ path; rows: number }`. Isi sama dengan `halaqah_recap`; `path` berakhiran `.xlsx` (Excel) atau `.pdf` |
 
 ```ts
 type ReportFilter = { from?: DateString; to?: DateString; studentId?: string; programId?: string; activityTypeId?: string; rubricId?: string };
@@ -348,9 +348,11 @@ type StudentReport = {
 };
 ```
 
-Tanggal lokal bersifat inklusif. `rubricId` mencakup semua versi rubrik. Progres per pendaftaran memakai target versi tersebut dan hanya menghitung ayat unik dari sesi lulus yang diperhitungkan dalam progres. Ekspor menerima jalur absolut berakhiran `.csv` dan memakai nilai tampilan tersimpan.
+Tanggal lokal bersifat inklusif. `rubricId` mencakup semua versi rubrik. Progres per pendaftaran memakai target versi tersebut dan hanya menghitung ayat unik dari sesi lulus yang diperhitungkan dalam progres. `reports_export_csv` menerima jalur absolut berakhiran `.csv` dan memakai nilai tampilan tersimpan.
 
-Cetak dan PDF rekap wali memakai tampilan cetak di frontend (`window.print()`, pilih "Simpan sebagai PDF"). Tidak ada command PDF.
+Laporan rekap halaqah selalu A4. Kolom target hanya hadir bila ada santri bertarget; kertas tegak selama lebar kolom muat, selain itu mendatar (saat ini: 6 kolom tegak, 8 kolom mendatar). Kepala tabel berulang di tiap halaman.
+
+Cetak dan PDF rekap wali memakai tampilan cetak di frontend (`window.print()`, pilih "Simpan sebagai PDF"). Tidak ada command PDF untuk rekap wali.
 
 ## 9. Backup dan pemulihan
 

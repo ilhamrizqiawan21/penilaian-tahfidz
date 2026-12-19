@@ -250,13 +250,15 @@ fn daily_recitation_commands_follow_api_shapes() {
         json!({"groupId":id(&group),"from":"2026-01-01","to":"2026-01-31"}),
     ));
     assert_eq!(recap["rows"][0]["ziyadahAyahs"], 5);
-    let csv = f.dir.path().join("rekap-hafalan.csv");
-    let exported = ok(f.block(reports::halaqah_recap_export_csv(
-        f.app.handle().clone(),
-        json!({"groupId":id(&group),"from":"2026-01-01","to":"2026-01-31","path":csv.to_str().unwrap()}),
-    )));
-    assert_eq!(exported["rows"], 1);
-    assert!(std::fs::read_to_string(&csv).unwrap().contains("Ziyadah (ayat)"));
+    for (name, magic) in [("rekap-hafalan.xlsx", &b"PK"[..]), ("rekap-hafalan.pdf", b"%PDF-")] {
+        let path = f.dir.path().join(name);
+        let exported = ok(f.block(reports::halaqah_recap_export(
+            f.app.handle().clone(),
+            json!({"groupId":id(&group),"from":"2026-01-01","to":"2026-01-31","path":path.to_str().unwrap()}),
+        )));
+        assert_eq!(exported["rows"], 1);
+        assert!(std::fs::read(&path).unwrap().starts_with(magic));
+    }
 
     let voided = ok(mutabaah::recitation_log_void(f.state(), json!({"id":id(&log),"reason":"Salah santri"})));
     assert_eq!(voided["voided"], true);

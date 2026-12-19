@@ -112,7 +112,7 @@ Satu kejadian penalti memotong satu kriteria. Jika guru memang ingin dua dampak,
 - Dashboard santri: cakupan tercapai, bacaan terakhir, frekuensi latihan, nilai, dan kesalahan berulang.
 - Nilai beda versi rubrik diberi label; tidak membuat rata-rata lintas rubrik sebagai ukuran kemampuan tanpa penjelasan.
 - Riwayat kesalahan menampilkan jumlah kejadian dan jumlah sesi yang menilai ayat tersebut; jangan menyebut frekuensi mentah sebagai akurasi.
-- Laporan dapat difilter tanggal/santri/program/kegiatan/rubrik, diekspor CSV dan dicetak melalui tampilan print.
+- Laporan dapat difilter tanggal/santri/program/kegiatan/rubrik, diekspor CSV dan dicetak melalui tampilan print. Rekap hafalan halaqah di aplikasi desktop diunduh sebagai Excel (.xlsx) atau PDF berukuran A4, dengan orientasi mengikuti jumlah kolom; tanpa CSV.
 - Lulus verifikasi bila overlap, pengulangan, sesi parsial, pembatalan, dan revisi menghasilkan agregat yang benar.
 
 ### CAP-08 — Backup dan pemulihan
