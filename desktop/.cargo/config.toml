@@ -1,0 +1,7 @@
+# core dan src-tauri berbagi satu folder build agar core tidak dikompilasi dan disimpan dua kali.
+[build]
+target-dir = "target"
+
+# Info debug cukup nomor baris: cache build jauh lebih kecil, backtrace tetap menunjuk baris kode.
+[profile.dev]
+debug = "line-tables-only"
