@@ -49,7 +49,7 @@ export function AssessmentSheetPage() {
     const [notes, setNotes] = useState('');
     const [annotations, setAnnotations] = useState<Annotation[]>([]);
     const [preview, setPreview] = useState<ScoreResultDto | null>(null);
-    const [lockVersion, setLockVersion] = useState(0);
+    const [, setLockVersion] = useState(0);
     const [selectedRuleId, setSelectedRuleId] = useState('');
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [conflictCurrent, setConflictCurrent] = useState<AssessmentWork | null>(null);
@@ -58,6 +58,11 @@ export function AssessmentSheetPage() {
     const [saveStatus, dispatchSave] = useReducer(saveStateReducer, initialSaveState);
     const dirtyRef = useRef(false);
     const savingPromiseRef = useRef<Promise<number | null> | null>(null);
+    const lockVersionRef = useRef(0);
+    const notesRef = useRef('');
+    const directRef = useRef<Record<string, string>>({});
+    const annotationsRef = useRef<Annotation[]>([]);
+    const performSaveRef = useRef<() => Promise<number | null>>(async () => null);
 
     const [cancelOpen, setCancelOpen] = useState(false);
     const [voidOpen, setVoidOpen] = useState(false);
@@ -68,10 +73,14 @@ export function AssessmentSheetPage() {
 
     const applyWork = useCallback(async (w: AssessmentWork) => {
         setWork(w);
+        directRef.current = w.direct;
         setDirect(w.direct);
+        notesRef.current = w.notes ?? '';
         setNotes(w.notes ?? '');
+        annotationsRef.current = w.annotations;
         setAnnotations(w.annotations);
         setPreview(w.preview);
+        lockVersionRef.current = w.lockVersion;
         setLockVersion(w.lockVersion);
         setConflictCurrent(null);
         setFieldErrors({});
@@ -139,14 +148,15 @@ export function AssessmentSheetPage() {
             try {
                 const res = await assessment_save_draft({
                     id: work.id,
-                    expectedRevision: lockVersion,
+                    expectedRevision: lockVersionRef.current,
                     actual: work.actual.length > 0 ? work.actual : work.planned,
                     lastAyah: work.lastAyah,
-                    notes: notes.trim() || null,
-                    direct,
+                    notes: notesRef.current.trim() || null,
+                    direct: directRef.current,
                     overrides: work.overrides,
-                    annotations,
+                    annotations: annotationsRef.current,
                 });
+                lockVersionRef.current = res.lockVersion;
                 setLockVersion(res.lockVersion);
                 setPreview(res.preview);
                 dispatchSave({ type: 'SAVE_SUCCESS', at: formatTime(new Date()), stillDirty: dirtyRef.current });
@@ -171,16 +181,26 @@ export function AssessmentSheetPage() {
         const p = run();
         savingPromiseRef.current = p;
         return p;
-    }, [work, mode, lockVersion, notes, direct, annotations]);
+    }, [work, mode]);
+
+    useEffect(() => {
+        notesRef.current = notes;
+        directRef.current = direct;
+        annotationsRef.current = annotations;
+    }, [notes, direct, annotations]);
+
+    useEffect(() => {
+        performSaveRef.current = performSave;
+    }, [performSave]);
 
     // Autosave debounced 600ms setiap kali ada perubahan pada draf
     useEffect(() => {
         if (mode !== 'draft' || !dirtyRef.current || saveStatus.phase === 'conflict') return;
         const timer = window.setTimeout(() => {
-            void performSave();
+            void performSaveRef.current();
         }, 600);
         return () => window.clearTimeout(timer);
-    }, [direct, notes, annotations, mode, saveStatus.phase, performSave]);
+    }, [direct, notes, annotations, mode, saveStatus.phase]);
 
     const markDirty = () => {
         dirtyRef.current = true;
@@ -189,38 +209,41 @@ export function AssessmentSheetPage() {
 
     const handleToggleWordMark = (ayahKey: string, wordId: string | null) => {
         if (mode !== 'draft' || !selectedRuleId) return;
-        setAnnotations((prev) => {
-            const existingIdx = prev.findIndex(
-                (a) => a.active && a.ayah === ayahKey && a.wordId === wordId && a.ruleId === selectedRuleId,
-            );
-            if (existingIdx >= 0) {
-                // Nonaktifkan dengan mempertahankan clientEventId
-                return prev.map((a, i) => (i === existingIdx ? { ...a, active: false } : a));
-            }
-            const next: Annotation = {
-                clientEventId: createUlid(),
-                ayah: ayahKey,
-                wordId,
-                kind: 'penalty',
-                ruleId: selectedRuleId,
-                note: null,
-                active: true,
-            };
-            return [...prev, next];
-        });
+        const prev = annotationsRef.current;
+        const existingIdx = prev.findIndex(
+            (a) => a.active && a.ayah === ayahKey && a.wordId === wordId && a.ruleId === selectedRuleId,
+        );
+        const next = existingIdx >= 0
+            ? prev.map((a, i) => (i === existingIdx ? { ...a, active: false } : a))
+            : [
+                ...prev,
+                {
+                    clientEventId: createUlid(),
+                    ayah: ayahKey,
+                    wordId,
+                    kind: 'penalty' as const,
+                    ruleId: selectedRuleId,
+                    note: null,
+                    active: true,
+                },
+            ];
+        annotationsRef.current = next;
+        setAnnotations(next);
         markDirty();
     };
 
     const handleUndoAnnotation = useCallback(() => {
         if (mode !== 'draft') return;
-        setAnnotations((prev) => {
-            for (let i = prev.length - 1; i >= 0; i--) {
-                if (prev[i].active) {
-                    return prev.map((a, idx) => (idx === i ? { ...a, active: false } : a));
-                }
+        const prev = annotationsRef.current;
+        let updated = prev;
+        for (let i = prev.length - 1; i >= 0; i--) {
+            if (prev[i].active) {
+                updated = prev.map((a, idx) => (idx === i ? { ...a, active: false } : a));
+                break;
             }
-            return prev;
-        });
+        }
+        annotationsRef.current = updated;
+        setAnnotations(updated);
         markDirty();
     }, [mode]);
 
@@ -249,8 +272,8 @@ export function AssessmentSheetPage() {
                 getInFlight: () => savingPromiseRef.current,
                 isDirty: () => dirtyRef.current,
                 hasSaveError: () => saveStatus.phase === 'dirty' || saveStatus.phase === 'error',
-                getCurrentRevision: () => lockVersion,
-                save: performSave,
+                getCurrentRevision: () => lockVersionRef.current,
+                save: () => performSaveRef.current(),
             });
             if (rev === null) {
                 setActionError('Simpan draf belum berhasil. Perbaiki dulu sebelum menyimpan nilai.');
@@ -368,7 +391,7 @@ export function AssessmentSheetPage() {
                                 <>
                                     <SaveIndicator
                                         status={saveStatus}
-                                        onRetry={() => void performSave()}
+                                        onRetry={() => void performSaveRef.current()}
                                         onCompare={() => setConflictDialogOpen(true)}
                                     />
                                     <Button variant="ghost" onClick={() => setCancelOpen(true)} disabled={actionBusy}>
@@ -503,7 +526,9 @@ export function AssessmentSheetPage() {
                                         direct={direct}
                                         fieldErrors={fieldErrors}
                                         onDirectChange={(cid, val) => {
-                                            setDirect((prev) => ({ ...prev, [cid]: val }));
+                                            const next = { ...directRef.current, [cid]: val };
+                                            directRef.current = next;
+                                            setDirect(next);
                                             markDirty();
                                         }}
                                     />
@@ -514,6 +539,7 @@ export function AssessmentSheetPage() {
                                                 rows={3}
                                                 value={notes}
                                                 onChange={(e) => {
+                                                    notesRef.current = e.target.value;
                                                     setNotes(e.target.value);
                                                     markDirty();
                                                 }}

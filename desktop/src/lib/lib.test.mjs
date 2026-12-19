@@ -154,3 +154,41 @@ test('flushDraftBeforeFinalize berhenti dengan null bila simpan ulang gagal', as
     });
     assert.equal(rev, null);
 });
+
+test('flushDraftBeforeFinalize meneruskan revisi dan isian terbaru ke simpan kedua tanpa stale closure', async () => {
+    const lockVersionRef = { current: 10 };
+    const notesRef = { current: 'catatan awal' };
+    const dirtyRef = { current: true };
+    const payloads = [];
+
+    const save = async () => {
+        const expectedRevision = lockVersionRef.current;
+        const notes = notesRef.current;
+        payloads.push({ expectedRevision, notes });
+        dirtyRef.current = false;
+
+        // Simulasikan guru mengubah catatan saat simpan pertama sedang berjalan
+        if (payloads.length === 1) {
+            notesRef.current = 'catatan revisi';
+            dirtyRef.current = true;
+            lockVersionRef.current = 11;
+            return 11;
+        }
+        lockVersionRef.current = 12;
+        return 12;
+    };
+
+    const finalRev = await flushDraftBeforeFinalize({
+        getInFlight: () => null,
+        isDirty: () => dirtyRef.current,
+        hasSaveError: () => false,
+        getCurrentRevision: () => lockVersionRef.current,
+        save,
+    });
+
+    assert.equal(finalRev, 12);
+    assert.deepEqual(payloads, [
+        { expectedRevision: 10, notes: 'catatan awal' },
+        { expectedRevision: 11, notes: 'catatan revisi' },
+    ]);
+});
