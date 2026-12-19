@@ -1,5 +1,7 @@
 mod commands;
 #[cfg(test)]
+mod command_tests;
+#[cfg(test)]
 mod contract_tests;
 mod dto;
 mod error;
