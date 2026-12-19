@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+    addDays,
+    compareAyahKeys,
+    formatApproxPages,
+    formatDate,
+    formatDateLong,
+    formatDateShortDay,
+    formatDecimal,
+    formatTime,
+    isoWeekdayOf,
+    monthBounds,
+    parseAyahKey,
+    weekBounds,
+} from './format.ts';
+import { createUlid, isValidUlid } from './ulid.ts';
+import { parseTodayShortcut } from './shortcuts.ts';
+import { formatSaveStatusText, initialSaveState, saveStateReducer } from './saveState.ts';
+
+test('format tanggal dan angka mengikuti konvensi Indonesia', () => {
+    assert.equal(formatDate('2026-12-19'), '19 Des 2026');
+    assert.equal(formatDate(null), '—');
+    assert.equal(formatDateShortDay('2026-12-19'), 'Sab, 19 Des 2026');
+    assert.equal(formatDateLong('2026-12-19'), 'Sabtu, 19 Desember 2026');
+    assert.equal(formatDecimal('87.50', { trimZeros: true }), '87,5');
+    assert.equal(formatDecimal('88.50'), '88,50');
+    assert.equal(formatDecimal('1234.5'), '1.234,5');
+    assert.equal(formatDecimal(null), '—');
+    assert.equal(formatApproxPages('1.5'), '≈ 1,5 hlm');
+    assert.equal(formatApproxPages(null), '—');
+    assert.equal(formatTime(new Date(2026, 11, 19, 6, 52)), '06.52');
+});
+
+test('perhitungan tanggal, pekan, dan kunci ayat', () => {
+    assert.equal(addDays('2026-12-19', 1), '2026-12-20');
+    assert.equal(addDays('2026-12-19', -2), '2026-12-17');
+    assert.deepEqual(weekBounds('2026-12-19', 'monday'), { from: '2026-12-14', to: '2026-12-20' });
+    assert.deepEqual(weekBounds('2026-12-19', 'saturday'), { from: '2026-12-19', to: '2026-12-25' });
+    assert.deepEqual(weekBounds('2026-12-19', 'sunday'), { from: '2026-12-13', to: '2026-12-19' });
+    assert.deepEqual(monthBounds('2026-12-19'), { from: '2026-12-01', to: '2026-12-31' });
+    assert.equal(isoWeekdayOf('2026-12-20'), 7);
+    assert.deepEqual(parseAyahKey('2:255'), { surah: 2, ayah: 255 });
+    assert.equal(parseAyahKey('bukan-ayat'), null);
+    assert.ok(compareAyahKeys('2:255', '3:1') < 0);
+    assert.ok(compareAyahKeys('78:40', '78:5') > 0);
+});
+
+test('pembangkit ULID valid dan unik', () => {
+    const a = createUlid(1766130000000);
+    const b = createUlid(1766130000000);
+    const c = createUlid(1766130000001);
+    assert.ok(isValidUlid(a));
+    assert.ok(isValidUlid(b));
+    assert.ok(isValidUlid(c));
+    assert.notEqual(a, b);
+    assert.ok(b > a);
+    assert.ok(c > b);
+});
+
+test('parser pintasan layar Hari ini mematuhi fokus kotak teks', () => {
+    assert.deepEqual(parseTodayShortcut({ key: 'ArrowDown' }), { type: 'next_student' });
+    assert.deepEqual(parseTodayShortcut({ key: 'ArrowUp' }), { type: 'prev_student' });
+    assert.deepEqual(parseTodayShortcut({ key: 'z' }), { type: 'set_kind', kind: 'ziyadah' });
+    assert.deepEqual(parseTodayShortcut({ key: 'M' }), { type: 'set_kind', kind: 'murajaah' });
+    assert.deepEqual(parseTodayShortcut({ key: 't' }), { type: 'set_kind', kind: 'tasmi' });
+    assert.deepEqual(parseTodayShortcut({ key: '2' }), { type: 'set_fluency_index', index: 1 });
+    assert.deepEqual(parseTodayShortcut({ key: '+' }), { type: 'increment_mistake' });
+    assert.deepEqual(parseTodayShortcut({ key: '-' }), { type: 'decrement_mistake' });
+    assert.deepEqual(parseTodayShortcut({ key: '/' }), { type: 'focus_search' });
+    assert.deepEqual(parseTodayShortcut({ key: 'Enter' }), { type: 'save' });
+    assert.deepEqual(parseTodayShortcut({ key: 'Enter', shiftKey: true }), { type: 'save_and_next' });
+    assert.deepEqual(parseTodayShortcut({ key: 'b', ctrlKey: true, targetTagName: 'INPUT' }), { type: 'toggle_sidebar' });
+
+    // Nonaktif saat di kotak teks kecuali Enter dan Ctrl+B
+    assert.equal(parseTodayShortcut({ key: 'z', targetTagName: 'INPUT' }), null);
+    assert.equal(parseTodayShortcut({ key: 'ArrowDown', targetTagName: 'INPUT' }), null);
+    assert.equal(parseTodayShortcut({ key: '/', targetTagName: 'TEXTAREA' }), null);
+    assert.deepEqual(parseTodayShortcut({ key: 'Enter', targetTagName: 'INPUT' }), { type: 'save' });
+    assert.deepEqual(parseTodayShortcut({ key: 'Enter', shiftKey: true, targetTagName: 'INPUT' }), { type: 'save_and_next' });
+    assert.equal(parseTodayShortcut({ key: 'Enter', targetTagName: 'TEXTAREA' }), null);
+});
+
+test('reducer status simpan otomatis menjaga transisi konflik', () => {
+    let s = initialSaveState;
+    assert.equal(formatSaveStatusText(s), 'Belum ada perubahan');
+    s = saveStateReducer(s, { type: 'CHANGE' });
+    assert.equal(s.phase, 'dirty');
+    s = saveStateReducer(s, { type: 'START_SAVE' });
+    assert.equal(formatSaveStatusText(s), 'Menyimpan…');
+    s = saveStateReducer(s, { type: 'SAVE_SUCCESS', at: '10.42' });
+    assert.equal(formatSaveStatusText(s), 'Tersimpan 10.42');
+    s = saveStateReducer(s, { type: 'SAVE_ERROR', message: 'Gagal tulis' });
+    assert.equal(formatSaveStatusText(s), 'Gagal menyimpan');
+    s = saveStateReducer(s, { type: 'SAVE_CONFLICT', message: 'Draf berubah' });
+    assert.equal(s.phase, 'conflict');
+    // Perubahan lokal tidak menghapus status konflik
+    s = saveStateReducer(s, { type: 'CHANGE' });
+    assert.equal(s.phase, 'conflict');
+    s = saveStateReducer(s, { type: 'RESET_SAVED', at: '10.45' });
+    assert.equal(formatSaveStatusText(s), 'Tersimpan 10.45');
+});

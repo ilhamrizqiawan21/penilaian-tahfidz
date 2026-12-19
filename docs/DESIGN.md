@@ -1,6 +1,6 @@
 # DESIGN.md — Mutaba'ah Tahfidz (desktop)
 
-Versi 1.1 · 19 Desember 2026 · Status: **mockup 01–02 menunggu tinjauan pemilik**. Mockup: [mockup/mutabaah-tahfidz.figcraft](mockup/mutabaah-tahfidz.figcraft), tinjauan [mockup/mutabaah-tahfidz.html](mockup/mutabaah-tahfidz.html).
+Versi 1.1 · 19 Desember 2026 · Status: **disetujui pemilik 19 Des 2026**. Mockup: [mockup/mutabaah-tahfidz.figcraft](mockup/mutabaah-tahfidz.figcraft), tinjauan [mockup/mutabaah-tahfidz.html](mockup/mutabaah-tahfidz.html).
 Mengikuti [arah desain](../../standard-project/standards/design-direction.md) dan [aturan admin panel](../../standard-project/admin-panel-standards/README.md). Kontrak data: [desktop/API.md](desktop/API.md).
 
 ## Arah visual
@@ -119,7 +119,22 @@ Setiap layar data punya keadaan memuat (skeleton baris), kosong (sebab + satu ti
 
 ## Gerbang anti-generik (diisi saat implementasi)
 
-Dijalankan oleh pelaksana frontend sesuai [bagian 7](../../standard-project/standards/design-direction.md#7-gerbang-anti-generik), dengan tangkapan layar terang dan gelap pada 1024 dan 1366 px.
+Diverifikasi 19 Desember 2026 melalui `vite preview` + Playwright (tangkapan layar terang dan gelap pada 1024×640 dan 1366×768) dengan mock IPC sementara di konteks QA (tidak masuk repository).
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Token warna terang dan gelap sesuai tabel | Lulus (`tokens.css` memakai nilai `oklch` persis tabel di atas) |
+| Tanpa deret kartu statistik, gradien, glow, kaca, atau latar krem | Lulus (tidak ada glassmorphism, gradient, glow, atau stat card row) |
+| Oranye (`--accent-attention`) hanya untuk "perlu tindakan" | Lulus (belum setor, perlu diulang, target belum tercapai, penanda kesalahan) |
+| Warna `--chart-1..6` hanya untuk kategori kegiatan | Lulus (Ziyadah, Murajaah, Tasmi', Penilaian, Target, Libur) |
+| Status selalu ikon + kata | Lulus (`StatusBadge` selalu merender ikon Lucide 16 px + label teks) |
+| Pita 30 juz terbaca tanpa warna | Lulus (tinggi ruas berbeda: penuh 100%, setengah 50%, dasar 2–3 px) |
+| Font self-hosted offline tanpa CDN | Lulus (`@fontsource-variable/plus-jakarta-sans` dan `@fontsource/amiri-quran`) |
+| Fokus keyboard terlihat (`outline: 2px`, offset 2 px) | Lulus (`:focus-visible` di `tokens.css`) |
+| Bahasa di layar sesuai tabel | Lulus (tidak ada istilah "Sesi penilaian", "Rubrik", "Backup", "Ciutkan") |
+| Responsif 1024×640 dan 1366×768 | Lulus setelah perbaikan overflow 1024 px (`col-pita` tersembunyi di `<= 1180px`, `.sidebar-nav` scroll vertikal, tombol aksi formulir muat tanpa gulir pada 1366×768) |
+| Tanpa data karangan di kode aplikasi | Lulus (seluruh layar membaca data dari `desktop/src/api/client.ts`) |
+| Pemeriksaan Tauri native langsung | Belum dijalankan di sesi ini (memerlukan kompilasi/jendela native `tauri dev` di lingkungan pemilik) |
 
 ## Bahasa di layar
 
