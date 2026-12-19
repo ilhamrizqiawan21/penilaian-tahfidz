@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
-import { backup_create } from '../../api/client';
+import { backup_create, pick_save_path } from '../../api/client';
 import { describeApiError } from '../../lib/errors';
 import { localTodayISO } from '../../lib/format';
 import { Button, Dialog, Field, InfoBanner, TextInput } from '../../components/ui';
@@ -14,7 +14,6 @@ export function BackupCreateDialog({
     onClose: () => void;
     onCreated: () => void;
 }) {
-    const [path, setPath] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [busy, setBusy] = useState(false);
@@ -23,16 +22,11 @@ export function BackupCreateDialog({
 
     useEffect(() => {
         const timer = window.setTimeout(() => {
-            if (!open) {
-                setPassword('');
-                setConfirmPassword('');
-                return;
-            }
-            setError(null);
-            setFields({});
-            setPath(`/home/cadangan-mutabaah-${localTodayISO()}.mtbackup`);
             setPassword('');
             setConfirmPassword('');
+            if (!open) return;
+            setError(null);
+            setFields({});
         }, 0);
         return () => window.clearTimeout(timer);
     }, [open]);
@@ -41,10 +35,6 @@ export function BackupCreateDialog({
         e.preventDefault();
         setError(null);
         setFields({});
-        if (!path.trim().endsWith('.mtbackup')) {
-            setFields({ path: 'Jalur berkas harus absolut dan berakhiran .mtbackup.' });
-            return;
-        }
         if (password.length < 12) {
             setFields({ password: 'Kata sandi minimal 12 karakter.' });
             return;
@@ -56,7 +46,11 @@ export function BackupCreateDialog({
 
         setBusy(true);
         try {
-            await backup_create({ path: path.trim(), password });
+            const path = await pick_save_path('backup', `mutabaah-${localTodayISO()}.mtbackup`);
+            if (path === null) {
+                return;
+            }
+            await backup_create({ path, password });
             setPassword('');
             setConfirmPassword('');
             onCreated();
@@ -86,7 +80,7 @@ export function BackupCreateDialog({
                                 <LoaderCircle size={16} strokeWidth={1.75} className="spin" aria-hidden="true" />
                                 <span>Mencadangkan…</span>
                             </>
-                        ) : 'Buat cadangan'}
+                        ) : 'Pilih lokasi & simpan'}
                     </Button>
                 </>
             }
@@ -94,23 +88,8 @@ export function BackupCreateDialog({
             <form id="backup-create-form" className="stack-md" onSubmit={(e) => void handleSubmit(e)}>
                 {error && <InfoBanner tone="error">{error}</InfoBanner>}
                 <InfoBanner>
-                    Berkas cadangan dienkripsi dengan kata sandi. Aplikasi tidak menyimpan kata sandi ini; simpan di tempat aman.
+                    Berkas cadangan (.mtbackup) dienkripsi dengan kata sandi. Aplikasi tidak menyimpan kata sandi ini; simpan di tempat aman.
                 </InfoBanner>
-                <Field
-                    label="Lokasi berkas (.mtbackup)"
-                    htmlFor="bk-path"
-                    helper="Sementara isi jalur absolut (pemilih berkas belum tersedia di aplikasi ini)."
-                    error={fields.path}
-                >
-                    <TextInput
-                        id="bk-path"
-                        value={path}
-                        onChange={(e) => setPath(e.target.value)}
-                        placeholder="/jalur/lengkap/cadangan.mtbackup"
-                        disabled={busy}
-                        hasError={Boolean(fields.path)}
-                    />
-                </Field>
                 <Field
                     label="Kata sandi cadangan"
                     htmlFor="bk-pass"

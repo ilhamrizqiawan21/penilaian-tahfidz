@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { HardDriveDownload, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react';
-import { backups_list } from '../../api/client';
+import { backups_list, pick_open_path } from '../../api/client';
 import type { BackupRun, Settings } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
@@ -211,9 +211,16 @@ export function BackupsPage() {
                         </div>
                         <Button
                             variant="secondary"
-                            onClick={() => {
-                                setRestorePath('');
-                                setRestoreOpen(true);
+                            onClick={async () => {
+                                setError(null);
+                                try {
+                                    const chosen = await pick_open_path('backup');
+                                    if (chosen === null) return;
+                                    setRestorePath(chosen);
+                                    setRestoreOpen(true);
+                                } catch (err) {
+                                    setError(describeApiError(err).message);
+                                }
                             }}
                         >
                             Pilih file cadangan…

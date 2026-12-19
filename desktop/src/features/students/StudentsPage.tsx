@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Plus, Search, Users } from 'lucide-react';
-import { student_progress, students_list } from '../../api/client';
-import type { Student, StudentProgress } from '../../api/types';
+import { students_list } from '../../api/client';
+import type { Student, StudentListItem } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
 import {
@@ -16,7 +16,6 @@ import {
     SkeletonRows,
     TextInput,
 } from '../../components/ui';
-import { diffDays, formatApproxPages, formatDayMonth, localTodayISO } from '../../lib/format';
 import { describeApiError } from '../../lib/errors';
 import { StudentDialog } from './StudentDialog';
 import { TransferGroupDialog } from './TransferGroupDialog';
@@ -34,16 +33,15 @@ function nextSuggestedCode(existing: Student[]): string {
 }
 
 export function StudentsPage() {
-    const { groups, activeGroupId, refreshGroups, juzCache, dataVersion } = useApp();
+    const { groups, activeGroupId, refreshGroups, dataVersion } = useApp();
     const [tab, setTab] = useState<'active' | 'archived'>('active');
     const [query, setQuery] = useState('');
-    const [items, setItems] = useState<Student[]>([]);
+    const [items, setItems] = useState<StudentListItem[]>([]);
     const [nextCursor, setNextCursor] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-    const [progressMap, setProgressMap] = useState<Record<string, StudentProgress>>({});
 
     const [addOpen, setAddOpen] = useState(false);
     const [transferOpen, setTransferOpen] = useState(false);
@@ -84,41 +82,6 @@ export function StudentsPage() {
         return () => window.clearTimeout(timer);
     }, [loadStudents, query, dataVersion]);
 
-    // Muat progres ringkas nyata tiap santri untuk kolom hafalan terakhir, total, dan setor terakhir
-    useEffect(() => {
-        const missing = items.filter((s) => !progressMap[s.id] && !s.archived).map((s) => s.id);
-        if (missing.length === 0) return;
-        let cancelled = false;
-        const run = async () => {
-            const batch = 6;
-            for (let i = 0; i < missing.length; i += batch) {
-                const slice = missing.slice(i, i + batch);
-                const results = await Promise.all(
-                    slice.map(async (id) => {
-                        try {
-                            const prog = await student_progress({ studentId: id, weeks: 1 });
-                            return [id, prog] as const;
-                        } catch {
-                            return null;
-                        }
-                    }),
-                );
-                if (cancelled) return;
-                const updates: Record<string, StudentProgress> = {};
-                for (const r of results) {
-                    if (r) updates[r[0]] = r[1];
-                }
-                if (Object.keys(updates).length > 0) {
-                    setProgressMap((prev) => ({ ...prev, ...updates }));
-                }
-            }
-        };
-        void run();
-        return () => {
-            cancelled = true;
-        };
-    }, [items, progressMap]);
-
     // Pintasan '/' untuk fokus kotak cari
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
@@ -131,14 +94,6 @@ export function StudentsPage() {
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
     }, []);
-
-    const todayIso = localTodayISO();
-    const lateStudents = useMemo(() => {
-        return items.filter((s) => {
-            const last = progressMap[s.id]?.lastZiyadah?.loggedOn;
-            return last && diffDays(last, todayIso) > 2;
-        });
-    }, [items, progressMap, todayIso]);
 
     const toggleSelect = (id: string) => {
         setSelectedIds((prev) => {
@@ -254,60 +209,49 @@ export function StudentsPage() {
                                     )}
                                     <th className="col-right" style={{ width: 42 }}>No</th>
                                     <th>Nama santri</th>
-                                    <th style={{ width: 80 }}>Kode</th>
-                                    <th style={{ width: 150 }}>Wali santri</th>
-                                    <th style={{ width: 156 }}>Hafalan terakhir</th>
-                                    <th style={{ width: 128 }}>Hafalan 30 juz</th>
-                                    <th style={{ width: 92 }}>Total hafal</th>
-                                    <th style={{ width: 110 }}>Setor terakhir</th>
+                                    <th style={{ width: 88 }}>Kode</th>
+                                    <th style={{ width: 160 }}>Halaqah</th>
+                                    <th style={{ width: 180 }}>Wali santri</th>
+                                    <th style={{ width: 140 }}>Hafalan 30 juz</th>
+                                    <th className="col-right" style={{ width: 96 }}></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {items.map((s, idx) => {
-                                    const prog = progressMap[s.id];
-                                    const lastLogDate = prog?.lastZiyadah?.loggedOn ?? prog?.lastMurajaah?.loggedOn ?? null;
-                                    const daysGap = lastLogDate ? diffDays(lastLogDate, todayIso) : null;
-                                    const isLate = daysGap !== null && daysGap > 2;
-                                    return (
-                                        <tr key={s.id} className={selectedIds.has(s.id) ? 'is-selected' : undefined}>
-                                            {tab === 'active' && (
-                                                <td>
-                                                    <input
-                                                        type="checkbox"
-                                                        aria-label={`Pilih ${s.name}`}
-                                                        checked={selectedIds.has(s.id)}
-                                                        onChange={() => toggleSelect(s.id)}
-                                                        style={{ width: 16, height: 16, accentColor: 'var(--primary)' }}
-                                                    />
-                                                </td>
-                                            )}
-                                            <td className="col-right col-muted tnum">{idx + 1}</td>
-                                            <td className="col-name">
-                                                <Link
-                                                    to={`/students/${s.id}`}
-                                                    style={{ color: 'inherit', textDecoration: 'none' }}
-                                                >
-                                                    {s.name}
-                                                </Link>
-                                            </td>
-                                            <td className="col-muted tnum">{s.code}</td>
-                                            <td>{s.guardianName || '—'}</td>
-                                            <td className="tnum">{prog?.lastZiyadah?.summary.label ?? '—'}</td>
+                                {items.map((s, idx) => (
+                                    <tr key={s.id} className={selectedIds.has(s.id) ? 'is-selected' : undefined}>
+                                        {tab === 'active' && (
                                             <td>
-                                                <JuzStrip juzMap={prog?.juzMap ?? juzCache[s.id]} size="mini" />
+                                                <input
+                                                    type="checkbox"
+                                                    aria-label={`Pilih ${s.name}`}
+                                                    checked={selectedIds.has(s.id)}
+                                                    onChange={() => toggleSelect(s.id)}
+                                                    style={{ width: 16, height: 16, accentColor: 'var(--primary)' }}
+                                                />
                                             </td>
-                                            <td className="tnum nowrap">
-                                                {prog ? formatApproxPages(prog.uniquePages) : '—'}
-                                            </td>
-                                            <td
-                                                className="tnum nowrap"
-                                                style={isLate ? { color: 'var(--accent-attention)', fontWeight: 500 } : lastLogDate === todayIso ? undefined : { color: 'var(--muted-foreground)' }}
+                                        )}
+                                        <td className="col-right col-muted tnum">{idx + 1}</td>
+                                        <td className="col-name">
+                                            <Link
+                                                to={`/students/${s.id}`}
+                                                style={{ color: 'inherit', textDecoration: 'none' }}
                                             >
-                                                {lastLogDate ? formatDayMonth(lastLogDate, todayIso) : '—'}
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
+                                                {s.name}
+                                            </Link>
+                                        </td>
+                                        <td className="col-muted tnum">{s.code}</td>
+                                        <td>{s.groups.map((g) => g.name).join(', ') || '—'}</td>
+                                        <td>{s.guardianName || '—'}</td>
+                                        <td>
+                                            <JuzStrip juzMap={s.juzMap} size="mini" />
+                                        </td>
+                                        <td className="col-right">
+                                            <Link to={`/students/${s.id}`} className="btn-link">
+                                                Profil
+                                            </Link>
+                                        </td>
+                                    </tr>
+                                ))}
                             </tbody>
                         </table>
                     </div>
@@ -324,12 +268,6 @@ export function StudentsPage() {
                         </div>
                     )}
                 </section>
-            )}
-
-            {tab === 'active' && lateStudents.length > 0 && (
-                <p className="helper-footer">
-                    {lateStudents.length} santri belum setor lebih dari 2 hari berturut-turut (ditandai oranye).
-                </p>
             )}
 
             <StudentDialog

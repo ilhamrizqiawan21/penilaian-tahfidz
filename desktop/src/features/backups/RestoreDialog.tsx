@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
-import { restore_confirm, restore_preview } from '../../api/client';
+import { pick_open_path, restore_confirm, restore_preview } from '../../api/client';
 import type { RestorePreview } from '../../api/types';
 import { describeApiError } from '../../lib/errors';
 import { Button, Dialog, Field, InfoBanner, TextInput } from '../../components/ui';
@@ -51,11 +51,22 @@ export function RestoreDialog({
         return () => window.clearTimeout(timer);
     }, [open, initialPath]);
 
+    const handlePickFile = async () => {
+        setError(null);
+        try {
+            const chosen = await pick_open_path('backup');
+            if (chosen === null) return;
+            setPath(chosen);
+        } catch (err) {
+            setError(describeApiError(err).message);
+        }
+    };
+
     const handlePreview = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
         if (!path.trim()) {
-            setError('Isi jalur absolut berkas cadangan (.mtbackup).');
+            setError('Pilih berkas cadangan (.mtbackup) terlebih dahulu.');
             return;
         }
         if (!password) {
@@ -102,7 +113,7 @@ export function RestoreDialog({
             open={open}
             onClose={onClose}
             closeDisabled={busy}
-            title={preview ? 'Pulihkan data dari cadangan?' : 'Pilih file cadangan'}
+            title={preview ? 'Pulihkan data dari cadangan?' : 'Pulihkan dari file cadangan'}
             maxWidth={460}
             actions={
                 preview ? (
@@ -124,7 +135,7 @@ export function RestoreDialog({
                 ) : (
                     <>
                         <Button variant="ghost" onClick={onClose} disabled={busy}>Batal</Button>
-                        <Button type="submit" form="restore-preview-form" variant="primary" disabled={busy}>
+                        <Button type="submit" form="restore-preview-form" variant="primary" disabled={busy || !path.trim()}>
                             {busy ? (
                                 <>
                                     <LoaderCircle size={16} strokeWidth={1.75} className="spin" aria-hidden="true" />
@@ -140,18 +151,20 @@ export function RestoreDialog({
 
             {!preview ? (
                 <form id="restore-preview-form" className="stack-md" onSubmit={(e) => void handlePreview(e)}>
-                    <Field
-                        label="Lokasi berkas cadangan (.mtbackup)"
-                        htmlFor="rs-path"
-                        helper="Sementara isi jalur absolut (pemilih berkas belum tersedia di aplikasi ini)."
-                    >
-                        <TextInput
-                            id="rs-path"
-                            value={path}
-                            onChange={(e) => setPath(e.target.value)}
-                            placeholder="/jalur/lengkap/cadangan.mtbackup"
-                            disabled={busy}
-                        />
+                    <Field label="Berkas cadangan (.mtbackup)">
+                        <div className="row-inline" style={{ gap: 8 }}>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                                <TextInput
+                                    value={path}
+                                    readOnly
+                                    placeholder="Belum ada berkas dipilih"
+                                    disabled={busy}
+                                />
+                            </div>
+                            <Button variant="secondary" disabled={busy} onClick={() => void handlePickFile()}>
+                                Pilih…
+                            </Button>
+                        </div>
                     </Field>
                     <Field label="Kata sandi cadangan" htmlFor="rs-pass">
                         <TextInput
@@ -166,7 +179,7 @@ export function RestoreDialog({
                 </form>
             ) : (
                 <div className="stack-md">
-                    <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }} className="tnum">
+                    <p style={{ fontSize: 13, color: 'var(--muted-foreground)', wordBreak: 'break-all' }} className="tnum">
                         Berkas: {path} · skema versi {preview.manifest.schemaVersion} · aplikasi {preview.manifest.appVersion}
                     </p>
                     <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>

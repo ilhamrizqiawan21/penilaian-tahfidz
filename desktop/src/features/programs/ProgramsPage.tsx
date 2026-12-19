@@ -362,7 +362,9 @@ export function ProgramsPage() {
                                                 <tr key={`${r.start}-${r.end}-${i}`}>
                                                     <td className="col-right col-muted tnum">{i + 1}</td>
                                                     <td className="col-name tnum">{label}</td>
-                                                    <td className="col-right col-muted tnum">—</td>
+                                                    <td className="col-right tnum">
+                                                        {currentVersion.rangeAyahCounts[i] ?? '—'}
+                                                    </td>
                                                 </tr>
                                             );
                                         })}

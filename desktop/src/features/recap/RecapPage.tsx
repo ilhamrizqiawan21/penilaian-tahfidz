@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ChartColumn, CircleCheck, CircleDashed, Download } from 'lucide-react';
-import { halaqah_recap, reports_export_csv } from '../../api/client';
+import { halaqah_recap, pick_save_path, reports_export_csv } from '../../api/client';
 import type { HalaqahRecap } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
 import {
     Button,
-    Dialog,
     EmptyState,
     ErrorState,
     Field,
@@ -34,8 +33,6 @@ export function RecapPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const [exportOpen, setExportOpen] = useState(false);
-    const [exportPath, setExportPath] = useState(`/home/rekap-tahfidz-${today}.csv`);
     const [exportBusy, setExportBusy] = useState(false);
     const [exportMsg, setExportMsg] = useState<string | null>(null);
     const [exportErr, setExportErr] = useState<string | null>(null);
@@ -76,20 +73,21 @@ export function RecapPage() {
         return () => window.clearTimeout(timer);
     }, [loadRecap, dataVersion]);
 
-    const handleExport = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleExport = async () => {
+        if (exportBusy) return;
         setExportErr(null);
         setExportMsg(null);
-        if (!exportPath.trim().endsWith('.csv')) {
-            setExportErr('Jalur berkas harus absolut dan berakhiran .csv.');
-            return;
-        }
         setExportBusy(true);
         try {
+            const defaultName = `rekap-halaqah-${bounds.to.slice(0, 7)}.csv`;
+            const path = await pick_save_path('csv', defaultName);
+            if (path === null) {
+                return;
+            }
             const res = await reports_export_csv({
                 from: bounds.from,
                 to: bounds.to,
-                path: exportPath.trim(),
+                path,
             });
             setExportMsg(`Berhasil mengekspor ${res.rows} baris ke ${res.path}`);
         } catch (err) {
@@ -123,18 +121,18 @@ export function RecapPage() {
                         />
                         <Button
                             variant="secondary"
+                            disabled={exportBusy}
                             icon={<Download size={16} strokeWidth={1.75} aria-hidden="true" />}
-                            onClick={() => {
-                                setExportErr(null);
-                                setExportMsg(null);
-                                setExportOpen(true);
-                            }}
+                            onClick={() => void handleExport()}
                         >
-                            Unduh CSV
+                            {exportBusy ? 'Menyimpan…' : 'Unduh CSV'}
                         </Button>
                     </>
                 }
             />
+
+            {exportErr && <InfoBanner tone="error">{exportErr}</InfoBanner>}
+            {exportMsg && <InfoBanner>{exportMsg}</InfoBanner>}
 
             {mode === 'custom' && (
                 <div className="row-inline" style={{ gap: 12, flexWrap: 'wrap' }}>
@@ -271,39 +269,6 @@ export function RecapPage() {
                     </p>
                 </>
             )}
-
-            <Dialog
-                open={exportOpen}
-                onClose={() => setExportOpen(false)}
-                closeDisabled={exportBusy}
-                title="Unduh laporan penilaian (CSV)"
-                maxWidth={440}
-                actions={
-                    <>
-                        <Button variant="ghost" onClick={() => setExportOpen(false)} disabled={exportBusy}>Tutup</Button>
-                        <Button type="submit" form="export-csv-form" variant="primary" disabled={exportBusy}>
-                            {exportBusy ? 'Mengekspor…' : 'Simpan CSV'}
-                        </Button>
-                    </>
-                }
-            >
-                <form id="export-csv-form" className="stack-md" onSubmit={(e) => void handleExport(e)}>
-                    {exportErr && <InfoBanner tone="error">{exportErr}</InfoBanner>}
-                    {exportMsg && <InfoBanner>{exportMsg}</InfoBanner>}
-                    <Field
-                        label="Lokasi berkas (.csv)"
-                        htmlFor="csv-path"
-                        helper="Sementara isi jalur absolut (pemilih berkas belum tersedia)."
-                    >
-                        <TextInput
-                            id="csv-path"
-                            value={exportPath}
-                            onChange={(e) => setExportPath(e.target.value)}
-                            disabled={exportBusy}
-                        />
-                    </Field>
-                </form>
-            </Dialog>
         </AppShell>
     );
 }

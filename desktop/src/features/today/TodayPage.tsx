@@ -51,9 +51,6 @@ export function TodayPage() {
         setActiveDate,
         surahs,
         fluencyLevels,
-        juzCache,
-        loadJuzMaps,
-        invalidateJuzMap,
         dataVersion,
     } = useApp();
 
@@ -99,12 +96,6 @@ export function TodayPage() {
         return () => window.clearTimeout(timer);
     }, [loadBoard, dataVersion]);
 
-    // Muat peta 30 juz nyata secara bertahap untuk baris yang terlihat
-    useEffect(() => {
-        if (!board || board.rows.length === 0) return;
-        loadJuzMaps(board.rows.map((r) => r.student.id));
-    }, [board, loadJuzMaps]);
-
     const filteredRows = useMemo(() => {
         if (!board) return [];
         const q = query.trim().toLowerCase();
@@ -124,7 +115,6 @@ export function TodayPage() {
     }, [board, selectedId, filteredRows]);
 
     const handleSaved = useCallback(async (studentId: string, advanceNext: boolean) => {
-        invalidateJuzMap(studentId);
         try {
             const res = await today_board({
                 date: activeDate,
@@ -144,7 +134,7 @@ export function TodayPage() {
         } catch (err) {
             setError(describeApiError(err).message);
         }
-    }, [activeDate, activeGroupId, filteredRows, invalidateJuzMap]);
+    }, [activeDate, activeGroupId, filteredRows]);
 
     // Pintasan keyboard layar Hari ini
     useEffect(() => {
@@ -323,7 +313,7 @@ export function TodayPage() {
                                                         {row.lastZiyadah ? row.lastZiyadah.label : '—'}
                                                     </td>
                                                     <td className="col-pita">
-                                                        <JuzStrip juzMap={juzCache[row.student.id]} size="mini" />
+                                                        <JuzStrip juzMap={row.juzMap} size="mini" />
                                                     </td>
                                                     <td>{rowStatusBadge(row)}</td>
                                                 </tr>

@@ -105,15 +105,16 @@ export function JuzStrip({
     size?: 'mini' | 'large' | 'print';
     showLegend?: boolean;
 }) {
-    const items: JuzStatus[] = juzMap && juzMap.length === 30
-        ? juzMap
+    const hasData = Boolean(juzMap && juzMap.length === 30);
+    const items: JuzStatus[] = hasData
+        ? (juzMap as JuzStatus[])
         : Array.from({ length: 30 }, (_, i) => ({ juz: i + 1, percent: 0, status: 'none' }));
 
     const memorizedCount = items.filter((x) => x.status === 'memorized').length;
     const partialCount = items.filter((x) => x.status === 'partial').length;
-    const ariaLabel = juzMap
+    const ariaLabel = hasData
         ? `Hafalan 30 juz: ${memorizedCount} hafal, ${partialCount} sebagian`
-        : 'Memuat peta hafalan 30 juz';
+        : 'Hafalan 30 juz: belum tersedia';
 
     return (
         <div className={size === 'large' ? 'stack-md' : undefined}>
@@ -121,7 +122,7 @@ export function JuzStrip({
                 className={['juz-strip', size === 'large' ? 'is-large' : '', size === 'print' ? 'is-print' : ''].filter(Boolean).join(' ')}
                 role="img"
                 aria-label={ariaLabel}
-                style={juzMap ? undefined : { opacity: 0.45 }}
+                style={hasData ? undefined : { opacity: 0.45 }}
             >
                 {items.map((item) => {
                     const isMajor = item.juz === 1 || item.juz % 5 === 0;
@@ -130,9 +131,9 @@ export function JuzStrip({
                         : item.status === 'partial'
                             ? 'juz-bar is-partial'
                             : 'juz-bar';
-                    const title = juzMap
+                    const title = hasData
                         ? `Juz ${item.juz}: ${item.status === 'memorized' ? 'Hafal' : item.status === 'partial' ? `Sebagian (${item.percent}%)` : 'Belum'}`
-                        : `Juz ${item.juz}`;
+                        : `Juz ${item.juz}: belum tersedia`;
                     return (
                         <div key={item.juz} className="juz-cell" title={title}>
                             <div className="juz-bar-slot">
