@@ -103,7 +103,7 @@ export function RestoreDialog({
             open={open}
             onClose={onClose}
             closeDisabled={busy}
-            title={preview ? 'Pulihkan data dari cadangan?' : 'Pulihkan dari file cadangan'}
+            title={preview ? 'Pulihkan data dari cadangan?' : 'Pulihkan dari berkas cadangan'}
             maxWidth={460}
             actions={
                 preview ? (
@@ -170,7 +170,7 @@ export function RestoreDialog({
             ) : (
                 <div className="stack-md">
                     <p style={{ fontSize: 13, color: 'var(--muted-foreground)', wordBreak: 'break-all' }} className="tnum">
-                        Berkas: {path} · skema versi {preview.manifest.schemaVersion} · aplikasi {preview.manifest.appVersion}
+                        Berkas: {path} · dibuat dengan aplikasi versi {preview.manifest.appVersion}
                     </p>
                     <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
                         <table className="data-table">
@@ -178,7 +178,7 @@ export function RestoreDialog({
                                 <tr>
                                     <th>Data</th>
                                     <th className="col-right" style={{ width: 84 }}>Sekarang</th>
-                                    <th className="col-right" style={{ width: 84 }}>Dari file</th>
+                                    <th className="col-right" style={{ width: 84 }}>Dari berkas</th>
                                 </tr>
                             </thead>
                             <tbody>

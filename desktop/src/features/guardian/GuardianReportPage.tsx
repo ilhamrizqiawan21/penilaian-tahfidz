@@ -330,7 +330,7 @@ export function GuardianReportPage() {
                         {waText || 'Pilih santri untuk menyiapkan teks WhatsApp.'}
                     </pre>
                     <p className="helper-footer">
-                        Teks disalin ke papan klip setelah Anda menekan tombol salin. Aplikasi tidak mengirim pesan sendiri.
+                        Salin teks ini, lalu tempel di percakapan WhatsApp dengan wali. Aplikasi tidak mengirim pesan sendiri.
                     </p>
                 </Card>
             </div>

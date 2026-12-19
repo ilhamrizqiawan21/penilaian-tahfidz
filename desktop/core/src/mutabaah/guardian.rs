@@ -84,13 +84,17 @@ const BULAN: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
 ];
 /// Tanggal untuk teks wali, mis. "19 Des 2026".
-fn tanggal(d: NaiveDate) -> String {
+pub(crate) fn tanggal(d: NaiveDate) -> String {
     format!("{} {} {}", d.day(), BULAN[d.month0() as usize], d.year())
 }
 /// Angka desimal kanonik ke gaya Indonesia tanpa nol berlebih: "1.40" → "1,4", "40" → "40".
-fn angka(n: &str) -> String {
+pub(crate) fn angka(n: &str) -> String {
     let n = if n.contains('.') { n.trim_end_matches('0').trim_end_matches('.') } else { n };
     n.replace('.', ",")
+}
+/// Periode laporan, mis. "14 Des 2026 sampai 20 Des 2026".
+pub(crate) fn rentang(a: NaiveDate, b: NaiveDate) -> String {
+    if a == b { tanggal(a) } else { format!("{} sampai {}", tanggal(a), tanggal(b)) }
 }
 pub fn guardian_text(c: &Connection, s: &str, from: &str, to: &str) -> Result<Text> {
     let (a, b) = period(from, to)?;
@@ -99,7 +103,7 @@ pub fn guardian_text(c: &Connection, s: &str, from: &str, to: &str) -> Result<Te
     let mut lines = vec![
         g.institution_name.clone(),
         format!("Rekap hafalan {}", g.student.name),
-        if a == b { tanggal(a) } else { format!("{} sampai {}", tanggal(a), tanggal(b)) },
+        rentang(a, b),
         String::new(),
         format!("Ziyadah: {} ayat (≈ {} halaman)", t.ziyadah_ayahs, angka(&t.ziyadah_pages)),
         format!("Murajaah: ≈ {} halaman", angka(&t.murajaah_pages)),

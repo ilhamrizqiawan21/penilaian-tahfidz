@@ -63,7 +63,7 @@ export function BackupsPage() {
 
     const opLabel = (op: BackupRun['operation']) => {
         if (op === 'restore') return 'Pemulihan';
-        if (op === 'auto') return 'Cadangan pra-pulih';
+        if (op === 'auto') return 'Cadangan sebelum pemulihan';
         return 'Cadangan';
     };
 
@@ -88,7 +88,7 @@ export function BackupsPage() {
                                 : 'Belum ada cadangan data yang selesai'}
                         </div>
                         <div style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                            {latestOk?.filePath || 'Berkas terenkripsi dengan kata sandi (.mtbackup)'}
+                            {latestOk?.filePath || 'Berkas cadangan dikunci dengan kata sandi'}
                         </div>
                     </div>
                     <Button
@@ -202,11 +202,11 @@ export function BackupsPage() {
                         />
                     </Card>
 
-                    <Card title="Pulihkan dari file">
+                    <Card title="Pulihkan dari berkas">
                         <div className="row-inline" style={{ alignItems: 'flex-start', gap: 8 }}>
                             <TriangleAlert size={16} strokeWidth={1.75} style={{ color: 'var(--warning)', flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
                             <p style={{ fontSize: 13 }}>
-                                Memulihkan akan mengganti seluruh data sekarang dengan isi file cadangan. Sebelum mulai, aplikasi menampilkan isi file dan meminta Anda mengetik GANTI DATA.
+                                Memulihkan akan mengganti seluruh data sekarang dengan isi berkas cadangan. Sebelum mulai, aplikasi menampilkan isi berkas dan meminta Anda mengetik GANTI DATA.
                             </p>
                         </div>
                         <Button
@@ -223,7 +223,7 @@ export function BackupsPage() {
                                 }
                             }}
                         >
-                            Pilih file cadangan…
+                            Pilih berkas cadangan…
                         </Button>
                     </Card>
                 </div>

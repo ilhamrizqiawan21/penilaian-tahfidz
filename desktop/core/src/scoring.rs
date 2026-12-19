@@ -202,7 +202,7 @@ fn computed_raw(criterion: &Criterion, input: &ScoreInput, own: &[Deduction], mo
             let field = format!("direct.{}", criterion.id);
             match input.direct.get(&criterion.id).filter(|value| !value.is_empty()) {
                 Some(value) => parse_in_range(value, criterion, &field).map(Some),
-                None if mode == Mode::Final => Err(ValidationError::new(field, "Nilai langsung wajib diisi sebelum finalisasi.")),
+                None if mode == Mode::Final => Err(ValidationError::new(field, "Isi nilai ini sebelum menyimpan hasil.")),
                 None => Ok(None),
             }
         }
@@ -218,7 +218,7 @@ fn effective_raw(criterion: &Criterion, input: &ScoreInput, raw: Decimal) -> Res
         return Ok(raw);
     };
     if over.reason.trim().is_empty() {
-        return Err(ValidationError::new(format!("overrides.{}.reason", criterion.id), "Alasan override wajib diisi."));
+        return Err(ValidationError::new(format!("overrides.{}.reason", criterion.id), "Alasan mengubah nilai wajib diisi."));
     }
     parse_in_range(&over.raw, criterion, &format!("overrides.{}.raw", criterion.id))
 }
@@ -247,11 +247,11 @@ fn collect_deductions(events: &[ScoringEvent], criteria: &[Criterion]) -> Result
 
     for event in events {
         if event.id.is_empty() {
-            return Err(ValidationError::new("events", "Setiap kejadian memerlukan ID stabil."));
+            return Err(ValidationError::new("events", "Tanda kesalahan tidak lengkap. Hapus lalu tandai ulang."));
         }
         if let Some(previous) = seen.get(event.id.as_str()) {
             if *previous != event {
-                return Err(ValidationError::new("events", "ID kejadian yang sama tidak boleh memiliki isi berbeda."));
+                return Err(ValidationError::new("events", "Ada tanda kesalahan yang tercatat ganda. Hapus lalu tandai ulang."));
             }
             continue;
         }
@@ -261,7 +261,7 @@ fn collect_deductions(events: &[ScoringEvent], criteria: &[Criterion]) -> Result
             continue;
         }
         let Some((owner, rule)) = rules.get(rule_id.as_str()).filter(|(owner, _)| owner == criterion_id) else {
-            return Err(ValidationError::new("events", "Aturan kesalahan tidak sesuai dengan kriteria."));
+            return Err(ValidationError::new("events", "Jenis kesalahan ini tidak ada di kriteria nilai yang dipakai."));
         };
         result.entry((*owner).to_string()).or_default().push(Deduction {
             event_id: event.id.clone(),
@@ -284,7 +284,7 @@ fn grade_for(total: Decimal, bands: &[GradeBand]) -> Option<String> {
 }
 
 fn parse_in_range(value: &str, criterion: &Criterion, field: &str) -> Result<Decimal, ValidationError> {
-    let error = || ValidationError::new(field, "Nilai harus berada dalam skala kriteria.");
+    let error = || ValidationError::new(field, "Nilai di luar rentang kriteria ini.");
     if !is_plain_decimal(value) {
         return Err(error());
     }

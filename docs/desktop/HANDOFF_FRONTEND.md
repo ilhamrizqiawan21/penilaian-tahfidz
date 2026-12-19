@@ -36,7 +36,7 @@ const firstPage = await students_list({ limit: 50 });
 | 07 Cadangan data | backups_list, backup_create, restore_preview, restore_confirm |
 | 08 Daftar penilaian | assessments_list, assessment_create_draft, assessment_get, students_list, activity_types_list, rubrics_list, rubric_get, reports_overview, reports_export_csv |
 | 09 Al-Qur’an | quran_surahs, quran_juz, quran_page, quran_ayahs, quran_attribution |
-| 10 Rekap hafalan | groups_list, halaqah_recap, halaqah_recap_export_csv, student_progress |
+| 10 Rekap hafalan | groups_list, halaqah_recap, halaqah_recap_export, student_progress |
 | 11 Kelompok halaqah | groups_list, group_create, group_update, group_archive, group_restore, students_list, student_update |
 | 12 Kurikulum hafalan | programs_list, program_get, program_create, program_version_update, program_version_publish, program_version_clone, program_archive, program_enroll, enrollment_transfer, enrollment_end, quran_range_summary |
 | 13 Kalender libur | calendar_get, off_day_set, off_day_remove, weekly_off_days_set |
@@ -67,5 +67,5 @@ const firstPage = await students_list({ limit: 50 });
 - Peta Hafalan 30 juz sudah ada di `today_board.rows[].juzMap` dan `students_list.items[].juzMap`; tidak perlu memanggil `student_progress` per santri untuk daftar. Jumlah ayat per baris kurikulum ada di `ProgramVersion.rangeAyahCounts`.
 - Ambil halaman berikutnya dengan cursor dari nextCursor sampai null. Gunakan groupIds pada student_update untuk mengubah keanggotaan.
 - Cetak rekap wali melalui window.print(). Penyalinan teks ke WhatsApp memerlukan tindakan guru.
-- Pilih berkas lewat `pick_save_path('backup' | 'csv', namaBawaan)` dan `pick_open_path('backup')` dari client.ts (plugin dialog Tauri; izin `dialog:allow-save` dan `dialog:allow-open`). Keduanya mengembalikan jalur absolut atau `null` bila guru membatalkan, dan `pick_save_path` menambahkan ekstensi yang hilang. Kegagalan membuka dialog dilempar sebagai `ApiError` berkode `io`. Jangan simpan kata sandi. Tampilkan jumlah data saat ini dan masuk, minta guru mengetik GANTI DATA lalu kirim stagingId dan kata sandi. Setelah berhasil, muat ulang seluruh data.
+- Pilih berkas lewat `pick_save_path('backup' | 'csv' | 'xlsx' | 'pdf', namaBawaan)` dan `pick_open_path('backup')` dari client.ts (plugin dialog Tauri; izin `dialog:allow-save` dan `dialog:allow-open`). Keduanya mengembalikan jalur absolut atau `null` bila guru membatalkan, dan `pick_save_path` menambahkan ekstensi yang hilang. Kegagalan membuka dialog dilempar sebagai `ApiError` berkode `io`. Jangan simpan kata sandi. Tampilkan jumlah data saat ini dan masuk, minta guru mengetik GANTI DATA lalu kirim stagingId dan kata sandi. Setelah berhasil, muat ulang seluruh data.
 - Uji klien dengan `node --experimental-strip-types src/api/client.test.mjs` dari desktop (diuji dengan Node 22.23.4). Simulasi IPC memeriksa nama dan argumen terhadap registrasi Rust serta penanganan error. Jalankan juga `npm run check`.

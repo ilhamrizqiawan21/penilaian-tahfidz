@@ -1,6 +1,6 @@
 [package]
 name = "tahfidz_core"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 
 [dependencies]
@@ -19,9 +19,14 @@ rusqlite = { version = "0.44.0", features = ["bundled"] }
 rust_decimal = "1.43.0"
 serde = { version = "1.0.230", features = ["derive"] }
 thiserror = "2.0.21"
+rust_xlsxwriter = "0.106.0"
+krilla = { version = "0.8.2", default-features = false, features = ["simple-text"] }
+rustybuzz = "0.20"
 
 [dev-dependencies]
+calamine = "0.40.0"
 rust_decimal_macros = "1.40.0"
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 # Compression, hashing and JSON dominate the backup tests; optimize them in debug builds.
 [profile.dev.package."*"]

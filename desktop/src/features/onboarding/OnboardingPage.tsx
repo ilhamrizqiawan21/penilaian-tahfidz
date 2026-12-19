@@ -204,7 +204,7 @@ export function OnboardingPage() {
                     <span style={{ fontSize: 16, fontWeight: 700 }}>Mutaba’ah Tahfidz</span>
                 </div>
                 <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                    Persiapan sekali saja, sekitar dua menit.
+                    Persiapan ini cukup sekali di awal.
                 </p>
 
                 <ol className="stack-sm" style={{ marginTop: 8 }}>
@@ -300,7 +300,7 @@ export function OnboardingPage() {
                             ) : setup?.quran === 'ready' ? (
                                 <div className="stack-md">
                                     <InfoBanner>
-                                        114 surah dan 6.236 ayat teks mushaf sudah terverifikasi dan siap digunakan tanpa internet.
+                                        Mushaf lengkap 114 surah dan 6.236 ayat sudah siap dibaca tanpa internet.
                                     </InfoBanner>
                                     <div className="row-between">
                                         <span />
@@ -314,7 +314,7 @@ export function OnboardingPage() {
                                         <span>Sedang memuat dan memeriksa teks Al-Qur’an…</span>
                                     </div>
                                     <p className="helper-footer">
-                                        Proses ini hanya berjalan sekali saat aplikasi pertama dibuka.
+                                        Hanya dilakukan sekali, saat aplikasi pertama dibuka.
                                     </p>
                                 </div>
                             )}
@@ -412,7 +412,7 @@ export function OnboardingPage() {
                                 />
                             </Field>
                             <InfoBanner>
-                                Kata sandi cadangan diminta langsung saat Anda mencadangkan atau memulihkan berkas di menu Cadangan data. Aplikasi tidak pernah menyimpan kata sandi tersebut.
+                                Anda membuat kata sandi saat mencadangkan data. Aplikasi tidak menyimpannya, jadi catat di tempat aman.
                             </InfoBanner>
                             <div className="row-between" style={{ paddingTop: 8 }}>
                                 <Button variant="ghost" onClick={() => setStep(2)} disabled={busy}>Kembali</Button>

@@ -88,7 +88,7 @@ export function BackupCreateDialog({
             <form id="backup-create-form" className="stack-md" onSubmit={(e) => void handleSubmit(e)}>
                 {error && <InfoBanner tone="error">{error}</InfoBanner>}
                 <InfoBanner>
-                    Berkas cadangan (.mtbackup) dienkripsi dengan kata sandi. Aplikasi tidak menyimpan kata sandi ini; simpan di tempat aman.
+                    Berkas cadangan dikunci dengan kata sandi. Aplikasi tidak menyimpan kata sandi ini, jadi catat di tempat aman. Tanpa kata sandi, cadangan tidak bisa dibuka.
                 </InfoBanner>
                 <Field
                     label="Kata sandi cadangan"

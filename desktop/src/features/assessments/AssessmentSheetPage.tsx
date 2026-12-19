@@ -26,7 +26,6 @@ import {
     Textarea,
 } from '../../components/ui';
 import { describeApiError } from '../../lib/errors';
-import { QURAN_SOURCE } from '../../lib/quranSource';
 import { formatDate, formatTime } from '../../lib/format';
 import { flushDraftBeforeFinalize, initialSaveState, saveStateReducer } from '../../lib/saveState';
 import { createUlid } from '../../lib/ulid';
@@ -163,7 +162,7 @@ export function AssessmentSheetPage() {
             } catch (err) {
                 const adv = describeApiError(err);
                 if (adv.code === 'conflict') {
-                    // Pertahankan isian lokal dan simpan salinan terbaru untuk dibandingkan
+                    // Pertahankan isian saya dan simpan salinan terbaru untuk dibandingkan
                     const incoming = adv.current as AssessmentWork | undefined;
                     if (incoming) setConflictCurrent(incoming);
                     dispatchSave({ type: 'SAVE_CONFLICT', message: adv.message });
@@ -462,7 +461,7 @@ export function AssessmentSheetPage() {
                         <InfoBanner tone="warning">
                             <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
                                 <span>
-                                    Draf diubah di tempat lain. Isian lokal Anda tetap aman dan tidak ditimpa.
+                                    Draf ini sudah diubah di tempat lain. Isian Anda di sini tetap aman.
                                 </span>
                                 <Button variant="secondary" size="sm" onClick={() => setConflictDialogOpen(true)}>
                                     Bandingkan dan muat ulang
@@ -569,10 +568,6 @@ export function AssessmentSheetPage() {
                                     </Button>
                                 </div>
                             )}
-
-                            <p style={{ fontSize: 11, color: 'var(--muted-foreground)', textAlign: 'center', paddingTop: 8 }}>
-                                {QURAN_SOURCE}
-                            </p>
                         </section>
 
                         <div className="stack-lg">
@@ -694,12 +689,12 @@ export function AssessmentSheetPage() {
                     <Dialog
                         open={conflictDialogOpen}
                         onClose={() => setConflictDialogOpen(false)}
-                        title="Perbedaan versi draf"
+                        title="Draf tersimpan berbeda dengan isian Anda"
                         maxWidth={500}
                         actions={
                             <>
                                 <Button variant="ghost" onClick={() => setConflictDialogOpen(false)}>
-                                    Pertahankan isian lokal
+                                    Pertahankan isian saya
                                 </Button>
                                 <Button
                                     variant="primary"
@@ -712,17 +707,17 @@ export function AssessmentSheetPage() {
                                         }
                                     }}
                                 >
-                                    Muat ulang dari data terbaru
+                                    Pakai draf tersimpan
                                 </Button>
                             </>
                         }
                     >
                         <div className="stack-sm" style={{ fontSize: 13 }}>
                             <p style={{ color: 'var(--muted-foreground)' }}>
-                                Versi lokal Anda memiliki {annotations.filter((a) => a.active).length} tanda kesalahan aktif, sedangkan versi terbaru di penyimpanan memiliki {conflictCurrent?.annotations.filter((a) => a.active).length ?? '—'} tanda (revisi {conflictCurrent?.lockVersion ?? '—'}).
+                                Isian Anda memiliki {annotations.filter((a) => a.active).length} tanda kesalahan. {conflictCurrent && `Draf tersimpan memiliki ${conflictCurrent.annotations.filter((a) => a.active).length} tanda.`}
                             </p>
                             <p>
-                                Memuat ulang akan mengganti isian lokal dengan versi terbaru.
+                                Bila memakai draf tersimpan, isian Anda di sini akan hilang.
                             </p>
                         </div>
                     </Dialog>

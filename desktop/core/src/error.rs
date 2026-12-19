@@ -10,11 +10,11 @@ pub enum CoreError {
     Conflict { current: serde_json::Value },
     #[error("{0}")]
     InvalidState(String),
-    #[error("Referensi Al-Qur’an belum siap.")]
+    #[error("Teks Al-Qur’an belum siap.")]
     QuranNotReady,
     #[error("Berkas tidak dapat dibaca atau ditulis.")]
     Io(#[from] std::io::Error),
-    #[error("Database tidak dapat diakses.")]
+    #[error("Data aplikasi tidak dapat dibuka.")]
     Sqlite(#[from] rusqlite::Error),
     #[error("Data tersimpan tidak dapat dibaca.")]
     Json(#[from] serde_json::Error),

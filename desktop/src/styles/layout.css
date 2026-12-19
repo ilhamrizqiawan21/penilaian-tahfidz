@@ -51,17 +51,10 @@
 }
 
 .brand-mark {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 16px;
+  display: block;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
-}
-
-.brand-mark-bar {
-  width: 3px;
-  border-radius: 1px;
-  background: var(--primary);
 }
 
 .sidebar-nav {
@@ -315,6 +308,7 @@
 /* ---------- Page header ---------- */
 .page-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
@@ -322,6 +316,7 @@
 }
 
 .page-header-text {
+  flex: 1 1 240px;
   display: flex;
   flex-direction: column;
   gap: 4px;

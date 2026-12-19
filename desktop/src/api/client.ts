@@ -157,8 +157,9 @@ export const reports_student = (input: T.ReportFilter & { studentId: string }) =
     call<T.StudentReport>('reports_student', input);
 export const reports_export_csv = (input: T.ReportFilter & { path: string }) =>
     call<{ path: string, rows: number }>('reports_export_csv', input);
-export const halaqah_recap_export_csv = (input: { groupId: string, from: T.DateString, to: T.DateString, path: string }) =>
-    call<{ path: string, rows: number }>('halaqah_recap_export_csv', input);
+/** Jalur berakhiran .xlsx menghasilkan Excel, .pdf menghasilkan PDF. */
+export const halaqah_recap_export = (input: { groupId: string, from: T.DateString, to: T.DateString, path: string }) =>
+    call<{ path: string, rows: number }>('halaqah_recap_export', input);
 
 export const backups_list = () => call<T.BackupRun[]>('backups_list');
 export const backup_create = (input: T.BackupInput) => call<T.BackupRun>('backup_create', input);
@@ -168,11 +169,13 @@ export const restore_confirm = (input: T.RestoreConfirm) => call<T.BackupRun>('r
 export const getAppInfo = app_info;
 
 /** Jenis berkas yang dipilih guru lewat dialog bawaan sistem. */
-export type FileKind = 'backup' | 'csv';
+export type FileKind = 'backup' | 'csv' | 'xlsx' | 'pdf';
 
 const FILE_FILTERS: Record<FileKind, { name: string, extensions: string[] }> = {
     backup: { name: 'Cadangan Mutaba’ah Tahfidz', extensions: ['mtbackup'] },
     csv: { name: 'Lembar CSV', extensions: ['csv'] },
+    xlsx: { name: 'Lembar Excel', extensions: ['xlsx'] },
+    pdf: { name: 'Dokumen PDF', extensions: ['pdf'] },
 };
 
 async function dialog<Result>(command: string, run: () => Promise<Result>): Promise<Result> {

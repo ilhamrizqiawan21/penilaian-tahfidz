@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { ChartColumn, CircleCheck, CircleDashed, Download } from 'lucide-react';
-import { halaqah_recap, halaqah_recap_export_csv, pick_save_path } from '../../api/client';
+import { ChartColumn, CircleCheck, CircleDashed, FileSpreadsheet, FileText } from 'lucide-react';
+import { halaqah_recap, halaqah_recap_export, pick_save_path } from '../../api/client';
 import type { HalaqahRecap } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
@@ -19,6 +19,7 @@ import {
 import { formatApproxPages, localTodayISO, monthBounds, periodLabel, weekBounds } from '../../lib/format';
 import { describeApiError } from '../../lib/errors';
 
+type ExportFormat = 'xlsx' | 'pdf';
 type RangeMode = 'week' | 'month' | 'custom';
 
 export function RecapPage() {
@@ -33,7 +34,7 @@ export function RecapPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const [exportBusy, setExportBusy] = useState(false);
+    const [exporting, setExporting] = useState<ExportFormat | null>(null);
     const [exportMsg, setExportMsg] = useState<string | null>(null);
     const [exportErr, setExportErr] = useState<string | null>(null);
 
@@ -73,18 +74,18 @@ export function RecapPage() {
         return () => window.clearTimeout(timer);
     }, [loadRecap, dataVersion]);
 
-    const handleExport = async () => {
-        if (exportBusy || !effectiveGroupId) return;
+    const handleExport = async (format: ExportFormat) => {
+        if (exporting || !effectiveGroupId) return;
         setExportErr(null);
         setExportMsg(null);
-        setExportBusy(true);
+        setExporting(format);
         try {
-            const defaultName = `rekap-hafalan-${bounds.from}-sampai-${bounds.to}.csv`;
-            const path = await pick_save_path('csv', defaultName);
+            const defaultName = `rekap-hafalan-${bounds.from}-sampai-${bounds.to}.${format}`;
+            const path = await pick_save_path(format, defaultName);
             if (path === null) {
                 return;
             }
-            const res = await halaqah_recap_export_csv({
+            const res = await halaqah_recap_export({
                 groupId: effectiveGroupId,
                 from: bounds.from,
                 to: bounds.to,
@@ -94,13 +95,15 @@ export function RecapPage() {
         } catch (err) {
             setExportErr(describeApiError(err).message);
         } finally {
-            setExportBusy(false);
+            setExporting(null);
         }
     };
 
     const groupName = groups.find((g) => g.id === effectiveGroupId)?.name ?? 'Belum ada halaqah';
     const targetedRows = recap?.rows.filter((r) => r.targetAyahs !== null && r.targetAyahs > 0) ?? [];
     const metCount = targetedRows.filter((r) => r.ziyadahAyahs >= (r.targetAyahs ?? 0)).length;
+
+    const exportDisabled = exporting !== null || loading || !recap || recap.rows.length === 0;
 
     return (
         <AppShell crumbs={[{ label: 'Laporan' }, { label: 'Rekap hafalan' }]}>
@@ -122,11 +125,19 @@ export function RecapPage() {
                         />
                         <Button
                             variant="secondary"
-                            disabled={exportBusy || !recap || recap.rows.length === 0}
-                            icon={<Download size={16} strokeWidth={1.75} aria-hidden="true" />}
-                            onClick={() => void handleExport()}
+                            disabled={exportDisabled}
+                            icon={<FileSpreadsheet size={16} strokeWidth={1.75} aria-hidden="true" />}
+                            onClick={() => void handleExport('xlsx')}
                         >
-                            {exportBusy ? 'Menyimpan…' : 'Unduh CSV'}
+                            {exporting === 'xlsx' ? 'Menyimpan…' : 'Unduh Excel'}
+                        </Button>
+                        <Button
+                            variant="secondary"
+                            disabled={exportDisabled}
+                            icon={<FileText size={16} strokeWidth={1.75} aria-hidden="true" />}
+                            onClick={() => void handleExport('pdf')}
+                        >
+                            {exporting === 'pdf' ? 'Menyimpan…' : 'Unduh PDF'}
                         </Button>
                     </>
                 }
