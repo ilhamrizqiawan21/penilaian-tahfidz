@@ -26,8 +26,11 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let data_path = app.path().app_data_dir()?.join(DATABASE_FILE);
-            let conn = tahfidz_core::db::open(&data_path)?;
+            let mut conn = tahfidz_core::db::open(&data_path)?;
             let ready = tahfidz_core::settings::quran_ready(&conn)?;
+            if ready {
+                tahfidz_core::seed::ensure(&mut conn)?;
+            }
             app.manage(AppState::new(conn, data_path));
             if !ready {
                 let handle = app.handle().clone();
@@ -74,6 +77,25 @@ pub fn run() {
             commands::quran::quran_ayahs,
             commands::quran::quran_range_summary,
             commands::quran::quran_attribution,
+            commands::students::students_list,
+            commands::students::student_get,
+            commands::students::student_create,
+            commands::students::student_update,
+            commands::students::student_archive,
+            commands::students::student_restore,
+            commands::students::groups_list,
+            commands::students::group_create,
+            commands::students::group_update,
+            commands::students::group_archive,
+            commands::students::activity_types_list,
+            commands::students::activity_type_create,
+            commands::students::activity_type_update,
+            commands::students::activity_type_archive,
+            commands::students::fluency_levels_list,
+            commands::students::fluency_level_create,
+            commands::students::fluency_level_update,
+            commands::students::fluency_level_archive,
+            commands::students::fluency_levels_reorder,
         ])
         .run(tauri::generate_context!())
         .expect("aplikasi Mutaba'ah Tahfidz gagal dijalankan");

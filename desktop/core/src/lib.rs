@@ -7,7 +7,9 @@ pub mod error;
 pub mod ids;
 pub mod quran;
 pub mod scoring;
+pub mod seed;
 pub mod settings;
+pub mod students;
 pub mod time;
 pub mod validation;
 

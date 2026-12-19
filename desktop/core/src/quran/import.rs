@@ -41,7 +41,7 @@ fn partitions(doc: &Document, tag: &str, size: usize) -> Result<BTreeMap<(i32, i
 }
 pub fn install(c: &mut Connection, text: &str, xml: &str) -> Result<()> {
     if settings::quran_ready(c)? {
-        return Ok(());
+        return crate::seed::ensure(c);
     }
     let checksum = |data: &str| {
         Sha256::digest(data)
@@ -89,7 +89,7 @@ pub fn install(c: &mut Connection, text: &str, xml: &str) -> Result<()> {
     }
     db::tx::write(c, |tx| {
         if settings::quran_ready(tx)? {
-            return Ok(());
+            return crate::seed::master(tx);
         }
         let dataset = ids::new();
         let edition = ids::new();
@@ -154,6 +154,6 @@ pub fn install(c: &mut Connection, text: &str, xml: &str) -> Result<()> {
             "UPDATE quran_datasets SET validation_status='active' WHERE id=?",
             [dataset],
         )?;
-        Ok(())
+        crate::seed::master(tx)
     })
 }

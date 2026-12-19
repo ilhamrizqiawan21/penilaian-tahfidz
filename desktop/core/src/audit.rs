@@ -44,13 +44,18 @@ fn describe(entity: &str, action: &str) -> (&'static str, String) {
     let (category, subject) = match entity {
         "recitation_log" | "recitation_target" => ("recitation", "Setoran"),
         "assessment_record" => ("assessment", "Penilaian"),
-        "student" | "group_membership" => ("student", "Data santri"),
+        "student" => ("student", "Data santri"),
+        "group_membership" => ("student", "Keanggotaan halaqah"),
+        "study_groups" => ("student", "Halaqah"),
+        "activity_types" => ("settings", "Jenis kegiatan"),
+        "fluency_levels" => ("settings", "Tingkat kelancaran"),
         "backup" => ("backup", "Cadangan"),
         "calendar" => ("settings", "Kalender libur"),
         _ => ("settings", "Pengaturan"),
     };
     let verb = match action {
         "created" => "ditambahkan",
+        "archived" => "diarsipkan",
         "removed" => "dihapus",
         "voided" => "dibatalkan",
         "restored" => "dipulihkan",
