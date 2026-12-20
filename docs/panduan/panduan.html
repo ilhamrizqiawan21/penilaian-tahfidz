@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Panduan Mutaba'ah Tahfidz 1.0.0</title>
+<style>
+@font-face{font-family:PJS;src:url(../../desktop/node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2);font-weight:200 800}
+@page{size:A4;margin:17mm 18mm 18mm;@bottom-center{content:counter(page);font:9pt sans-serif;color:#565d57}}
+body{font:10.5pt/1.55 PJS,sans-serif;color:#162018;margin:0;word-spacing:.08em}
+h1{font-size:25pt;line-height:1.2;margin:12px 0 6px}
+h2{font-size:15.5pt;line-height:1.3;margin:26px 0 8px;break-after:avoid}
+h3{font-size:11.5pt;margin:16px 0 4px;break-after:avoid}
+p{margin:0 0 8px}ul,ol{margin:0 0 10px;padding-left:20px}li{margin-bottom:4px;break-inside:avoid}
+a{color:#007f35}.muted{color:#565d57}
+figure{margin:12px 0 14px;break-inside:avoid}figure img{width:100%;display:block;border:1px solid #dce1dd;border-radius:6px}
+.kecil img{width:70%}figcaption{font-size:9pt;color:#565d57;margin-top:5px}
+table{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:10pt}tr{break-inside:avoid}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #dce1dd;vertical-align:top}
+.note{border:1px solid #7b837c;border-radius:6px;padding:9px 12px;margin:10px 0 14px;break-inside:avoid}
+.toc{columns:2;margin-top:10px}.toc a{text-decoration:none}
+.baru{break-before:page;margin-top:0}
+kbd{font:9pt PJS,sans-serif;border:1px solid #7b837c;border-radius:4px;padding:1px 6px;white-space:nowrap}
+</style></head><body>
+<img src="../images/logo.svg" width="64" height="64" alt="">
+<h1>Panduan Mutaba'ah Tahfidz</h1>
+<p class="muted">Versi 1.0.0 untuk Windows 64-bit</p>
+<p>Aplikasi ini membantu guru tahfidz mencatat setoran harian, menilai hafalan, dan menyiapkan rekap untuk wali santri. Aplikasi berjalan tanpa internet, dan data santri hanya tersimpan di komputer Anda.</p>
+<ol class="toc">
+<li><a href="#pasang">Memasang aplikasi</a></li><li><a href="#awal">Persiapan pertama</a></li><li><a href="#santri">Halaqah, santri, dan target</a></li><li><a href="#setoran">Mencatat setoran harian</a></li><li><a href="#nilai">Menilai hafalan</a></li><li><a href="#rekap">Membuat rekap</a></li><li><a href="#atur">Libur, kurikulum, dan pengaturan</a></li><li><a href="#cadang">Mencadangkan data</a></li><li><a href="#baru">Memperbarui dan pindah komputer</a></li><li><a href="#masalah">Bila ada masalah</a></li></ol>
+
+<h2 id="pasang">1. Memasang aplikasi</h2>
+<ol>
+<li>Ekstrak berkas zip: klik kanan, lalu pilih <b>Extract All</b>.</li>
+<li>Buka <b>Mutabaah Tahfidz_1.0.0_x64-setup.exe</b>.</li>
+<li>Bila muncul "Windows protected your PC", klik <b>More info</b>, lalu <b>Run anyway</b>. Peringatan ini muncul karena installer belum ditandatangani secara digital.</li>
+<li>Ikuti petunjuk sampai selesai, lalu buka <b>Mutabaah Tahfidz</b>.</li></ol>
+<p>Pemasangan mungkin memerlukan internet untuk mengunduh WebView2 dari Microsoft. Setelah terpasang, aplikasi bisa dipakai tanpa internet.</p>
+
+<h2 id="awal">2. Persiapan pertama</h2>
+<p>Saat pertama dibuka, aplikasi memandu Anda melalui empat langkah. Bahasa Indonesia atau Bahasa Melayu juga bisa dipilih di layar ini.</p>
+<ol>
+<li><b>Menyiapkan mushaf.</b> Tunggu sampai teks 114 surah selesai dimuat.</li>
+<li><b>Nama guru dan lembaga.</b> Nama ini tertulis di rekap untuk wali. Periksa juga zona waktu dan awal pekan.</li>
+<li><b>Pengingat cadangan.</b> Pilih 3 hari, 7 hari, atau tidak diingatkan.</li>
+<li><b>Halaqah pertama.</b> Isi nama halaqah dan santri pertama, atau kosongkan dulu. Biarkan pilihan kriteria nilai awal tercentang supaya Anda bisa langsung menilai.</li></ol>
+<p>Nama guru, lembaga, zona waktu, dan pengingat bisa diubah lagi di <b>Pengaturan</b>.</p>
+
+<h2 id="santri" class="baru">3. Halaqah, santri, dan target</h2>
+<h3>Menambah halaqah</h3>
+<p>Buka <b>Kelompok halaqah</b>, klik <b>Buat halaqah baru</b>, isi namanya, lalu simpan.</p>
+<h3>Menambah santri</h3>
+<p>Buka <b>Santri</b>, lalu klik <b>Tambah santri</b>. Nama wajib diisi. Kode terisi otomatis dan boleh diganti. Pilih halaqahnya, lalu isi data wali bila ada.</p>
+<h3>Mengatur target</h3>
+<p>Klik nama santri untuk membuka profilnya, lalu klik <b>Ubah</b> pada kartu <b>Target</b>. Target bisa berupa ziyadah atau murajaah, dalam ayat atau halaman, per hari atau per pekan.</p>
+<h3>Santri pindah atau keluar</h3>
+<p>Untuk memindahkan santri, pilih namanya di daftar, lalu pindahkan ke halaqah tujuan. Untuk santri yang berhenti, buka profilnya dan pilih <b>Tandai keluar</b>. Riwayat setoran dan penilaiannya tetap tersimpan.</p>
+<figure><img src="../images/profil-santri.png" alt="Profil santri"><figcaption>Profil santri berisi hafalan 30 juz, grafik ziyadah, target, dan riwayat. Semua nama dan nilai pada gambar di panduan ini adalah data contoh. Pilihan bahasa di bagian atas layar belum tampak pada gambar.</figcaption></figure>
+
+<h2 id="setoran" class="baru">4. Mencatat setoran harian</h2>
+<figure class="kecil"><img src="../images/hari-ini.png" alt="Layar Hari ini"><figcaption>Layar Hari ini: daftar santri di kiri, formulir setoran di kanan.</figcaption></figure>
+<ol>
+<li>Buka <b>Hari ini</b>. Bila perlu, pilih halaqah di bagian atas.</li>
+<li>Klik nama santri.</li>
+<li>Pilih jenis setoran: <b>Ziyadah</b> (hafalan baru), <b>Murajaah</b> (mengulang), atau <b>Tasmi'</b>.</li>
+<li>Isi ayat mulai dan ayat selesai.</li>
+<li>Pilih kelancaran, isi jumlah salah, dan tambahkan catatan bila perlu.</li>
+<li>Klik <b>Simpan &amp; lanjut</b> untuk menyimpan dan pindah ke santri yang belum setor, atau <b>Simpan</b> untuk tetap di santri ini.</li></ol>
+<p>Untuk mencatat setoran hari sebelumnya, pindahkan tanggal dengan panah di bagian atas.</p>
+<p><b>Salah mencatat?</b> Klik <b>Batalkan</b> pada setoran itu dan tulis alasannya, lalu catat ulang. Setoran yang dibatalkan tidak dihitung di rekap, tetapi tetap ada di riwayat perubahan.</p>
+<h3>Pintasan papan ketik di layar Hari ini</h3>
+<p>Selain <kbd>Enter</kbd> dan <kbd>Shift</kbd> + <kbd>Enter</kbd>, pintasan ini tidak bekerja saat kursor berada di kotak isian.</p>
+<table><tr><th>Tombol</th><th>Kegunaan</th></tr>
+<tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Pindah santri</td></tr>
+<tr><td><kbd>Z</kbd> <kbd>M</kbd> <kbd>T</kbd></td><td>Ziyadah, murajaah, tasmi'</td></tr>
+<tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Pilihan kelancaran pertama, kedua, ketiga</td></tr>
+<tr><td><kbd>+</kbd> <kbd>-</kbd></td><td>Tambah atau kurangi jumlah salah</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Simpan</td></tr>
+<tr><td><kbd>Shift</kbd> + <kbd>Enter</kbd></td><td>Simpan &amp; lanjut</td></tr>
+<tr><td><kbd>/</kbd></td><td>Cari santri</td></tr></table>
+
+<h2 id="nilai" class="baru">5. Menilai hafalan</h2>
+<p>Menu <b>Penilaian</b> dipakai untuk ujian atau tasmi' yang diberi nilai. Setoran harian cukup dicatat di <b>Hari ini</b>.</p>
+<figure><img src="../images/lembar-penilaian.png" alt="Lembar penilaian"><figcaption>Lembar penilaian: klik kata yang salah, dan nilainya berkurang otomatis.</figcaption></figure>
+<ol>
+<li>Buka <b>Penilaian</b>, lalu klik <b>Mulai penilaian</b>.</li>
+<li>Pilih santri, kegiatan, kriteria nilai, dan rentang ayat, lalu klik <b>Buka lembar penilaian</b>.</li>
+<li>Simak bacaan santri. Klik kata yang salah, lalu pilih jenis kesalahannya. Untuk kesalahan satu ayat, klik nomor ayatnya.</li>
+<li>Salah menandai? Klik <b>Urungkan</b> atau tekan <kbd>Ctrl</kbd> + <kbd>Z</kbd>.</li>
+<li>Bila ada kriteria yang nilainya diisi langsung, isi di panel kanan.</li>
+<li>Klik <b>Selesai dan simpan nilai</b>.</li></ol>
+<p>Penilaian yang belum selesai tersimpan sebagai draf dan bisa dilanjutkan dari daftar Penilaian.</p>
+<p><b>Mengubah nilai yang sudah selesai:</b> buka penilaiannya, pilih <b>Ubah nilai (revisi)</b>, lalu tulis alasannya. Nilai lama tetap berlaku sampai revisi selesai disimpan.</p>
+<h3>Mengatur kriteria nilai</h3>
+<p>Buka <b>Kriteria nilai</b> untuk mengubah jenis kesalahan, poin potongan, batas lulus, dan predikat. Simpan sebagai draf, periksa, lalu klik <b>Terbitkan versi</b>. Hanya kriteria yang sudah terbit yang bisa dipakai menilai. Nilai yang sudah selesai tetap memakai versi lama.</p>
+
+<h2 id="rekap" class="baru">6. Membuat rekap</h2>
+<h3>Rekap untuk wali</h3>
+<ol>
+<li>Buka profil santri, lalu pilih <b>Rekap untuk wali</b>. Profil juga bisa dibuka dari <b>Rekap hafalan</b> dengan mengeklik nama santri.</li>
+<li>Pilih periode dan bagian yang ingin dimuat.</li>
+<li>Klik <b>Cetak atau simpan PDF</b>, atau <b>Salin teks WhatsApp</b> lalu tempel di percakapan dengan wali. Aplikasi tidak mengirim pesan sendiri.</li></ol>
+<figure><img src="../images/rekap-wali.png" alt="Rekap untuk wali"><figcaption>Rekap untuk wali dengan pratinjau cetak dan teks WhatsApp.</figcaption></figure>
+<h3>Rekap satu halaqah</h3>
+<p>Buka <b>Rekap hafalan</b>, pilih halaqah dan periode, lalu klik <b>Unduh Excel</b> atau <b>Unduh PDF</b>. Di layar ini juga terlihat siapa yang belum mencapai target ziyadah.</p>
+
+<h2 id="atur" class="baru">7. Libur, kurikulum, dan pengaturan</h2>
+<ul>
+<li><b>Kalender libur:</b> atur libur pekanan dan tambahkan libur khusus. Hari libur tidak dihitung pada hari setor dan target harian.</li>
+<li><b>Kurikulum hafalan:</b> susun urutan rentang ayat, klik <b>Terbitkan versi</b>, lalu daftarkan santri. Menu ini boleh dilewati bila tidak diperlukan.</li>
+<li><b>Al-Qur'an:</b> baca mushaf per halaman, atau cari berdasarkan surah dan juz.</li>
+<li><b>Pengaturan:</b> ubah nama guru, zona waktu, awal pekan, tema terang atau gelap, ukuran huruf ayat, penutup rekap wali, jenis kegiatan, dan tingkat kelancaran.</li>
+<li><b>Bahasa:</b> ganti antara Bahasa Indonesia dan Bahasa Melayu di bagian atas layar. Rekap, teks WhatsApp, Excel, dan PDF ikut berganti.</li></ul>
+
+<h2 id="cadang">8. Mencadangkan data</h2>
+<p>Data hanya ada di komputer ini. Bila komputer rusak atau hilang, cadangan adalah satu-satunya cara mengembalikannya.</p>
+<ol>
+<li>Buka <b>Cadangan data</b>, lalu klik <b>Cadangkan sekarang</b>.</li>
+<li>Buat kata sandi minimal 12 karakter.</li>
+<li>Pilih lokasi penyimpanan. Simpan juga salinannya di flashdisk.</li></ol>
+<div class="note"><b>Catat kata sandinya di tempat aman.</b> Aplikasi tidak menyimpan kata sandi ini. Tanpa kata sandi, cadangan tidak bisa dibuka oleh siapa pun.</div>
+<h3>Mengembalikan data</h3>
+<ol>
+<li>Di <b>Cadangan data</b>, pilih pemulihan dari berkas, lalu pilih berkas <b>.mtbackup</b>.</li>
+<li>Masukkan kata sandinya dan klik <b>Periksa isi cadangan</b>.</li>
+<li>Bandingkan jumlah datanya, ketik <b>GANTI DATA</b>, lalu klik <b>Ganti data</b>.</li></ol>
+<p>Pemulihan mengganti <b>seluruh</b> data yang ada sekarang, bukan menggabungkannya.</p>
+
+<h2 id="baru">9. Memperbarui dan pindah komputer</h2>
+<p><b>Memperbarui:</b> buat cadangan, tutup aplikasi, lalu pasang versi terbaru dari <a href="https://github.com/ilhamrizqiawan21/penilaian-tahfidz/releases/latest">halaman unduhan</a>. Bila memperbarui dari versi 0.2.0, periksa zona waktu di <b>Pengaturan &gt; Umum</b>, karena pemasangan lama tetap memakai zona Jakarta.</p>
+<p><b>Pindah komputer:</b> buat cadangan di komputer lama, pasang aplikasi di komputer baru, selesaikan persiapan pertama, lalu kembalikan data dari berkas cadangan.</p>
+
+<h2 id="masalah" class="baru">10. Bila ada masalah</h2>
+<table><tr><th>Masalah</th><th>Yang bisa dilakukan</th></tr>
+<tr><td>Windows menahan installer</td><td>Klik <b>More info</b>, lalu <b>Run anyway</b>.</td></tr>
+<tr><td>Pemasangan berhenti saat mengunduh WebView2</td><td>Sambungkan ke internet, lalu jalankan installer lagi.</td></tr>
+<tr><td>Tanggal atau jam tidak sesuai</td><td>Periksa jam komputer, lalu zona waktu di <b>Pengaturan &gt; Umum</b>.</td></tr>
+<tr><td>Kriteria nilai tidak muncul saat menilai</td><td>Buka <b>Kriteria nilai</b> dan terbitkan versinya.</td></tr>
+<tr><td>Lupa kata sandi cadangan</td><td>Cadangan itu tidak bisa dibuka. Selama data di komputer masih ada, buat cadangan baru.</td></tr></table>
+<p>Untuk bertanya atau melapor, hubungi Ilham Rizqiawan, S.Pd. lewat WhatsApp <a href="https://wa.me/62895802329062">0895802329062</a> atau <a href="https://ilham.didzacorp.com/">ilham.didzacorp.com</a>. Laporan juga bisa ditulis di <a href="https://github.com/ilhamrizqiawan21/penilaian-tahfidz/issues">halaman Issues</a>. Halaman itu terbuka untuk umum, jadi jangan tulis nama atau data santri.</p>
+<p class="muted" style="margin-top:18px;font-size:9pt">© 2026 Ilham Rizqiawan, S.Pd. Aplikasi berlisensi MIT dan boleh dibagikan secara bebas. Teks Al-Qur'an: Tanzil Project (tanzil.net), CC BY 3.0. Teksnya tidak boleh diubah dan sumbernya harus disebut.</p>
+</body></html>
