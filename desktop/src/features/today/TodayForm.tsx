@@ -7,8 +7,9 @@ import { describeApiError } from '../../lib/errors';
 import { formatApproxPages, formatDayMonth, formatDecimal, makeAyahKey, parseAyahKey } from '../../lib/format';
 import { Button, Field, InfoBanner, SegmentedControl, Select, Stepper, Textarea, TextInput } from '../../components/ui';
 import { VoidRecitationDialog } from './VoidRecitationDialog';
+import { msg, t, translateMessage } from '../../i18n';
 
-const KIND_LABEL: Record<RecitationKind, string> = { ziyadah: 'Ziyadah', murajaah: 'Murajaah', tasmi: 'Tasmi’' };
+const KIND_LABEL: Record<RecitationKind, string> = { ziyadah: msg('Ziyadah'), murajaah: msg('Murajaah'), tasmi: msg('Tasmi’') };
 
 export type TodayFormHandle = {
     setKind: (kind: RecitationKind) => void;
@@ -116,19 +117,19 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
         const eNum = Number(endAyah);
         if (!Number.isInteger(sNum) || sNum < 1 || !Number.isInteger(eNum) || eNum < 1) {
             setSummary(null);
-            setRangeError('Nomor ayat harus berupa bilangan bulat positif.');
+            setRangeError(t('Nomor ayat harus berupa bilangan bulat positif.'));
             return;
         }
         const sMeta = surahs.find((s) => s.number === startSurah);
         const eMeta = surahs.find((s) => s.number === endSurah);
         if (sMeta && sNum > sMeta.ayahCount) {
             setSummary(null);
-            setRangeError(`Ayat ${sMeta.nameLocal} hanya sampai ${sMeta.ayahCount}.`);
+            setRangeError(t('Ayat {0} hanya sampai {1}.', sMeta.nameLocal, sMeta.ayahCount));
             return;
         }
         if (eMeta && eNum > eMeta.ayahCount) {
             setSummary(null);
-            setRangeError(`Ayat ${eMeta.nameLocal} hanya sampai ${eMeta.ayahCount}.`);
+            setRangeError(t('Ayat {0} hanya sampai {1}.', eMeta.nameLocal, eMeta.ayahCount));
             return;
         }
 
@@ -165,7 +166,7 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
         const sNum = Number(startAyah);
         const eNum = Number(endAyah);
         if (!Number.isInteger(sNum) || sNum < 1 || !Number.isInteger(eNum) || eNum < 1) {
-            setFieldErrors({ range: 'Isi nomor ayat yang sah.' });
+            setFieldErrors({ range: t('Isi nomor ayat yang sah.') });
             return;
         }
 
@@ -190,7 +191,7 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                 notes: notes.trim() || null,
             });
             pendingRequestId.current = null;
-            setFeedback('Setoran tersimpan.');
+            setFeedback(t('Setoran tersimpan.'));
             setNotes('');
             setMistakes(0);
             onSaved(row.student.id, advanceNext);
@@ -234,17 +235,17 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
     const activeTodayLogs = row.todayLogs.filter((l) => !l.voided);
     const primaryTarget = row.targets.find((t) => t.target.kind === 'ziyadah') ?? row.targets[0];
     const lastLogged = row.lastZiyadah
-        ? `Setoran terakhir ${formatDayMonth(row.lastZiyadah.loggedOn, date)}`
-        : 'Belum ada riwayat ziyadah';
+        ? t('Setoran terakhir {0}', formatDayMonth(row.lastZiyadah.loggedOn, date))
+        : t('Belum ada riwayat ziyadah');
 
     const helperText = rangeError
         ? undefined
         : summary
-            ? `${summary.ayahCount} ayat · ${formatApproxPages(summary.pageCount)}`
-            : nextHint ?? undefined;
+            ? t('{0} ayat · {1}', summary.ayahCount, formatApproxPages(summary.pageCount))
+            : nextHint ? translateMessage(nextHint) : undefined;
 
     return (
-        <aside className="card today-form-card" aria-label={`Formulir setoran ${row.student.name}`}>
+        <aside className="card today-form-card" aria-label={t('Formulir setoran {0}', row.student.name)}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <h2 style={{ fontSize: 16, fontWeight: 600 }}>{row.student.name}</h2>
                 <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }} className="tnum">
@@ -254,13 +255,13 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                     <p className="row-inline tnum" style={{ fontSize: 12, gap: 6, marginTop: 4 }}>
                         <Target size={15} strokeWidth={1.75} style={{ color: 'var(--chart-5)', flexShrink: 0 }} aria-hidden="true" />
                         <span style={{ color: 'var(--muted-foreground)' }}>
-                            Target {primaryTarget.target.period === 'week' ? 'pekan ini' : 'hari ini'}
+                            {t('Target')} {primaryTarget.target.period === 'week' ? t('pekan ini') : t('hari ini')}
                         </span>
                         <span style={{ fontWeight: 600 }}>
-                            {primaryTarget.target.kind === 'ziyadah' ? 'Ziyadah' : 'Murajaah'}{' '}
-                            {formatDecimal(primaryTarget.achieved, { trimZeros: true })} dari{' '}
+                            {primaryTarget.target.kind === 'ziyadah' ? t('Ziyadah') : t('Murajaah')}{' '}
+                            {formatDecimal(primaryTarget.achieved, { trimZeros: true })} {t('dari')}{' '}
                             {formatDecimal(primaryTarget.target.amount, { trimZeros: true })}{' '}
-                            {primaryTarget.target.unit === 'ayah' ? 'ayat' : 'hlm'}
+                            {primaryTarget.target.unit === 'ayah' ? t('ayat') : t('hlm')}
                         </span>
                     </p>
                 )}
@@ -268,9 +269,9 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
 
             {activeTodayLogs.length > 0 && (
                 <div className="today-logged">
-                    <span className="today-logged-title">Sudah dicatat pada tanggal ini</span>
+                    <span className="today-logged-title">{t('Sudah dicatat pada tanggal ini')}</span>
                     {activeTodayLogs.map((l) => {
-                        const label = `${KIND_LABEL[l.kind]} · ${l.summary.label}`;
+                        const label = `${t(KIND_LABEL[l.kind])} · ${l.summary.label}`;
                         return (
                             <div key={l.id} className="today-logged-row">
                                 <span className="tnum">{label}</span>
@@ -279,7 +280,7 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                                     size="sm"
                                     onClick={() => setVoidTarget({ id: l.id, label: `${label}, ${formatDayMonth(l.loggedOn)}` })}
                                 >
-                                    Batalkan
+                                    {t('Batalkan')}
                                 </Button>
                             </div>
                         );
@@ -298,9 +299,9 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                 </InfoBanner>
             )}
 
-            <Field label="Jenis setoran">
+            <Field label={t('Jenis setoran')}>
                 <SegmentedControl
-                    ariaLabel="Jenis setoran"
+                    ariaLabel={t('Jenis setoran')}
                     size="lg"
                     fullWidth
                     value={kind}
@@ -309,21 +310,21 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                         setKind(k);
                     }}
                     options={[
-                        { value: 'ziyadah', label: 'Ziyadah', icon: <BookOpen size={15} strokeWidth={1.75} style={{ color: 'var(--chart-1)' }} aria-hidden="true" /> },
-                        { value: 'murajaah', label: 'Murajaah', icon: <Repeat size={15} strokeWidth={1.75} style={{ color: 'var(--chart-2)' }} aria-hidden="true" /> },
-                        { value: 'tasmi', label: 'Tasmi’', icon: <Mic size={15} strokeWidth={1.75} style={{ color: 'var(--chart-3)' }} aria-hidden="true" /> },
+                        { value: 'ziyadah', label: t('Ziyadah'), icon: <BookOpen size={15} strokeWidth={1.75} style={{ color: 'var(--chart-1)' }} aria-hidden="true" /> },
+                        { value: 'murajaah', label: t('Murajaah'), icon: <Repeat size={15} strokeWidth={1.75} style={{ color: 'var(--chart-2)' }} aria-hidden="true" /> },
+                        { value: 'tasmi', label: t('Tasmi’'), icon: <Mic size={15} strokeWidth={1.75} style={{ color: 'var(--chart-3)' }} aria-hidden="true" /> },
                     ]}
                 />
             </Field>
 
             <Field
-                label="Dari ayat"
-                right={startSurahMeta ? `${startSurahMeta.ayahCount} ayat` : undefined}
+                label={t('Dari ayat')}
+                right={startSurahMeta ? t('{0} ayat', startSurahMeta.ayahCount) : undefined}
                 error={fieldErrors['range.start']}
             >
                 <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 92px', gap: 8 }}>
                     <Select
-                        aria-label="Surah mulai"
+                        aria-label={t('Surah mulai')}
                         value={startSurah}
                         onChange={(e) => {
                             const next = Number(e.target.value);
@@ -341,7 +342,7 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                         ))}
                     </Select>
                     <TextInput
-                        aria-label="Ayat mulai"
+                        aria-label={t('Ayat mulai')}
                         inputMode="numeric"
                         className="tnum"
                         value={startAyah}
@@ -355,14 +356,14 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
             </Field>
 
             <Field
-                label="Sampai ayat"
-                right={startSurahMeta ? `dari ${startSurahMeta.nameLocal} ${startAyah || '1'}` : undefined}
+                label={t('Sampai ayat')}
+                right={startSurahMeta ? t('dari {0} {1}', startSurahMeta.nameLocal, startAyah || '1') : undefined}
                 helper={helperText}
                 error={rangeError ?? fieldErrors.range ?? fieldErrors['range.end']}
             >
                 <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 92px', gap: 8 }}>
                     <Select
-                        aria-label="Surah selesai"
+                        aria-label={t('Surah selesai')}
                         value={endSurah}
                         onChange={(e) => {
                             resetAttemptId();
@@ -377,7 +378,7 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                     </Select>
                     <TextInput
                         ref={endAyahRef}
-                        aria-label="Ayat selesai"
+                        aria-label={t('Ayat selesai')}
                         inputMode="numeric"
                         className="tnum"
                         value={endAyah}
@@ -392,9 +393,9 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
             </Field>
 
             {activeFluency.length > 0 && (
-                <Field label="Kelancaran">
+                <Field label={t('Kelancaran')}>
                     <SegmentedControl
-                        ariaLabel="Kelancaran"
+                        ariaLabel={t('Kelancaran')}
                         size="lg"
                         fullWidth
                         value={fluencyId}
@@ -410,13 +411,13 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                 </Field>
             )}
 
-            <Field label="Jumlah salah">
+            <Field label={t('Jumlah salah')}>
                 <Stepper
                     value={mistakes}
                     min={0}
                     max={99}
-                    decrementLabel="Kurangi jumlah salah"
-                    incrementLabel="Tambah jumlah salah"
+                    decrementLabel={t('Kurangi jumlah salah')}
+                    incrementLabel={t('Tambah jumlah salah')}
                     onChange={(v) => {
                         resetAttemptId();
                         setMistakes(v);
@@ -424,7 +425,7 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                 />
             </Field>
 
-            <Field label="Catatan" htmlFor="today-notes">
+            <Field label={t('Catatan')} htmlFor="today-notes">
                 <Textarea
                     id="today-notes"
                     rows={2}
@@ -433,7 +434,7 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                         resetAttemptId();
                         setNotes(e.target.value);
                     }}
-                    placeholder="Catatan untuk wali santri (boleh kosong)"
+                    placeholder={t('Catatan untuk wali santri (boleh kosong)')}
                 />
             </Field>
 
@@ -444,14 +445,14 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                     disabled={saving || Boolean(rangeError)}
                     onClick={() => void handleSubmit(true)}
                 >
-                    {saving ? 'Menyimpan…' : 'Simpan & lanjut'}
+                    {saving ? t('Menyimpan…') : t('Simpan & lanjut')}
                 </Button>
                 <Button
                     variant="secondary"
                     disabled={saving || Boolean(rangeError)}
                     onClick={() => void handleSubmit(false)}
                 >
-                    Simpan
+                    {t('Simpan')}
                 </Button>
             </div>
 

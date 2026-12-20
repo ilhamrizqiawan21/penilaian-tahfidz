@@ -1,6 +1,7 @@
 import { CalendarOff, ChevronLeft, Plus } from 'lucide-react';
 import { Button } from '../../components/ui';
 import { addDays, formatDateLong } from '../../lib/format';
+import { t } from '../../i18n';
 
 export function HolidayView({
     date,
@@ -16,7 +17,7 @@ export function HolidayView({
     onGoToDate: (date: string) => void;
 }) {
     const prevDate = addDays(date, -1);
-    const label = offDayLabel || 'Hari libur';
+    const label = offDayLabel || t('Hari libur');
     const dayName = formatDateLong(date).split(',')[0];
 
     return (
@@ -45,7 +46,7 @@ export function HolidayView({
                     {dayName} {label.toLowerCase()}
                 </h2>
                 <p style={{ fontSize: 14, color: 'var(--muted-foreground)' }}>
-                    {groupName} tidak berjalan hari ini, jadi tidak ada yang ditandai belum setor. Bila ada santri yang tetap setor, catat seperti biasa.
+                    {groupName} {t('tidak berjalan hari ini, jadi tidak ada yang ditandai belum setor. Bila ada santri yang tetap setor, catat seperti biasa.')}
                 </p>
                 <div className="row-inline" style={{ marginTop: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
                     <Button
@@ -53,14 +54,14 @@ export function HolidayView({
                         icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
                         onClick={onRecordAnyway}
                     >
-                        Catat setoran tetap
+                        {t('Catat setoran tetap')}
                     </Button>
                     <Button
                         variant="ghost"
                         icon={<ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />}
                         onClick={() => onGoToDate(prevDate)}
                     >
-                        Ke hari sebelumnya
+                        {t('Ke hari sebelumnya')}
                     </Button>
                 </div>
             </div>

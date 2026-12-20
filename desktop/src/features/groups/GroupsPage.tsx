@@ -19,6 +19,7 @@ import {
 import { describeApiError, errorText } from '../../lib/errors';
 import { TransferGroupDialog } from '../students/TransferGroupDialog';
 import { StudentDialog } from '../students/StudentDialog';
+import { t } from '../../i18n';
 
 export function GroupsPage() {
     const { refreshGroups, dataVersion } = useApp();
@@ -90,7 +91,7 @@ export function GroupsPage() {
     const handleSaveGroup = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!groupNameInput.trim()) {
-            setDialogError('Nama halaqah wajib diisi.');
+            setDialogError(t('Nama halaqah wajib diisi.'));
             return;
         }
         setBusy(true);
@@ -153,19 +154,19 @@ export function GroupsPage() {
     };
 
     return (
-        <AppShell crumbs={[{ label: 'Persiapan' }, { label: 'Kelompok halaqah' }]} showGroupPicker={false}>
+        <AppShell crumbs={[{ label: t('Persiapan') }, { label: t('Kelompok halaqah') }]} showGroupPicker={false}>
             {loading && (
                 <section className="card card-flush">
-                    <SkeletonRows count={5} label="Memuat kelompok halaqah…" />
+                    <SkeletonRows count={5} label={t('Memuat kelompok halaqah…')} />
                 </section>
             )}
             {error && !loading && (
-                <ErrorState title="Kelompok halaqah gagal dimuat" message={error} onRetry={() => void loadGroups()} />
+                <ErrorState title={t('Kelompok halaqah gagal dimuat')} message={error} onRetry={() => void loadGroups()} />
             )}
 
             {!loading && !error && (
                 <div className="split-master" style={{ flex: 1 }}>
-                    <Card title="Kelompok halaqah" className="stack-sm">
+                    <Card title={t('Kelompok halaqah')} className="stack-sm">
                         <div className="stack-sm" style={{ gap: 2 }}>
                             {activeGroups.map((g) => (
                                 <button
@@ -179,7 +180,7 @@ export function GroupsPage() {
                                 >
                                     <div>
                                         <div className="side-list-item-title">{g.name}</div>
-                                        <div className="side-list-item-meta tnum">{g.memberCount} santri</div>
+                                        <div className="side-list-item-meta tnum">{g.memberCount} {t('santri')}</div>
                                     </div>
                                 </button>
                             ))}
@@ -188,7 +189,7 @@ export function GroupsPage() {
                         {archivedGroups.length > 0 && (
                             <div className="stack-sm" style={{ gap: 2, marginTop: 8 }}>
                                 <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted-foreground)', padding: '0 8px' }}>
-                                    Diarsipkan
+                                    {t('Diarsipkan')}
                                 </span>
                                 {archivedGroups.map((g) => (
                                     <button
@@ -202,7 +203,7 @@ export function GroupsPage() {
                                     >
                                         <div>
                                             <div className="side-list-item-title">{g.name}</div>
-                                            <div className="side-list-item-meta">diarsipkan</div>
+                                            <div className="side-list-item-meta">{t('diarsipkan')}</div>
                                         </div>
                                     </button>
                                 ))}
@@ -220,7 +221,7 @@ export function GroupsPage() {
                                     setGroupDialog('create');
                                 }}
                             >
-                                Buat halaqah baru
+                                {t('Buat halaqah baru')}
                             </Button>
                         </div>
                     </Card>
@@ -228,8 +229,8 @@ export function GroupsPage() {
                     {!selectedGroup ? (
                         <EmptyState
                             icon={<Layers size={20} strokeWidth={1.75} />}
-                            title="Belum ada kelompok halaqah"
-                            description="Buat kelompok halaqah pertama untuk mengelompokkan santri."
+                            title={t('Belum ada kelompok halaqah')}
+                            description={t('Buat kelompok halaqah pertama untuk mengelompokkan santri.')}
                             action={
                                 <Button
                                     variant="secondary"
@@ -240,13 +241,13 @@ export function GroupsPage() {
                                         setGroupDialog('create');
                                     }}
                                 >
-                                    Buat halaqah baru
+                                    {t('Buat halaqah baru')}
                                 </Button>
                             }
                         />
                     ) : (
                         <Card
-                            title={`${selectedGroup.name} · ${members.length} santri`}
+                            title={t('{0} · {1} santri', selectedGroup.name, members.length)}
                             right={selectedGroup.archived ? (
                                 <Button
                                     variant="secondary"
@@ -254,7 +255,7 @@ export function GroupsPage() {
                                     disabled={busy}
                                     onClick={() => void handleRestoreGroup(selectedGroup.id)}
                                 >
-                                    Pulihkan halaqah
+                                    {t('Pulihkan halaqah')}
                                 </Button>
                             ) : (
                                 <div className="row-inline" style={{ gap: 4 }}>
@@ -267,10 +268,10 @@ export function GroupsPage() {
                                             setGroupDialog('rename');
                                         }}
                                     >
-                                        Ganti nama
+                                        {t('Ganti nama')}
                                     </Button>
                                     <Button variant="ghost" size="sm" onClick={() => setArchiveOpen(true)}>
-                                        Arsipkan
+                                        {t('Arsipkan')}
                                     </Button>
                                     <Button
                                         variant="secondary"
@@ -278,7 +279,7 @@ export function GroupsPage() {
                                         icon={<UserPlus size={16} strokeWidth={1.75} aria-hidden="true" />}
                                         onClick={() => setAddStudentOpen(true)}
                                     >
-                                        Tambah santri
+                                        {t('Tambah santri')}
                                     </Button>
                                 </div>
                             )}
@@ -294,10 +295,10 @@ export function GroupsPage() {
                                     }}
                                 >
                                     <span style={{ fontSize: 13, fontWeight: 600 }}>
-                                        {selectedStudents.size} santri dipilih
+                                        {selectedStudents.size} {t('santri dipilih')}
                                     </span>
                                     <Button variant="secondary" size="sm" onClick={() => setTransferOpen(true)}>
-                                        Pindahkan ke halaqah lain…
+                                        {t('Pindahkan ke halaqah lain…')}
                                     </Button>
                                 </div>
                             )}
@@ -305,8 +306,8 @@ export function GroupsPage() {
                             {members.length === 0 ? (
                                 <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
                                     {selectedGroup.archived
-                                        ? 'Halaqah ini diarsipkan. Setelah dipulihkan, tambahkan kembali santrinya karena keanggotaan lama sudah ditutup.'
-                                        : 'Belum ada santri aktif di kelompok ini.'}
+                                        ? t('Halaqah ini diarsipkan. Setelah dipulihkan, tambahkan kembali santrinya karena keanggotaan lama sudah ditutup.')
+                                        : t('Belum ada santri aktif di kelompok ini.')}
                                 </p>
                             ) : (
                                 <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
@@ -314,9 +315,9 @@ export function GroupsPage() {
                                         <thead>
                                             <tr>
                                                 <th style={{ width: 38 }}></th>
-                                                <th>Nama santri</th>
-                                                <th style={{ width: 84 }}>Kode</th>
-                                                <th style={{ width: 160 }}>Wali santri</th>
+                                                <th>{t('Nama santri')}</th>
+                                                <th style={{ width: 84 }}>{t('Kode')}</th>
+                                                <th style={{ width: 160 }}>{t('Wali santri')}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -325,7 +326,7 @@ export function GroupsPage() {
                                                     <td>
                                                         <input
                                                             type="checkbox"
-                                                            aria-label={`Pilih ${m.name}`}
+                                                            aria-label={t('Pilih {0}', m.name)}
                                                             checked={selectedStudents.has(m.id)}
                                                             onChange={() => toggleMember(m.id)}
                                                             style={{ width: 16, height: 16, accentColor: 'var(--primary)' }}
@@ -349,25 +350,25 @@ export function GroupsPage() {
                 open={groupDialog !== null}
                 onClose={() => setGroupDialog(null)}
                 closeDisabled={busy}
-                title={groupDialog === 'rename' ? 'Ganti nama halaqah' : 'Buat halaqah baru'}
+                title={groupDialog === 'rename' ? t('Ganti nama halaqah') : t('Buat halaqah baru')}
                 maxWidth={400}
                 actions={
                     <>
-                        <Button variant="ghost" onClick={() => setGroupDialog(null)} disabled={busy}>Batal</Button>
+                        <Button variant="ghost" onClick={() => setGroupDialog(null)} disabled={busy}>{t('Batal')}</Button>
                         <Button type="submit" form="group-form" variant="primary" disabled={busy}>
-                            {busy ? 'Menyimpan…' : 'Simpan'}
+                            {busy ? t('Menyimpan…') : t('Simpan')}
                         </Button>
                     </>
                 }
             >
                 <form id="group-form" className="stack-md" onSubmit={(e) => void handleSaveGroup(e)}>
                     {dialogError && <InfoBanner tone="error">{dialogError}</InfoBanner>}
-                    <Field label="Nama halaqah" htmlFor="grp-name">
+                    <Field label={t('Nama halaqah')} htmlFor="grp-name">
                         <TextInput
                             id="grp-name"
                             value={groupNameInput}
                             onChange={(e) => setGroupNameInput(e.target.value)}
-                            placeholder="Mis. Halaqah 1"
+                            placeholder={t('Mis. Halaqah 1')}
                         />
                     </Field>
                 </form>
@@ -377,19 +378,19 @@ export function GroupsPage() {
                 open={archiveOpen}
                 onClose={() => setArchiveOpen(false)}
                 closeDisabled={busy}
-                title={`Arsipkan ${selectedGroup?.name ?? ''}?`}
+                title={t('Arsipkan {0}?', selectedGroup?.name ?? '')}
                 maxWidth={400}
                 actions={
                     <>
-                        <Button variant="ghost" onClick={() => setArchiveOpen(false)} disabled={busy}>Batal</Button>
+                        <Button variant="ghost" onClick={() => setArchiveOpen(false)} disabled={busy}>{t('Batal')}</Button>
                         <Button variant="destructive" onClick={() => void handleArchiveGroup()} disabled={busy}>
-                            {busy ? 'Mengarsipkan…' : 'Arsipkan'}
+                            {busy ? t('Mengarsipkan…') : t('Arsipkan')}
                         </Button>
                     </>
                 }
             >
                 <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                    Kelompok akan dipindahkan ke daftar diarsipkan dan semua santrinya dikeluarkan dari kelompok ini. Data santri dan riwayat setoran tetap tersimpan.
+                    {t('Kelompok akan dipindahkan ke daftar diarsipkan dan semua santrinya dikeluarkan dari kelompok ini. Data santri dan riwayat setoran tetap tersimpan.')}
                 </p>
             </Dialog>
 

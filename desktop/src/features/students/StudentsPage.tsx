@@ -18,6 +18,7 @@ import {
 import { describeApiError } from '../../lib/errors';
 import { StudentDialog } from './StudentDialog';
 import { TransferGroupDialog } from './TransferGroupDialog';
+import { t } from '../../i18n';
 
 function nextSuggestedCode(existing: Student[]): string {
     let maxNum = existing.length;
@@ -108,19 +109,19 @@ export function StudentsPage() {
         else setSelectedIds(new Set(items.map((s) => s.id)));
     };
 
-    const groupName = groups.find((g) => g.id === activeGroupId)?.name ?? 'Semua halaqah';
+    const groupName = groups.find((g) => g.id === activeGroupId)?.name ?? t('Semua halaqah');
     const selectedStudents = items.filter((s) => selectedIds.has(s.id));
 
     return (
-        <AppShell crumbs={[{ label: 'Halaqah' }, { label: 'Santri' }]}>
+        <AppShell crumbs={[{ label: t('Halaqah') }, { label: t('Santri') }]}>
             <PageHeader
-                title="Santri"
-                subtitle={`${groupName} · ${items.length} santri ${tab === 'active' ? 'aktif' : 'sudah keluar'}`}
+                title={t('Santri')}
+                subtitle={t('{0} · {1} santri {2}', groupName, items.length, tab === 'active' ? t('aktif') : t('sudah keluar'))}
                 actions={
                     <>
                         {tab === 'active' && selectedIds.size > 0 && (
                             <Button variant="secondary" onClick={() => setTransferOpen(true)}>
-                                Pindah halaqah ({selectedIds.size})
+                                {t('Pindah halaqah (')}{selectedIds.size})
                             </Button>
                         )}
                         <Button
@@ -128,7 +129,7 @@ export function StudentsPage() {
                             icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
                             onClick={() => setAddOpen(true)}
                         >
-                            Tambah santri
+                            {t('Tambah santri')}
                         </Button>
                     </>
                 }
@@ -136,12 +137,12 @@ export function StudentsPage() {
 
             <div className="toolbar">
                 <SegmentedControl
-                    ariaLabel="Status santri"
+                    ariaLabel={t('Status santri')}
                     value={tab}
                     onChange={setTab}
                     options={[
-                        { value: 'active', label: 'Aktif' },
-                        { value: 'archived', label: 'Sudah keluar' },
+                        { value: 'active', label: t('Aktif') },
+                        { value: 'archived', label: t('Sudah keluar') },
                     ]}
                 />
                 <div style={{ width: 280, maxWidth: '100%' }}>
@@ -150,22 +151,22 @@ export function StudentsPage() {
                         size="sm"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Cari nama, kode, atau wali"
+                        placeholder={t('Cari nama, kode, atau wali')}
                         icon={<Search size={16} strokeWidth={1.75} aria-hidden="true" />}
-                        aria-label="Cari santri"
+                        aria-label={t('Cari santri')}
                     />
                 </div>
             </div>
 
             {loading && (
                 <section className="card card-flush">
-                    <SkeletonRows count={8} label="Memuat daftar santri…" />
+                    <SkeletonRows count={8} label={t('Memuat daftar santri…')} />
                 </section>
             )}
 
             {error && !loading && (
                 <ErrorState
-                    title="Daftar santri gagal dimuat"
+                    title={t('Daftar santri gagal dimuat')}
                     message={error}
                     onRetry={() => void loadStudents()}
                 />
@@ -174,15 +175,15 @@ export function StudentsPage() {
             {!loading && !error && items.length === 0 && (
                 <EmptyState
                     icon={<Users size={20} strokeWidth={1.75} />}
-                    title={query ? 'Tidak ada santri yang cocok' : tab === 'active' ? `${groupName} belum punya santri` : 'Belum ada santri yang keluar'}
-                    description={query ? 'Coba kata kunci nama, kode, atau wali yang berbeda.' : 'Tambahkan santri agar bisa mencatat setoran harian.'}
+                    title={query ? t('Tidak ada santri yang cocok') : tab === 'active' ? t('{0} belum punya santri', groupName) : t('Belum ada santri yang keluar')}
+                    description={query ? t('Coba kata kunci nama, kode, atau wali yang berbeda.') : t('Tambahkan santri agar bisa mencatat setoran harian.')}
                     action={tab === 'active' && !query ? (
                         <Button
                             variant="secondary"
                             icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
                             onClick={() => setAddOpen(true)}
                         >
-                            Tambah santri
+                            {t('Tambah santri')}
                         </Button>
                     ) : undefined}
                 />
@@ -198,19 +199,19 @@ export function StudentsPage() {
                                         <th style={{ width: 38 }}>
                                             <input
                                                 type="checkbox"
-                                                aria-label="Pilih semua santri"
+                                                aria-label={t('Pilih semua santri')}
                                                 checked={selectedIds.size > 0 && selectedIds.size === items.length}
                                                 onChange={toggleAll}
                                                 style={{ width: 16, height: 16, accentColor: 'var(--primary)' }}
                                             />
                                         </th>
                                     )}
-                                    <th className="col-right" style={{ width: 42 }}>No</th>
-                                    <th>Nama santri</th>
-                                    <th style={{ width: 88 }}>Kode</th>
-                                    <th style={{ width: 160 }}>Halaqah</th>
-                                    <th style={{ width: 180 }}>Wali santri</th>
-                                    <th style={{ width: 140 }}>Hafalan 30 juz</th>
+                                    <th className="col-right" style={{ width: 42 }}>{t('No')}</th>
+                                    <th>{t('Nama santri')}</th>
+                                    <th style={{ width: 88 }}>{t('Kode')}</th>
+                                    <th style={{ width: 160 }}>{t('Halaqah')}</th>
+                                    <th style={{ width: 180 }}>{t('Wali santri')}</th>
+                                    <th style={{ width: 140 }}>{t('Hafalan 30 juz')}</th>
                                     <th className="col-right" style={{ width: 96 }}></th>
                                 </tr>
                             </thead>
@@ -221,7 +222,7 @@ export function StudentsPage() {
                                             <td>
                                                 <input
                                                     type="checkbox"
-                                                    aria-label={`Pilih ${s.name}`}
+                                                    aria-label={t('Pilih {0}', s.name)}
                                                     checked={selectedIds.has(s.id)}
                                                     onChange={() => toggleSelect(s.id)}
                                                     style={{ width: 16, height: 16, accentColor: 'var(--primary)' }}
@@ -245,7 +246,7 @@ export function StudentsPage() {
                                         </td>
                                         <td className="col-right">
                                             <Link to={`/students/${s.id}`} className="btn-link">
-                                                Profil
+                                                {t('Profil')}
                                             </Link>
                                         </td>
                                     </tr>
@@ -261,7 +262,7 @@ export function StudentsPage() {
                                 disabled={loadingMore}
                                 onClick={() => void loadStudents(nextCursor)}
                             >
-                                {loadingMore ? 'Memuat…' : 'Muat lebih banyak'}
+                                {loadingMore ? t('Memuat…') : t('Muat lebih banyak')}
                             </Button>
                         </div>
                     )}

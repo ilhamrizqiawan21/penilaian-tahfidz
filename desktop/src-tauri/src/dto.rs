@@ -1,8 +1,10 @@
 use serde::{Deserialize, Serialize};
+use tahfidz_core::language::Language;
 use tahfidz_core::settings::{self, Theme, Week};
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
+    language: Language,
     teacher_name: String,
     institution_name: String,
     timezone: String,
@@ -18,6 +20,7 @@ pub struct Settings {
 impl From<settings::Settings> for Settings {
     fn from(s: settings::Settings) -> Self {
         Self {
+            language: s.language,
             teacher_name: s.teacher_name,
             institution_name: s.institution_name,
             timezone: s.timezone,

@@ -15,6 +15,7 @@ Aplikasi gratis untuk guru tahfidz. Catat setoran harian santri, nilai hafalanny
 - **Memantau hafalan 30 juz** dan target setiap santri.
 - **Membuat rekap untuk wali**: dicetak, disimpan sebagai PDF, atau disalin sebagai teks WhatsApp.
 - **Mengunduh rekap halaqah** sebagai Excel atau PDF.
+- **Memakai Bahasa Indonesia atau Bahasa Melayu**, dipilih di bagian atas aplikasi.
 - **Mencadangkan data** ke berkas yang dikunci dengan kata sandi.
 
 | Lembar penilaian | Profil santri |
@@ -63,3 +64,7 @@ Tulis di [halaman Issues](https://github.com/ilhamrizqiawan21/penilaian-tahfidz/
 Kode aplikasi ini berlisensi [MIT](LICENSE).
 
 Teks Al-Qur'an berasal dari [Tanzil Project](https://tanzil.net/) dengan lisensi CC BY 3.0 dan [ketentuannya sendiri](desktop/src-tauri/resources/quran/LICENSE-TANZIL.txt): boleh disalin, tetapi teksnya tidak boleh diubah dan sumbernya harus disebut. Huruf Plus Jakarta Sans dan Amiri Quran berlisensi OFL 1.1.
+
+## Pembuat
+
+© 2026 Ilham Rizqiawan, S.Pd. Kontak: WhatsApp [0895802329062](https://wa.me/62895802329062) atau [ilham.didzacorp.com](https://ilham.didzacorp.com/).

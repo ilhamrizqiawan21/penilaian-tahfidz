@@ -105,3 +105,14 @@ fn primitives_preserve_precision_and_local_date() {
         "2026-12-19"
     );
 }
+/// Semua zona waktu yang ditawarkan layar, termasuk nama lama yang masih dilaporkan sebagian komputer.
+#[test]
+fn offered_time_zones_are_accepted() {
+    let mut c = connection();
+    for zone in [
+        "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "Asia/Kuala_Lumpur", "Asia/Singapore", "Asia/Brunei",
+        "Asia/Calcutta", "Asia/Saigon", "Europe/London", "UTC",
+    ] {
+        assert_eq!(update(&mut c, json!({"timezone":zone})).unwrap().timezone, zone);
+    }
+}

@@ -20,6 +20,8 @@ pub struct Guardian {
     pub period: Period,
     pub teacher_name: String,
     pub institution_name: String,
+    #[serde(skip)]
+    pub language: Language,
     pub footer: String,
     pub totals: GuardianTotals,
     pub logs: Vec<Log>,
@@ -66,6 +68,7 @@ pub fn guardian(c: &Connection, s: &str, from: &str, to: &str) -> Result<Guardia
         },
         teacher_name: settings.teacher_name,
         institution_name: settings.institution_name,
+        language: settings.language,
         footer: settings.report_footer,
         totals,
         logs,
@@ -83,39 +86,52 @@ pub struct Text {
 const BULAN: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
 ];
+const BULAN_MELAYU: [&str; 12] = [
+    "Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis",
+];
 /// Tanggal untuk teks wali, mis. "19 Des 2026".
-pub(crate) fn tanggal(d: NaiveDate) -> String {
-    format!("{} {} {}", d.day(), BULAN[d.month0() as usize], d.year())
+pub(crate) fn tanggal(d: NaiveDate, language: Language) -> String {
+    format!("{} {} {}", d.day(), language.pick(BULAN, BULAN_MELAYU)[d.month0() as usize], d.year())
 }
-/// Angka desimal kanonik ke gaya Indonesia tanpa nol berlebih: "1.40" → "1,4", "40" → "40".
-pub(crate) fn angka(n: &str) -> String {
+/// Angka desimal kanonik tanpa nol berlebih: "1.40" → "1,4" (Indonesia) atau "1.4" (Melayu).
+pub(crate) fn angka(n: &str, language: Language) -> String {
     let n = if n.contains('.') { n.trim_end_matches('0').trim_end_matches('.') } else { n };
-    n.replace('.', ",")
+    n.replace('.', language.pick(",", "."))
 }
 /// Periode laporan, mis. "14 Des 2026 sampai 20 Des 2026".
-pub(crate) fn rentang(a: NaiveDate, b: NaiveDate) -> String {
-    if a == b { tanggal(a) } else { format!("{} sampai {}", tanggal(a), tanggal(b)) }
+pub(crate) fn rentang(a: NaiveDate, b: NaiveDate, language: Language) -> String {
+    if a == b {
+        return tanggal(a, language);
+    }
+    let until = language.pick("sampai", "hingga");
+    format!("{} {until} {}", tanggal(a, language), tanggal(b, language))
 }
 pub fn guardian_text(c: &Connection, s: &str, from: &str, to: &str) -> Result<Text> {
     let (a, b) = period(from, to)?;
     let g = guardian(c, s, from, to)?;
     let t = &g.totals;
+    let language = g.language;
+    let pages = language.pick("halaman", "muka surat");
+    let title = language.pick("Rekap hafalan", "Ringkasan hafazan");
+    let days = language.pick("Hari setoran", "Hari hantar");
+    let of = language.pick("dari", "daripada");
+    let target = language.pick("Target", "Sasaran");
     let mut lines = vec![
         g.institution_name.clone(),
-        format!("Rekap hafalan {}", g.student.name),
-        rentang(a, b),
+        format!("{title} {}", g.student.name),
+        rentang(a, b, language),
         String::new(),
-        format!("Ziyadah: {} ayat (≈ {} halaman)", t.ziyadah_ayahs, angka(&t.ziyadah_pages)),
-        format!("Murajaah: ≈ {} halaman", angka(&t.murajaah_pages)),
-        format!("Hari setoran: {} dari {} hari halaqah", t.log_days, t.active_days),
+        format!("Ziyadah: {} ayat (≈ {} {pages})", t.ziyadah_ayahs, angka(&t.ziyadah_pages, language)),
+        format!("Murajaah: ≈ {} {pages}", angka(&t.murajaah_pages, language)),
+        format!("{days}: {} {of} {} hari halaqah", t.log_days, t.active_days),
     ];
     for tp in &g.targets {
-        let unit = if tp.target.unit == "ayah" { "ayat" } else { "halaman" };
+        let unit = if tp.target.unit == "ayah" { "ayat" } else { pages };
         let kind = if tp.target.kind == "ziyadah" { "ziyadah" } else { "murajaah" };
         lines.push(format!(
-            "Target {kind}: {} / {} {unit} ({})",
-            angka(&tp.achieved),
-            angka(&tp.expected),
+            "{target} {kind}: {} / {} {unit} ({})",
+            angka(&tp.achieved, language),
+            angka(&tp.expected, language),
             if tp.met { "tercapai" } else { "belum tercapai" }
         ));
     }
@@ -128,7 +144,7 @@ pub fn guardian_text(c: &Connection, s: &str, from: &str, to: &str) -> Result<Te
         lines.push(String::new());
         lines.push("Catatan guru:".into());
         for (day, note) in notes {
-            lines.push(format!("- {}: {note}", tanggal(day)));
+            lines.push(format!("- {}: {note}", tanggal(day, language)));
         }
     }
     lines.push(String::new());

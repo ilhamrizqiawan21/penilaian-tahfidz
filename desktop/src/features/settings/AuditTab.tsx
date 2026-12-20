@@ -13,10 +13,13 @@ import {
 } from '../../components/ui';
 import { formatDateTimeShort } from '../../lib/format';
 import { describeApiError } from '../../lib/errors';
+import { useApp } from '../../state/AppContext';
+import { t } from '../../i18n';
 
 type FilterCat = 'all' | AuditCategory;
 
 export function AuditSettingsTab() {
+    const { settings } = useApp();
     const [category, setCategory] = useState<FilterCat>('all');
     const [query, setQuery] = useState('');
     const [items, setItems] = useState<AuditEvent[]>([]);
@@ -53,21 +56,21 @@ export function AuditSettingsTab() {
             void loadEvents();
         }, query ? 200 : 0);
         return () => window.clearTimeout(timer);
-    }, [loadEvents, query]);
+    }, [loadEvents, query, settings?.language]);
 
     return (
         <SettingsLayout active="audit">
             <div className="toolbar">
                 <SegmentedControl
-                    ariaLabel="Filter riwayat perubahan"
+                    ariaLabel={t('Filter riwayat perubahan')}
                     value={category}
                     onChange={setCategory}
                     options={[
-                        { value: 'all', label: 'Semua' },
-                        { value: 'recitation', label: 'Setoran' },
-                        { value: 'assessment', label: 'Penilaian' },
-                        { value: 'student', label: 'Santri' },
-                        { value: 'backup', label: 'Cadangan' },
+                        { value: 'all', label: t('Semua') },
+                        { value: 'recitation', label: t('Setoran') },
+                        { value: 'assessment', label: t('Penilaian') },
+                        { value: 'student', label: t('Santri') },
+                        { value: 'backup', label: t('Cadangan') },
                     ]}
                 />
                 <div style={{ width: 240, maxWidth: '100%' }}>
@@ -75,26 +78,26 @@ export function AuditSettingsTab() {
                         size="sm"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Cari santri atau perubahan"
+                        placeholder={t('Cari santri atau perubahan')}
                         icon={<Search size={16} strokeWidth={1.75} aria-hidden="true" />}
-                        aria-label="Cari riwayat"
+                        aria-label={t('Cari riwayat')}
                     />
                 </div>
             </div>
 
             {loading && (
                 <section className="card card-flush">
-                    <SkeletonRows count={6} label="Memuat riwayat perubahan…" />
+                    <SkeletonRows count={6} label={t('Memuat riwayat perubahan…')} />
                 </section>
             )}
             {error && !loading && (
-                <ErrorState title="Riwayat perubahan gagal dimuat" message={error} onRetry={() => void loadEvents()} />
+                <ErrorState title={t('Riwayat perubahan gagal dimuat')} message={error} onRetry={() => void loadEvents()} />
             )}
             {!loading && !error && items.length === 0 && (
                 <EmptyState
                     icon={<History size={20} strokeWidth={1.75} />}
-                    title="Belum ada riwayat perubahan"
-                    description="Perubahan setoran, penilaian, data santri, dan pencadangan akan tercatat otomatis di sini."
+                    title={t('Belum ada riwayat perubahan')}
+                    description={t('Perubahan setoran, penilaian, data santri, dan pencadangan akan tercatat otomatis di sini.')}
                 />
             )}
             {!loading && !error && items.length > 0 && (
@@ -103,9 +106,9 @@ export function AuditSettingsTab() {
                         <table className="data-table">
                             <thead>
                                 <tr>
-                                    <th style={{ width: 148 }}>Waktu</th>
-                                    <th>Perubahan</th>
-                                    <th style={{ width: 240 }}>Alasan</th>
+                                    <th style={{ width: 148 }}>{t('Waktu')}</th>
+                                    <th>{t('Perubahan')}</th>
+                                    <th style={{ width: 240 }}>{t('Alasan')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -130,14 +133,14 @@ export function AuditSettingsTab() {
                                 disabled={loadingMore}
                                 onClick={() => void loadEvents(nextCursor)}
                             >
-                                {loadingMore ? 'Memuat…' : 'Muat lebih banyak'}
+                                {loadingMore ? t('Memuat…') : t('Muat lebih banyak')}
                             </Button>
                         </div>
                     )}
                 </section>
             )}
             <p className="helper-footer">
-                Riwayat tidak bisa diubah atau dihapus. Setoran yang dibatalkan tetap tercatat di sini beserta alasannya.
+                {t('Riwayat tidak bisa diubah atau dihapus. Setoran yang dibatalkan tetap tercatat di sini beserta alasannya.')}
             </p>
         </SettingsLayout>
     );

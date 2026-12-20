@@ -3,6 +3,7 @@ import { student_create, student_update } from '../../api/client';
 import type { Group, Student } from '../../api/types';
 import { describeApiError } from '../../lib/errors';
 import { Button, Dialog, Field, InfoBanner, Select, Textarea, TextInput } from '../../components/ui';
+import { t } from '../../i18n';
 
 export function StudentDialog({
     open,
@@ -63,11 +64,11 @@ export function StudentDialog({
         setError(null);
         setFields({});
         if (!name.trim()) {
-            setFields({ name: 'Nama santri wajib diisi.' });
+            setFields({ name: t('Nama santri wajib diisi.') });
             return;
         }
         if (!code.trim()) {
-            setFields({ code: 'Kode santri wajib diisi.' });
+            setFields({ code: t('Kode santri wajib diisi.') });
             return;
         }
 
@@ -102,33 +103,33 @@ export function StudentDialog({
             open={open}
             onClose={onClose}
             closeDisabled={saving}
-            title={editing ? 'Ubah data santri' : 'Tambah santri'}
+            title={editing ? t('Ubah data santri') : t('Tambah santri')}
             maxWidth={460}
             actions={
                 <>
-                    <Button variant="ghost" onClick={onClose} disabled={saving}>Batal</Button>
+                    <Button variant="ghost" onClick={onClose} disabled={saving}>{t('Batal')}</Button>
                     <Button type="submit" form="student-dialog-form" variant="primary" disabled={saving}>
-                        {saving ? 'Menyimpan…' : 'Simpan santri'}
+                        {saving ? t('Menyimpan…') : t('Simpan santri')}
                     </Button>
                 </>
             }
         >
             <form id="student-dialog-form" className="stack-md" onSubmit={(e) => void handleSubmit(e)}>
                 {error && <InfoBanner tone="error">{error}</InfoBanner>}
-                <Field label="Nama lengkap" htmlFor="st-name" error={fields.name}>
+                <Field label={t('Nama lengkap')} htmlFor="st-name" error={fields.name}>
                     <TextInput
                         id="st-name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="Sesuai buku induk"
+                        placeholder={t('Sesuai buku induk')}
                         hasError={Boolean(fields.name)}
                     />
                 </Field>
                 <div className="form-grid-2">
                     <Field
-                        label="Kode santri"
+                        label={t('Kode santri')}
                         htmlFor="st-code"
-                        helper={editing ? undefined : 'Terisi otomatis, boleh diganti'}
+                        helper={editing ? undefined : t('Terisi otomatis, boleh diganti')}
                         error={fields.code}
                     >
                         <TextInput
@@ -139,9 +140,9 @@ export function StudentDialog({
                             hasError={Boolean(fields.code)}
                         />
                     </Field>
-                    <Field label="Halaqah" htmlFor="st-group">
+                    <Field label={t('Halaqah')} htmlFor="st-group">
                         <Select id="st-group" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-                            <option value="">Belum masuk halaqah</option>
+                            <option value="">{t('Belum masuk halaqah')}</option>
                             {groups.map((g) => (
                                 <option key={g.id} value={g.id}>{g.name}</option>
                             ))}
@@ -149,15 +150,15 @@ export function StudentDialog({
                     </Field>
                 </div>
                 <div className="form-grid-2">
-                    <Field label="Nama wali" htmlFor="st-guardian">
+                    <Field label={t('Nama wali')} htmlFor="st-guardian">
                         <TextInput
                             id="st-guardian"
                             value={guardianName}
                             onChange={(e) => setGuardianName(e.target.value)}
-                            placeholder="Ayah atau ibu"
+                            placeholder={t('Ayah atau ibu')}
                         />
                     </Field>
-                    <Field label="No. HP wali" htmlFor="st-phone" helper="Untuk teks WhatsApp" error={fields.guardianPhone}>
+                    <Field label={t('No. HP wali')} htmlFor="st-phone" helper={t('Untuk teks WhatsApp')} error={fields.guardianPhone}>
                         <TextInput
                             id="st-phone"
                             className="tnum"
@@ -169,20 +170,20 @@ export function StudentDialog({
                         />
                     </Field>
                 </div>
-                <Field label="Jenis kelamin" htmlFor="st-gender">
+                <Field label={t('Jenis kelamin')} htmlFor="st-gender">
                     <Select id="st-gender" value={gender} onChange={(e) => setGender(e.target.value)}>
-                        <option value="">Tidak disebutkan</option>
-                        <option value="male">Laki-laki</option>
-                        <option value="female">Perempuan</option>
+                        <option value="">{t('Tidak disebutkan')}</option>
+                        <option value="male">{t('Laki-laki')}</option>
+                        <option value="female">{t('Perempuan')}</option>
                     </Select>
                 </Field>
-                <Field label="Catatan" htmlFor="st-notes">
+                <Field label={t('Catatan')} htmlFor="st-notes">
                     <Textarea
                         id="st-notes"
                         rows={2}
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
-                        placeholder="Catatan khusus santri (boleh kosong)"
+                        placeholder={t('Catatan khusus santri (boleh kosong)')}
                     />
                 </Field>
             </form>

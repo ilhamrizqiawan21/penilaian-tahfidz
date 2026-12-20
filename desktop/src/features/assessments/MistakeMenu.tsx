@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import type { Criterion } from '../../api/types';
 import { formatDecimal } from '../../lib/format';
+import { t } from '../../i18n';
 
 const GAP = 6;
 const EDGE = 8;
@@ -102,9 +103,9 @@ export function MistakeMenu({
     };
 
     return createPortal(
-        <div ref={menuRef} className="mistake-menu" role="menu" aria-label={`Jenis kesalahan untuk ${title}`} onKeyDown={onKeyDown}>
+        <div ref={menuRef} className="mistake-menu" role="menu" aria-label={t('Jenis kesalahan untuk {0}', title)} onKeyDown={onKeyDown}>
             <div className="mistake-menu-title">
-                <span>Apa kesalahannya?</span>
+                <span>{t('Apa kesalahannya?')}</span>
                 <span className={titleIsArabic ? 'mistake-word' : undefined} lang={titleIsArabic ? 'ar' : undefined}>
                     {title}
                 </span>
@@ -130,7 +131,7 @@ export function MistakeMenu({
                                 </span>
                                 <span className="mistake-menu-name">{r.name}</span>
                                 <span className="mistake-menu-points">
-                                    {marked ? 'Hapus' : `−${formatDecimal(r.deductionPoints, { trimZeros: true })}`}
+                                    {marked ? t('Hapus') : `−${formatDecimal(r.deductionPoints, { trimZeros: true })}`}
                                 </span>
                             </button>
                         );

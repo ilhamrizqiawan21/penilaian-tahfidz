@@ -35,6 +35,7 @@ import { useAyahPages } from './useAyahPages';
 import { VoidRecordDialog } from './VoidRecordDialog';
 import { splitOpening } from '../../lib/quranText';
 import { MistakeMenu } from './MistakeMenu';
+import { t } from '../../i18n';
 
 type MarkTarget = { anchor: HTMLElement; ayahKey: string; wordId: string | null; title: string };
 
@@ -295,7 +296,7 @@ export function AssessmentSheetPage() {
         try {
             const rev = await flushDraft();
             if (rev === null) {
-                setActionError('Simpan draf belum berhasil. Perbaiki dulu sebelum menyimpan nilai.');
+                setActionError(t('Simpan draf belum berhasil. Perbaiki dulu sebelum menyimpan nilai.'));
                 return;
             }
 
@@ -369,7 +370,7 @@ export function AssessmentSheetPage() {
 
     const ruleNames = (marks: Annotation[]) => {
         const rules = (work ?? finalResult)?.rubric.criteria.flatMap((c) => c.rules) ?? [];
-        return marks.map((m) => rules.find((r) => r.id === m.ruleId)?.name ?? m.note ?? 'Catatan').join(', ');
+        return marks.map((m) => rules.find((r) => r.id === m.ruleId)?.name ?? m.note ?? t('Catatan')).join(', ');
     };
 
     const quranSize = settings?.quranFontSize ?? 28;
@@ -378,32 +379,32 @@ export function AssessmentSheetPage() {
         void saveSettings({ quranFontSize: next });
     };
 
-    const studentName = work?.student.name ?? finalResult?.student.name ?? 'Penilaian';
+    const studentName = work?.student.name ?? finalResult?.student.name ?? t('Penilaian');
     const metaLine = work
-        ? `${work.activity.name} · ${work.rubric.name} (versi ${work.rubric.version})`
+        ? t('{0} · {1} (versi {2})', work.activity.name, work.rubric.name, work.rubric.version)
         : finalResult
-            ? `${finalResult.activity.name} · ${finalResult.rubric.name} (versi ${finalResult.rubric.version}) · selesai ${formatDate(finalResult.finalizedAt)}`
+            ? t('{0} · {1} (versi {2}) · selesai {3}', finalResult.activity.name, finalResult.rubric.name, finalResult.rubric.version, formatDate(finalResult.finalizedAt))
             : '';
 
     return (
         <AppShell
             crumbs={[
-                { label: 'Halaqah' },
-                { label: 'Penilaian', to: '/assessments' },
+                { label: t('Halaqah') },
+                { label: t('Penilaian'), to: '/assessments' },
                 { label: studentName },
             ]}
             showGroupPicker={false}
         >
             {mode === 'loading' && (
                 <section className="card card-flush">
-                    <SkeletonRows count={8} label="Memuat lembar penilaian…" />
+                    <SkeletonRows count={8} label={t('Memuat lembar penilaian…')} />
                 </section>
             )}
 
             {mode === 'error' && (
                 <ErrorState
-                    title="Lembar penilaian gagal dimuat"
-                    message={error ?? 'Terjadi kesalahan.'}
+                    title={t('Lembar penilaian gagal dimuat')}
+                    message={error ?? t('Terjadi kesalahan.')}
                     onRetry={() => void loadAssessment()}
                 />
             )}
@@ -412,8 +413,8 @@ export function AssessmentSheetPage() {
                 <>
                     <PageHeader
                         backTo="/assessments"
-                        backLabel="Penilaian"
-                        title={`Penilaian · ${studentName}`}
+                        backLabel={t('Penilaian')}
+                        title={t('Penilaian · {0}', studentName)}
                         subtitle={metaLine}
                         actions={
                             mode === 'draft' ? (
@@ -424,27 +425,27 @@ export function AssessmentSheetPage() {
                                         onCompare={() => setConflictDialogOpen(true)}
                                     />
                                     <Button variant="ghost" onClick={() => setCancelOpen(true)} disabled={actionBusy}>
-                                        Batalkan
+                                        {t('Batalkan')}
                                     </Button>
                                     <Button
                                         variant="primary"
                                         disabled={actionBusy || saveStatus.phase === 'conflict'}
                                         onClick={() => void handleFinalize()}
                                     >
-                                        {actionBusy ? 'Menyimpan…' : 'Selesai dan simpan nilai'}
+                                        {actionBusy ? t('Menyimpan…') : t('Selesai dan simpan nilai')}
                                     </Button>
                                 </>
                             ) : finalResult && !finalResult.voided ? (
                                 <>
                                     <Button variant="secondary" onClick={() => setReviseOpen(true)}>
-                                        Ubah nilai (revisi)
+                                        {t('Ubah nilai (revisi)')}
                                     </Button>
                                     <Button
                                         variant="ghost"
                                         icon={<Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />}
                                         onClick={() => setVoidOpen(true)}
                                     >
-                                        Batalkan nilai
+                                        {t('Batalkan nilai')}
                                     </Button>
                                 </>
                             ) : null
@@ -454,39 +455,39 @@ export function AssessmentSheetPage() {
                     {actionError && <InfoBanner tone="error">{actionError}</InfoBanner>}
                     {finalResult?.voided && (
                         <InfoBanner tone="warning">
-                            Nilai ini telah dibatalkan. Alasan: {finalResult.voidReason || '—'}
+                            {t('Nilai ini telah dibatalkan. Alasan:')} {finalResult.voidReason || '—'}
                         </InfoBanner>
                     )}
                     {saveStatus.phase === 'conflict' && (
                         <InfoBanner tone="warning">
                             <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
                                 <span>
-                                    Draf ini sudah diubah di tempat lain. Isian Anda di sini tetap aman.
+                                    {t('Draf ini sudah diubah di tempat lain. Isian Anda di sini tetap aman.')}
                                 </span>
                                 <Button variant="secondary" size="sm" onClick={() => setConflictDialogOpen(true)}>
-                                    Bandingkan dan muat ulang
+                                    {t('Bandingkan dan muat ulang')}
                                 </Button>
                             </div>
                         </InfoBanner>
                     )}
 
                     <div className="split-assessment">
-                        <section className="card" aria-label="Lembar ayat" style={{ gap: 12 }}>
+                        <section className="card" aria-label={t('Lembar ayat')} style={{ gap: 12 }}>
                             <div className="toolbar" style={{ paddingBottom: 12, borderBottom: '1px solid var(--border)' }}>
                                 {mode === 'draft' ? (
                                     <div className="sheet-guide">
                                         <strong>
-                                            {canMark ? 'Klik kata yang salah, lalu pilih kesalahannya' : 'Isi nilai di panel kanan'}
+                                            {canMark ? t('Klik kata yang salah, lalu pilih kesalahannya') : t('Isi nilai di panel kanan')}
                                         </strong>
                                         <span>
-                                            {canMark && 'Nilai berkurang otomatis. Untuk kesalahan satu ayat, klik nomor ayatnya. '}
+                                            {canMark && t('Nilai berkurang otomatis. Untuk kesalahan satu ayat, klik nomor ayatnya. ')}
                                             {canMark && (hasDirect
-                                                ? 'Kriteria tanpa daftar kesalahan diisi di panel kanan.'
-                                                : 'Bila bacaan benar semua, langsung simpan.')}
+                                                ? t('Kriteria tanpa daftar kesalahan diisi di panel kanan.')
+                                                : t('Bila bacaan benar semua, langsung simpan.'))}
                                         </span>
                                     </div>
                                 ) : (
-                                    <span style={{ fontSize: 13, fontWeight: 600 }}>Teks ayat penilaian</span>
+                                    <span style={{ fontSize: 13, fontWeight: 600 }}>{t('Teks ayat penilaian')}</span>
                                 )}
                                 <div className="row-inline" style={{ gap: 6 }}>
                                     {canMark && (
@@ -494,20 +495,20 @@ export function AssessmentSheetPage() {
                                             variant="ghost"
                                             size="sm"
                                             icon={<RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />}
-                                            title="Batalkan tanda terakhir (Ctrl+Z)"
+                                            title={t('Batalkan tanda terakhir (Ctrl+Z)')}
                                             disabled={!annotations.some((a) => a.active)}
                                             onClick={handleUndoAnnotation}
                                         >
-                                            Urungkan
+                                            {t('Urungkan')}
                                         </Button>
                                     )}
-                                    <IconButton label="Perkecil huruf Arab" onClick={() => changeFontSize(-2)} disabled={quranSize <= 22}>
+                                    <IconButton label={t('Perkecil huruf Arab')} onClick={() => changeFontSize(-2)} disabled={quranSize <= 22}>
                                         <Minus size={16} strokeWidth={1.75} aria-hidden="true" />
                                     </IconButton>
                                     <span className="tnum" style={{ fontSize: 13, color: 'var(--muted-foreground)', minWidth: 24, textAlign: 'center' }}>
                                         {quranSize}
                                     </span>
-                                    <IconButton label="Perbesar huruf Arab" onClick={() => changeFontSize(2)} disabled={quranSize >= 40}>
+                                    <IconButton label={t('Perbesar huruf Arab')} onClick={() => changeFontSize(2)} disabled={quranSize >= 40}>
                                         <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                                     </IconButton>
                                 </div>
@@ -545,11 +546,11 @@ export function AssessmentSheetPage() {
                                                     disabled={!canMark}
                                                     className={ayahMarks.length > 0 ? 'ayah-marker is-marked' : 'ayah-marker'}
                                                     onClick={(e) => openMarkMenu({
-                                                        anchor: e.currentTarget, ayahKey: ayah.key, wordId: null, title: `Ayat ${ayah.number}`,
+                                                        anchor: e.currentTarget, ayahKey: ayah.key, wordId: null, title: t('Ayat {0}', ayah.number),
                                                     })}
                                                     aria-haspopup="menu"
                                                     aria-expanded={markTarget?.ayahKey === ayah.key && markTarget.wordId === null}
-                                                    aria-label={`Ayat ${ayah.number}`}
+                                                    aria-label={t('Ayat {0}', ayah.number)}
                                                     title={ayahMarks.length > 0 ? ruleNames(ayahMarks) : undefined}
                                                 >
                                                     {ayah.number}
@@ -564,7 +565,7 @@ export function AssessmentSheetPage() {
                             {hasMore && (
                                 <div style={{ display: 'flex', justifyContent: 'center' }}>
                                     <Button variant="secondary" size="sm" disabled={loadingMore} onClick={() => void loadMore()}>
-                                        {loadingMore ? 'Memuat…' : 'Muat ayat berikutnya'}
+                                        {loadingMore ? t('Memuat…') : t('Muat ayat berikutnya')}
                                     </Button>
                                 </div>
                             )}
@@ -588,7 +589,7 @@ export function AssessmentSheetPage() {
                                         }}
                                     />
                                     <Card compact>
-                                        <Field label="Catatan penilaian" htmlFor="assessment-notes-input">
+                                        <Field label={t('Catatan penilaian')} htmlFor="assessment-notes-input">
                                             <Textarea
                                                 id="assessment-notes-input"
                                                 rows={3}
@@ -598,7 +599,7 @@ export function AssessmentSheetPage() {
                                                     setNotes(e.target.value);
                                                     markDirty();
                                                 }}
-                                                placeholder="Catatan untuk wali atau tindak lanjut (boleh kosong)"
+                                                placeholder={t('Catatan untuk wali atau tindak lanjut (boleh kosong)')}
                                             />
                                         </Field>
                                     </Card>
@@ -615,7 +616,7 @@ export function AssessmentSheetPage() {
                                         readOnly
                                     />
                                     {finalResult.notes && (
-                                        <Card title="Catatan penilaian" compact>
+                                        <Card title={t('Catatan penilaian')} compact>
                                             <p style={{ fontSize: 13 }}>{finalResult.notes}</p>
                                         </Card>
                                     )}
@@ -645,22 +646,21 @@ export function AssessmentSheetPage() {
                     <Dialog
                         open={leaveGuard.blocked && saveFailed}
                         onClose={leaveGuard.stay}
-                        title="Perubahan terakhir belum tersimpan"
+                        title={t('Perubahan terakhir belum tersimpan')}
                         maxWidth={480}
                         actions={
                             <>
                                 <Button variant="destructive" onClick={leaveGuard.leave}>
-                                    Tinggalkan tanpa menyimpan
+                                    {t('Tinggalkan tanpa menyimpan')}
                                 </Button>
                                 <Button variant="primary" onClick={leaveGuard.stay}>
-                                    Tetap di halaman ini
+                                    {t('Tetap di halaman ini')}
                                 </Button>
                             </>
                         }
                     >
                         <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                            {saveStatus.phase === 'error' || saveStatus.phase === 'conflict' ? saveStatus.message : ''} Bila
-                            halaman ini ditinggalkan, perubahan yang belum tersimpan akan hilang.
+                            {saveStatus.phase === 'error' || saveStatus.phase === 'conflict' ? saveStatus.message : ''} {t('Bila halaman ini ditinggalkan, perubahan yang belum tersimpan akan hilang.')}
                         </p>
                     </Dialog>
 
@@ -668,33 +668,33 @@ export function AssessmentSheetPage() {
                         open={cancelOpen}
                         onClose={() => setCancelOpen(false)}
                         closeDisabled={actionBusy}
-                        title="Batalkan draf penilaian ini?"
+                        title={t('Batalkan draf penilaian ini?')}
                         maxWidth={400}
                         actions={
                             <>
                                 <Button variant="ghost" onClick={() => setCancelOpen(false)} disabled={actionBusy}>
-                                    Kembali
+                                    {t('Kembali')}
                                 </Button>
                                 <Button variant="destructive" onClick={() => void handleCancelDraft()} disabled={actionBusy}>
-                                    {actionBusy ? 'Membatalkan…' : 'Batalkan draf'}
+                                    {actionBusy ? t('Membatalkan…') : t('Batalkan draf')}
                                 </Button>
                             </>
                         }
                     >
                         <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                            Draf penilaian yang belum selesai akan ditutup dan tidak masuk ke rekap nilai santri.
+                            {t('Draf penilaian yang belum selesai akan ditutup dan tidak masuk ke rekap nilai santri.')}
                         </p>
                     </Dialog>
 
                     <Dialog
                         open={conflictDialogOpen}
                         onClose={() => setConflictDialogOpen(false)}
-                        title="Draf tersimpan berbeda dengan isian Anda"
+                        title={t('Draf tersimpan berbeda dengan isian Anda')}
                         maxWidth={500}
                         actions={
                             <>
                                 <Button variant="ghost" onClick={() => setConflictDialogOpen(false)}>
-                                    Pertahankan isian saya
+                                    {t('Pertahankan isian saya')}
                                 </Button>
                                 <Button
                                     variant="primary"
@@ -707,17 +707,17 @@ export function AssessmentSheetPage() {
                                         }
                                     }}
                                 >
-                                    Pakai draf tersimpan
+                                    {t('Pakai draf tersimpan')}
                                 </Button>
                             </>
                         }
                     >
                         <div className="stack-sm" style={{ fontSize: 13 }}>
                             <p style={{ color: 'var(--muted-foreground)' }}>
-                                Isian Anda memiliki {annotations.filter((a) => a.active).length} tanda kesalahan. {conflictCurrent && `Draf tersimpan memiliki ${conflictCurrent.annotations.filter((a) => a.active).length} tanda.`}
+                                {t('Isian Anda memiliki')} {annotations.filter((a) => a.active).length} {t('tanda kesalahan.')} {conflictCurrent && t('Draf tersimpan memiliki {0} tanda.', conflictCurrent.annotations.filter((a) => a.active).length)}
                             </p>
                             <p>
-                                Bila memakai draf tersimpan, isian Anda di sini akan hilang.
+                                {t('Bila memakai draf tersimpan, isian Anda di sini akan hilang.')}
                             </p>
                         </div>
                     </Dialog>
@@ -736,33 +736,33 @@ export function AssessmentSheetPage() {
                                 open={reviseOpen}
                                 onClose={() => setReviseOpen(false)}
                                 closeDisabled={actionBusy}
-                                title="Buat revisi nilai"
+                                title={t('Buat revisi nilai')}
                                 maxWidth={400}
                                 actions={
                                     <>
                                         <Button variant="ghost" onClick={() => setReviseOpen(false)} disabled={actionBusy}>
-                                            Batal
+                                            {t('Batal')}
                                         </Button>
                                         <Button
                                             variant="primary"
                                             disabled={actionBusy || !reviseReason.trim()}
                                             onClick={() => void handleRevise()}
                                         >
-                                            {actionBusy ? 'Membuat…' : 'Buat draf revisi'}
+                                            {actionBusy ? t('Membuat…') : t('Buat draf revisi')}
                                         </Button>
                                     </>
                                 }
                             >
                                 <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                                    Nilai lama tetap berlaku sampai revisi selesai disimpan.
+                                    {t('Nilai lama tetap berlaku sampai revisi selesai disimpan.')}
                                 </p>
-                                <Field label="Alasan revisi" htmlFor="revise-reason">
+                                <Field label={t('Alasan revisi')} htmlFor="revise-reason">
                                     <Textarea
                                         id="revise-reason"
                                         rows={2}
                                         value={reviseReason}
                                         onChange={(e) => setReviseReason(e.target.value)}
-                                        placeholder="Jelaskan perubahan yang diperlukan"
+                                        placeholder={t('Jelaskan perubahan yang diperlukan')}
                                     />
                                 </Field>
                             </Dialog>

@@ -25,6 +25,7 @@ import {
     TextInput,
 } from '../../components/ui';
 import { describeApiError } from '../../lib/errors';
+import { t } from '../../i18n';
 
 export function KindsSettingsTab() {
     const { refreshFluency } = useApp();
@@ -87,7 +88,7 @@ export function KindsSettingsTab() {
     const handleSaveActivity = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!actName.trim()) {
-            setDialogErr('Nama jenis kegiatan wajib diisi.');
+            setDialogErr(t('Nama jenis kegiatan wajib diisi.'));
             return;
         }
         setBusy(true);
@@ -110,7 +111,7 @@ export function KindsSettingsTab() {
     const handleSaveFluency = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!flName.trim()) {
-            setDialogErr('Nama tingkat kelancaran wajib diisi.');
+            setDialogErr(t('Nama tingkat kelancaran wajib diisi.'));
             return;
         }
         setBusy(true);
@@ -135,17 +136,17 @@ export function KindsSettingsTab() {
         <SettingsLayout active="kinds">
             {loading && (
                 <section className="card card-flush">
-                    <SkeletonRows count={5} label="Memuat pengaturan setoran dan kelancaran…" />
+                    <SkeletonRows count={5} label={t('Memuat pengaturan setoran dan kelancaran…')} />
                 </section>
             )}
             {error && !loading && (
-                <ErrorState title="Data gagal dimuat" message={error} onRetry={() => void loadAll()} />
+                <ErrorState title={t('Data gagal dimuat')} message={error} onRetry={() => void loadAll()} />
             )}
             {!loading && !error && (
                 <div className="form-grid-2" style={{ alignItems: 'start', gap: 16 }}>
-                    <Card title="Tingkat kelancaran">
+                    <Card title={t('Tingkat kelancaran')}>
                         <p style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                            Pilihan Kelancaran di formulir setoran, tampil sesuai urutan ini.
+                            {t('Pilihan Kelancaran di formulir setoran, tampil sesuai urutan ini.')}
                         </p>
                         <div>
                             {fluencies.map((fl, idx) => (
@@ -158,24 +159,24 @@ export function KindsSettingsTab() {
                                         <div style={{ fontSize: 14, fontWeight: 500 }}>{fl.name}</div>
                                         {fl.needsRepeat && (
                                             <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                                                Setoran ditandai perlu diulang
+                                                {t('Setoran ditandai perlu diulang')}
                                             </div>
                                         )}
                                     </div>
                                     {fl.needsRepeat && (
                                         <span className="row-inline" style={{ gap: 4, fontSize: 12, fontWeight: 500, color: 'var(--accent-attention)' }}>
                                             <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />
-                                            diulang
+                                            {t('diulang')}
                                         </span>
                                     )}
-                                    <IconButton label="Naikkan urutan" disabled={idx === 0} onClick={() => void handleMoveFluency(idx, -1)}>
+                                    <IconButton label={t('Naikkan urutan')} disabled={idx === 0} onClick={() => void handleMoveFluency(idx, -1)}>
                                         <ArrowUp size={16} strokeWidth={1.75} aria-hidden="true" />
                                     </IconButton>
-                                    <IconButton label="Turunkan urutan" disabled={idx === fluencies.length - 1} onClick={() => void handleMoveFluency(idx, 1)}>
+                                    <IconButton label={t('Turunkan urutan')} disabled={idx === fluencies.length - 1} onClick={() => void handleMoveFluency(idx, 1)}>
                                         <ArrowDown size={16} strokeWidth={1.75} aria-hidden="true" />
                                     </IconButton>
                                     <IconButton
-                                        label={`Ubah ${fl.name}`}
+                                        label={t('Ubah {0}', fl.name)}
                                         onClick={() => {
                                             setFlDialog(fl);
                                             setFlName(fl.name);
@@ -198,13 +199,13 @@ export function KindsSettingsTab() {
                                 setDialogErr(null);
                             }}
                         >
-                            Tambah tingkat
+                            {t('Tambah tingkat')}
                         </Button>
                     </Card>
 
-                    <Card title="Jenis kegiatan penilaian">
+                    <Card title={t('Jenis kegiatan penilaian')}>
                         <p style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                            Jenis kegiatan di penilaian. Hanya yang dihitung yang menambah hafalan santri.
+                            {t('Jenis kegiatan di penilaian. Hanya yang dihitung yang menambah hafalan santri.')}
                         </p>
                         <div>
                             {activities.map((a) => (
@@ -216,17 +217,17 @@ export function KindsSettingsTab() {
                                     <div style={{ minWidth: 0, flex: 1 }}>
                                         <div style={{ fontSize: 14, fontWeight: 500 }}>{a.name}</div>
                                         <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                                            {a.countsTowardProgress ? 'dihitung sebagai hafalan' : 'tidak menambah hafalan'}
+                                            {a.countsTowardProgress ? t('dihitung sebagai hafalan') : t('tidak menambah hafalan')}
                                         </div>
                                     </div>
                                     {a.countsTowardProgress && (
                                         <span className="row-inline" style={{ gap: 4, fontSize: 12, fontWeight: 500, color: 'var(--success)' }}>
                                             <Check size={14} strokeWidth={2} aria-hidden="true" />
-                                            dihitung
+                                            {t('dihitung')}
                                         </span>
                                     )}
                                     <IconButton
-                                        label={`Ubah ${a.name}`}
+                                        label={t('Ubah {0}', a.name)}
                                         onClick={() => {
                                             setActDialog(a);
                                             setActName(a.name);
@@ -249,7 +250,7 @@ export function KindsSettingsTab() {
                                 setDialogErr(null);
                             }}
                         >
-                            Tambah jenis kegiatan
+                            {t('Tambah jenis kegiatan')}
                         </Button>
                     </Card>
                 </div>
@@ -259,21 +260,21 @@ export function KindsSettingsTab() {
                 open={flDialog !== null}
                 onClose={() => setFlDialog(null)}
                 closeDisabled={busy}
-                title={flDialog === 'new' ? 'Tambah tingkat kelancaran' : 'Ubah tingkat kelancaran'}
+                title={flDialog === 'new' ? t('Tambah tingkat kelancaran') : t('Ubah tingkat kelancaran')}
                 maxWidth={400}
                 actions={
                     <>
-                        <Button variant="ghost" onClick={() => setFlDialog(null)} disabled={busy}>Batal</Button>
-                        <Button type="submit" form="fl-form" variant="primary" disabled={busy}>Simpan</Button>
+                        <Button variant="ghost" onClick={() => setFlDialog(null)} disabled={busy}>{t('Batal')}</Button>
+                        <Button type="submit" form="fl-form" variant="primary" disabled={busy}>{t('Simpan')}</Button>
                     </>
                 }
             >
                 <form id="fl-form" className="stack-md" onSubmit={(e) => void handleSaveFluency(e)}>
                     {dialogErr && <InfoBanner tone="error">{dialogErr}</InfoBanner>}
-                    <Field label="Nama" htmlFor="fl-name">
+                    <Field label={t('Nama')} htmlFor="fl-name">
                         <TextInput id="fl-name" value={flName} onChange={(e) => setFlName(e.target.value)} />
                     </Field>
-                    <Checkbox label="Tandai sebagai perlu diulang" checked={flRepeat} onChange={setFlRepeat} />
+                    <Checkbox label={t('Tandai sebagai perlu diulang')} checked={flRepeat} onChange={setFlRepeat} />
                 </form>
             </Dialog>
 
@@ -281,21 +282,21 @@ export function KindsSettingsTab() {
                 open={actDialog !== null}
                 onClose={() => setActDialog(null)}
                 closeDisabled={busy}
-                title={actDialog === 'new' ? 'Tambah jenis kegiatan' : 'Ubah jenis kegiatan'}
+                title={actDialog === 'new' ? t('Tambah jenis kegiatan') : t('Ubah jenis kegiatan')}
                 maxWidth={400}
                 actions={
                     <>
-                        <Button variant="ghost" onClick={() => setActDialog(null)} disabled={busy}>Batal</Button>
-                        <Button type="submit" form="act-form" variant="primary" disabled={busy}>Simpan</Button>
+                        <Button variant="ghost" onClick={() => setActDialog(null)} disabled={busy}>{t('Batal')}</Button>
+                        <Button type="submit" form="act-form" variant="primary" disabled={busy}>{t('Simpan')}</Button>
                     </>
                 }
             >
                 <form id="act-form" className="stack-md" onSubmit={(e) => void handleSaveActivity(e)}>
                     {dialogErr && <InfoBanner tone="error">{dialogErr}</InfoBanner>}
-                    <Field label="Nama" htmlFor="act-name">
+                    <Field label={t('Nama')} htmlFor="act-name">
                         <TextInput id="act-name" value={actName} onChange={(e) => setActName(e.target.value)} />
                     </Field>
-                    <Checkbox label="Dihitung menambah progres hafalan" checked={actCounts} onChange={setActCounts} />
+                    <Checkbox label={t('Dihitung menambah progres hafalan')} checked={actCounts} onChange={setActCounts} />
                 </form>
             </Dialog>
         </SettingsLayout>

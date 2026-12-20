@@ -1,3 +1,4 @@
+use crate::language::Language;
 use crate::{
     error::{Result, invalid},
     ids, time,
@@ -42,29 +43,30 @@ pub fn record(
  params![ids::new(),entity,id,action,metadata,time::now_utc()])?;
     Ok(())
 }
-fn describe(entity: &str, action: &str) -> (&'static str, String) {
-    let (category, subject) = match entity {
-        "recitation_log" | "recitation_target" => ("recitation", "Setoran"),
-        "assessment_record" => ("assessment", "Penilaian"),
-        "student" => ("student", "Data santri"),
-        "group_membership" => ("student", "Keanggotaan halaqah"),
-        "study_groups" => ("student", "Halaqah"),
-        "activity_types" => ("settings", "Jenis kegiatan"),
-        "fluency_levels" => ("settings", "Tingkat kelancaran"),
-        "backup" => ("backup", "Cadangan"),
-        "calendar" => ("settings", "Kalender libur"),
-        _ => ("settings", "Pengaturan"),
+fn describe(language: Language, entity: &str, action: &str) -> (&'static str, String) {
+    let (category, id, ms) = match entity {
+        "recitation_log" | "recitation_target" => ("recitation", "Setoran", "Bacaan"),
+        "assessment_record" => ("assessment", "Penilaian", "Penilaian"),
+        "student" => ("student", "Data santri", "Data pelajar"),
+        "group_membership" => ("student", "Keanggotaan halaqah", "Keahlian halaqah"),
+        "study_groups" => ("student", "Halaqah", "Halaqah"),
+        "activity_types" => ("settings", "Jenis kegiatan", "Jenis aktiviti"),
+        "fluency_levels" => ("settings", "Tingkat kelancaran", "Tahap kelancaran"),
+        "backup" => ("backup", "Cadangan", "Sandaran"),
+        "calendar" => ("settings", "Kalender libur", "Kalendar cuti"),
+        _ => ("settings", "Pengaturan", "Tetapan"),
     };
-    let verb = match action {
-        "created" => "ditambahkan",
-        "archived" => "diarsipkan",
-        "removed" => "dihapus",
-        "voided" | "cancelled" => "dibatalkan",
-        "restored" => "dipulihkan",
-        "finalized" => "diselesaikan",
-        "revised" => "direvisi",
-        _ => "diubah",
+    let (verb_id, verb_ms) = match action {
+        "created" => ("ditambahkan", "ditambah"),
+        "archived" => ("diarsipkan", "diarkibkan"),
+        "removed" => ("dihapus", "dipadam"),
+        "voided" | "cancelled" => ("dibatalkan", "dibatalkan"),
+        "restored" => ("dipulihkan", "dipulihkan"),
+        "finalized" => ("diselesaikan", "diselesaikan"),
+        "revised" => ("direvisi", "disemak semula"),
+        _ => ("diubah", "diubah"),
     };
+    let (subject, verb) = language.pick((id, verb_id), (ms, verb_ms));
     (category, format!("{subject} {verb}."))
 }
 fn validated_limit(f: &Filter) -> Result<usize> {
@@ -100,6 +102,7 @@ const SUBJECT: &str = "CASE e.entity_type
  END";
 pub fn list(c: &Connection, f: Filter) -> Result<Page<Event>> {
     let limit = validated_limit(&f)?;
+    let language = crate::settings::get(c)?.language;
     let query = f.query.unwrap_or_default().to_lowercase();
     let mut stmt = c.prepare(&format!(
         "SELECT e.id,e.created_at,e.entity_type,e.action,json_extract(e.safe_metadata,'$.reason'),{SUBJECT}
@@ -109,7 +112,7 @@ pub fn list(c: &Connection, f: Filter) -> Result<Page<Event>> {
     let mut rows = stmt.query([f.cursor])?;
     let mut items = Vec::<Event>::new();
     while let Some(row) = rows.next()? {
-        let (category, summary) = describe(&row.get::<_, String>(2)?, &row.get::<_, String>(3)?);
+        let (category, summary) = describe(language, &row.get::<_, String>(2)?, &row.get::<_, String>(3)?);
         let reason: Option<String> = row.get(4)?;
         let subject: Option<String> = row.get(5)?;
         let matches = |text: &Option<String>| {

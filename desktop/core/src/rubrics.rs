@@ -210,7 +210,10 @@ pub fn create(c: &mut Connection, name: &str, preset: &str) -> Result<Rubric> {
                 criteria: vec![],
                 bands: vec![],
             },
-            "tahfidz_basic" => serde_json::from_str(include_str!("rubrics/tahfidz_basic.json"))?,
+            "tahfidz_basic" => serde_json::from_str(crate::settings::get(tx)?.language.pick(
+                include_str!("rubrics/tahfidz_basic.json"),
+                include_str!("rubrics/tahfidz_basic.ms.json"),
+            ))?,
             _ => return Err(invalid("preset")),
         };
         d.name = name.trim().into();

@@ -2,6 +2,8 @@ use crate::{
     audit,
     db::tx,
     error::{Result, invalid},
+    language::Language,
+    seed,
     time,
 };
 use rusqlite::{Connection, params};
@@ -24,6 +26,7 @@ pub enum Week {
 }
 #[derive(Serialize, Deserialize)]
 pub struct Settings {
+    pub language: Language,
     pub teacher_name: String,
     pub institution_name: String,
     pub timezone: String,
@@ -39,6 +42,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            language: Language::default(),
             teacher_name: String::new(),
             institution_name: String::new(),
             timezone: "Asia/Jakarta".into(),
@@ -69,6 +73,7 @@ pub fn get(c: &Connection) -> Result<Settings> {
 
 fn key(field: &str) -> Result<&'static str> {
     match field {
+        "language" => Ok("language"),
         "teacherName" => Ok("teacher_name"),
         "institutionName" => Ok("institution_name"),
         "timezone" => Ok("timezone"),
@@ -118,6 +123,7 @@ pub fn update(c: &mut Connection, patch: Value) -> Result<Settings> {
     tx::write(c, |tx| {
         let changes = patch.as_object().ok_or_else(|| invalid("input"))?;
         let mut settings = get(tx)?;
+        let previous = settings.language;
         let mut data = serde_json::to_value(&settings)?;
         let now = time::now_utc();
         let mut changed = false;
@@ -136,6 +142,10 @@ pub fn update(c: &mut Connection, patch: Value) -> Result<Settings> {
             changed = true;
         }
         validate(tx, &settings, &patch)?;
+        // Setelah persiapan selesai, nama jenis dan tingkat adalah milik guru.
+        if settings.language != previous && !settings.onboarding_completed {
+            seed::rename(tx, previous, settings.language)?;
+        }
         if changed {
             audit::record(tx, "settings", "general", "updated", None)?;
         }

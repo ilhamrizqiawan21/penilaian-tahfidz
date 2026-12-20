@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { IconButton } from './Button';
+import { t } from '../../i18n';
 
 export type SegmentedOption<T extends string> = {
     value: T;
@@ -58,8 +59,8 @@ export function Stepper({
     max = 999,
     step = 1,
     formatValue,
-    decrementLabel = 'Kurangi',
-    incrementLabel = 'Tambah',
+    decrementLabel = t('Kurangi'),
+    incrementLabel = t('Tambah'),
 }: {
     value: number;
     onChange: (value: number) => void;

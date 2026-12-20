@@ -20,6 +20,7 @@ import { GeneralSettingsTab } from './features/settings/GeneralTab';
 import { KindsSettingsTab } from './features/settings/KindsTab';
 import { AuditSettingsTab } from './features/settings/AuditTab';
 import { AboutSettingsTab } from './features/settings/AboutTab';
+import { t } from './i18n';
 
 export function App() {
     const { booting, bootError, setup, refreshAll } = useApp();
@@ -43,7 +44,7 @@ export function App() {
                 </div>
                 <div className="row-inline" role="status" style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
                     <LoaderCircle size={16} strokeWidth={1.75} className="spin" aria-hidden="true" />
-                    <span>Membuka data aplikasi…</span>
+                    <span>{t('Membuka data aplikasi…')}</span>
                 </div>
             </div>
         );
@@ -63,7 +64,7 @@ export function App() {
             >
                 <div style={{ maxWidth: 460, width: '100%' }}>
                     <ErrorState
-                        title="Aplikasi gagal dibuka"
+                        title={t('Aplikasi gagal dibuka')}
                         message={bootError}
                         onRetry={() => void refreshAll()}
                     />

@@ -10,6 +10,7 @@ import {
 } from '../api/client';
 import type { BackupRun, FluencyLevel, Group, Settings, SetupStatus, SurahInfo } from '../api/types';
 import { localTodayISO, setTimeZone } from '../lib/format';
+import { setLanguage } from '../i18n';
 import { describeApiError } from '../lib/errors';
 
 type AppContextValue = {
@@ -98,6 +99,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, [effectiveTheme]);
 
     useEffect(() => {
+        document.documentElement.lang = settings?.language ?? 'id';
+    }, [settings?.language]);
+
+    useEffect(() => {
         const size = settings?.quranFontSize ?? 28;
         document.documentElement.style.setProperty('--quran-size', `${Math.min(40, Math.max(22, size))}px`);
     }, [settings?.quranFontSize]);
@@ -171,6 +176,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             ]);
             const todayBefore = localTodayISO();
             setTimeZone(s.timezone);
+            setLanguage(s.language);
             setActiveDate((curr) => (curr === todayBefore ? localTodayISO() : curr));
             setSettings(s);
             setGroups(g);
@@ -200,7 +206,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const saveSettings = useCallback(async (patch: Partial<Settings>) => {
         const next = await settings_update(patch);
+        const todayBefore = localTodayISO();
         setTimeZone(next.timezone);
+        setActiveDate((curr) => (curr === todayBefore ? localTodayISO() : curr));
+        setLanguage(next.language);
         setSettings(next);
         return next;
     }, []);

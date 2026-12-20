@@ -17,6 +17,7 @@ import { formatDateTime } from '../../lib/format';
 import { describeApiError, formatBackupErrorCode } from '../../lib/errors';
 import { BackupCreateDialog } from './BackupCreateDialog';
 import { RestoreDialog } from './RestoreDialog';
+import { t } from '../../i18n';
 
 export function BackupsPage() {
     const { settings, saveSettings, refreshBackups, refreshAll, dataVersion } = useApp();
@@ -62,16 +63,16 @@ export function BackupsPage() {
     };
 
     const opLabel = (op: BackupRun['operation']) => {
-        if (op === 'restore') return 'Pemulihan';
-        if (op === 'auto') return 'Cadangan sebelum pemulihan';
-        return 'Cadangan';
+        if (op === 'restore') return t('Pemulihan');
+        if (op === 'auto') return t('Cadangan sebelum pemulihan');
+        return t('Cadangan');
     };
 
     return (
-        <AppShell crumbs={[{ label: 'Lainnya' }, { label: 'Cadangan data' }]} showGroupPicker={false}>
+        <AppShell crumbs={[{ label: t('Lainnya') }, { label: t('Cadangan data') }]} showGroupPicker={false}>
             <PageHeader
-                title="Cadangan data"
-                subtitle="Semua data tersimpan di komputer ini saja. Cadangkan rutin ke flashdisk atau folder lain."
+                title={t('Cadangan data')}
+                subtitle={t('Semua data tersimpan di komputer ini saja. Cadangkan rutin ke flashdisk atau folder lain.')}
             />
 
             <Card>
@@ -84,11 +85,11 @@ export function BackupsPage() {
                     <div style={{ minWidth: 0, flex: 1 }}>
                         <div className="tnum" style={{ fontSize: 14, fontWeight: 600 }}>
                             {latestOk
-                                ? `Data terakhir dicadangkan ${formatDateTime(latestOk.completedAt)}`
-                                : 'Belum ada cadangan data yang selesai'}
+                                ? t('Data terakhir dicadangkan {0}', formatDateTime(latestOk.completedAt))
+                                : t('Belum ada cadangan data yang selesai')}
                         </div>
                         <div style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                            {latestOk?.filePath || 'Berkas cadangan dikunci dengan kata sandi'}
+                            {latestOk?.filePath || t('Berkas cadangan dikunci dengan kata sandi')}
                         </div>
                     </div>
                     <Button
@@ -96,17 +97,17 @@ export function BackupsPage() {
                         icon={<HardDriveDownload size={16} strokeWidth={1.75} aria-hidden="true" />}
                         onClick={() => setCreateOpen(true)}
                     >
-                        Cadangkan sekarang
+                        {t('Cadangkan sekarang')}
                     </Button>
                 </div>
             </Card>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 380px', gap: 16, alignItems: 'start' }}>
-                <Card title="Riwayat cadangan" flush={false}>
-                    {loading && <SkeletonRows count={4} label="Memuat riwayat cadangan…" />}
+                <Card title={t('Riwayat cadangan')} flush={false}>
+                    {loading && <SkeletonRows count={4} label={t('Memuat riwayat cadangan…')} />}
                     {error && !loading && (
                         <ErrorState
-                            title="Riwayat cadangan gagal dimuat"
+                            title={t('Riwayat cadangan gagal dimuat')}
                             message={error}
                             onRetry={() => void loadRuns()}
                         />
@@ -114,11 +115,11 @@ export function BackupsPage() {
                     {!loading && !error && runs.length === 0 && (
                         <EmptyState
                             icon={<HardDriveDownload size={20} strokeWidth={1.75} />}
-                            title="Belum ada riwayat cadangan"
-                            description="Buat cadangan pertama agar data santri dan setoran aman."
+                            title={t('Belum ada riwayat cadangan')}
+                            description={t('Buat cadangan pertama agar data santri dan setoran aman.')}
                             action={
                                 <Button variant="secondary" onClick={() => setCreateOpen(true)}>
-                                    Cadangkan sekarang
+                                    {t('Cadangkan sekarang')}
                                 </Button>
                             }
                         />
@@ -128,9 +129,9 @@ export function BackupsPage() {
                             <table className="data-table">
                                 <thead>
                                     <tr>
-                                        <th>Waktu</th>
-                                        <th style={{ width: 128 }}>Jenis</th>
-                                        <th style={{ width: 130 }}>Status</th>
+                                        <th>{t('Waktu')}</th>
+                                        <th style={{ width: 128 }}>{t('Jenis')}</th>
+                                        <th style={{ width: 130 }}>{t('Status')}</th>
                                         <th className="col-right" style={{ width: 92 }}></th>
                                     </tr>
                                 </thead>
@@ -151,15 +152,15 @@ export function BackupsPage() {
                                             <td>
                                                 {r.errorCode ? (
                                                     <span style={{ color: 'var(--destructive)', fontSize: 12 }}>
-                                                        Gagal: {formatBackupErrorCode(r.errorCode)}
+                                                        {t('Gagal:')} {formatBackupErrorCode(r.errorCode)}
                                                     </span>
                                                 ) : r.completedAt ? (
                                                     <span style={{ color: 'var(--success)', fontSize: 12, fontWeight: 500 }}>
-                                                        Selesai
+                                                        {t('Selesai')}
                                                     </span>
                                                 ) : (
                                                     <span style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>
-                                                        Berjalan
+                                                        {t('Berjalan')}
                                                     </span>
                                                 )}
                                             </td>
@@ -172,7 +173,7 @@ export function BackupsPage() {
                                                             setRestoreOpen(true);
                                                         }}
                                                     >
-                                                        Pulihkan…
+                                                        {t('Pulihkan…')}
                                                     </Button>
                                                 )}
                                             </td>
@@ -185,28 +186,28 @@ export function BackupsPage() {
                 </Card>
 
                 <div className="stack-lg">
-                    <Card title="Pengingat cadangan">
+                    <Card title={t('Pengingat cadangan')}>
                         <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                            Muncul di menu samping bila belum mencadangkan dalam jangka waktu ini.
+                            {t('Muncul di menu samping bila belum mencadangkan dalam jangka waktu ini.')}
                         </p>
                         <SegmentedControl
-                            ariaLabel="Pengingat cadangan"
+                            ariaLabel={t('Pengingat cadangan')}
                             fullWidth
                             value={reminderValue}
                             onChange={(v) => void handleReminderChange(v)}
                             options={[
-                                { value: '3', label: '3 hari' },
-                                { value: '7', label: '7 hari' },
-                                { value: 'none', label: 'Tidak' },
+                                { value: '3', label: t('3 hari') },
+                                { value: '7', label: t('7 hari') },
+                                { value: 'none', label: t('Tidak') },
                             ]}
                         />
                     </Card>
 
-                    <Card title="Pulihkan dari berkas">
+                    <Card title={t('Pulihkan dari berkas')}>
                         <div className="row-inline" style={{ alignItems: 'flex-start', gap: 8 }}>
                             <TriangleAlert size={16} strokeWidth={1.75} style={{ color: 'var(--warning)', flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
                             <p style={{ fontSize: 13 }}>
-                                Memulihkan akan mengganti seluruh data sekarang dengan isi berkas cadangan. Sebelum mulai, aplikasi menampilkan isi berkas dan meminta Anda mengetik GANTI DATA.
+                                {t('Memulihkan akan mengganti seluruh data sekarang dengan isi berkas cadangan. Sebelum mulai, aplikasi menampilkan isi berkas dan meminta Anda mengetik GANTI DATA.')}
                             </p>
                         </div>
                         <Button
@@ -223,7 +224,7 @@ export function BackupsPage() {
                                 }
                             }}
                         >
-                            Pilih berkas cadangan…
+                            {t('Pilih berkas cadangan…')}
                         </Button>
                     </Card>
                 </div>

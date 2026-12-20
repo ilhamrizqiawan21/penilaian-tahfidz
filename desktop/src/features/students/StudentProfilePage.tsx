@@ -25,6 +25,7 @@ import { describeApiError } from '../../lib/errors';
 import { StudentDialog } from './StudentDialog';
 import { TargetDialog } from './TargetDialog';
 import { WeeklyChart } from './WeeklyChart';
+import { t } from '../../i18n';
 
 export function StudentProfilePage() {
     const { studentId = '' } = useParams();
@@ -91,27 +92,27 @@ export function StudentProfilePage() {
     const avgWeekly = progress && progress.weekly.length > 0
         ? Math.round(totalWeeklyAyah / progress.weekly.length)
         : 0;
-    const groupText = detail?.groups.map((g) => g.name).join(', ') || 'Tanpa halaqah';
-    const guardianText = detail?.guardianName ? `wali: ${detail.guardianName}` : 'wali belum diisi';
+    const groupText = detail?.groups.map((g) => g.name).join(', ') || t('Tanpa halaqah');
+    const guardianText = detail?.guardianName ? t('wali: {0}', detail.guardianName) : t('wali belum diisi');
 
     return (
         <AppShell
             crumbs={[
-                { label: 'Halaqah' },
-                { label: 'Santri', to: '/students' },
-                { label: detail?.name ?? 'Profil santri' },
+                { label: t('Halaqah') },
+                { label: t('Santri'), to: '/students' },
+                { label: detail?.name ?? t('Profil santri') },
             ]}
             showGroupPicker={false}
         >
             {loading && (
                 <section className="card card-flush">
-                    <SkeletonRows count={6} label="Memuat profil santri…" />
+                    <SkeletonRows count={6} label={t('Memuat profil santri…')} />
                 </section>
             )}
 
             {error && !loading && (
                 <ErrorState
-                    title="Profil santri gagal dimuat"
+                    title={t('Profil santri gagal dimuat')}
                     message={error}
                     onRetry={() => void loadProfile()}
                 />
@@ -121,9 +122,9 @@ export function StudentProfilePage() {
                 <>
                     <PageHeader
                         backTo="/students"
-                        backLabel="Santri"
+                        backLabel={t('Santri')}
                         title={detail.name}
-                        subtitle={`${detail.code} · ${groupText} · ${guardianText}${detail.archived ? ' · Sudah keluar' : ''}`}
+                        subtitle={`${detail.code} · ${groupText} · ${guardianText}${detail.archived ? t(' · Sudah keluar') : ''}`}
                         actions={
                             <>
                                 <Button
@@ -133,7 +134,7 @@ export function StudentProfilePage() {
                                     onClick={() => setEditOpen(true)}
                                     disabled={detail.archived}
                                 >
-                                    Ubah data
+                                    {t('Ubah data')}
                                 </Button>
                                 <Button
                                     variant="ghost"
@@ -143,13 +144,13 @@ export function StudentProfilePage() {
                                         : <Archive size={16} strokeWidth={1.75} aria-hidden="true" />}
                                     onClick={() => setArchiveConfirm(true)}
                                 >
-                                    {detail.archived ? 'Aktifkan kembali' : 'Tandai keluar'}
+                                    {detail.archived ? t('Aktifkan kembali') : t('Tandai keluar')}
                                 </Button>
                                 <Button
                                     variant="secondary"
                                     onClick={() => navigate(`/reports/guardian/${detail.id}`)}
                                 >
-                                    Rekap untuk wali
+                                    {t('Rekap untuk wali')}
                                 </Button>
                                 {!detail.archived && (
                                     <Button
@@ -157,7 +158,7 @@ export function StudentProfilePage() {
                                         icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
                                         onClick={() => navigate('/today')}
                                     >
-                                        Catat setoran
+                                        {t('Catat setoran')}
                                     </Button>
                                 )}
                             </>
@@ -166,20 +167,20 @@ export function StudentProfilePage() {
 
                     <div className="split-profile">
                         <div className="stack-lg" style={{ minWidth: 0 }}>
-                            <Card title="Hafalan 30 juz">
+                            <Card title={t('Hafalan 30 juz')}>
                                 <div className="row-inline" style={{ gap: 36, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                                     <div>
                                         <div className="tnum" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.2 }}>
                                             {formatInteger(progress.uniqueAyahs)}
                                         </div>
-                                        <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>ayat hafal</div>
+                                        <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{t('ayat hafal')}</div>
                                     </div>
                                     <div>
                                         <div className="tnum" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.2 }}>
                                             {formatApproxPages(progress.uniquePages)}
                                         </div>
                                         <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                                            {memorizedJuz} juz penuh · {partialJuz} sebagian
+                                            {memorizedJuz} {t('juz penuh ·')} {partialJuz} {t('sebagian')}
                                         </div>
                                     </div>
                                     <div>
@@ -188,8 +189,8 @@ export function StudentProfilePage() {
                                         </div>
                                         <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
                                             {progress.lastZiyadah
-                                                ? `hafalan terakhir, ${formatDayMonth(progress.lastZiyadah.loggedOn)}`
-                                                : 'belum ada setoran ziyadah'}
+                                                ? t('hafalan terakhir, {0}', formatDayMonth(progress.lastZiyadah.loggedOn))
+                                                : t('belum ada setoran ziyadah')}
                                         </div>
                                     </div>
                                 </div>
@@ -199,10 +200,10 @@ export function StudentProfilePage() {
                             </Card>
 
                             <Card
-                                title="Berapa ayat ziyadah tiap pekan? (12 pekan terakhir)"
+                                title={t('Berapa ayat ziyadah tiap pekan? (12 pekan terakhir)')}
                                 right={
                                     <span className="tnum" style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted-foreground)' }}>
-                                        rata-rata {avgWeekly} ayat
+                                        {t('rata-rata')} {avgWeekly} {t('ayat')}
                                     </span>
                                 }
                             >
@@ -210,13 +211,13 @@ export function StudentProfilePage() {
                             </Card>
 
                             {progress.repeatedMistakes.length > 0 && (
-                                <Card title="Ayat yang sering keliru saat penilaian">
+                                <Card title={t('Ayat yang sering keliru saat penilaian')}>
                                     <table className="data-table">
                                         <thead>
                                             <tr>
-                                                <th>Ayat</th>
-                                                <th className="col-right" style={{ width: 90 }}>Kesalahan</th>
-                                                <th className="col-right" style={{ width: 90 }}>Penilaian</th>
+                                                <th>{t('Ayat')}</th>
+                                                <th className="col-right" style={{ width: 90 }}>{t('Kesalahan')}</th>
+                                                <th className="col-right" style={{ width: 90 }}>{t('Penilaian')}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -235,16 +236,16 @@ export function StudentProfilePage() {
 
                         <div className="stack-lg">
                             <Card
-                                title="Target"
+                                title={t('Target')}
                                 right={
                                     !detail.archived && (
-                                        <Button variant="link" onClick={() => setTargetOpen(true)}>Ubah</Button>
+                                        <Button variant="link" onClick={() => setTargetOpen(true)}>{t('Ubah')}</Button>
                                     )
                                 }
                             >
                                 {progress.targets.length === 0 ? (
                                     <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                                        Belum ada target khusus untuk santri ini.
+                                        {t('Belum ada target khusus untuk santri ini.')}
                                     </p>
                                 ) : (
                                     <div className="stack-md">
@@ -257,13 +258,13 @@ export function StudentProfilePage() {
                                                             {tp.target.kind === 'ziyadah'
                                                                 ? <BookOpen size={15} strokeWidth={1.75} style={{ color: 'var(--chart-1)' }} aria-hidden="true" />
                                                                 : <Repeat size={15} strokeWidth={1.75} style={{ color: 'var(--chart-2)' }} aria-hidden="true" />}
-                                                            {tp.target.kind === 'ziyadah' ? 'Ziyadah' : 'Murajaah'}
+                                                            {tp.target.kind === 'ziyadah' ? t('Ziyadah') : t('Murajaah')}
                                                         </span>
                                                         <span className="tnum" style={{ color: 'var(--muted-foreground)' }}>
-                                                            {formatDecimal(tp.achieved, { trimZeros: true })} dari{' '}
+                                                            {formatDecimal(tp.achieved, { trimZeros: true })} {t('dari')}{' '}
                                                             {formatDecimal(tp.target.amount, { trimZeros: true })}{' '}
-                                                            {tp.target.unit === 'ayah' ? 'ayat' : 'hlm'} ·{' '}
-                                                            {tp.target.period === 'week' ? 'pekan ini' : 'hari ini'}
+                                                            {tp.target.unit === 'ayah' ? t('ayat') : t('hlm')} ·{' '}
+                                                            {tp.target.period === 'week' ? t('pekan ini') : t('hari ini')}
                                                         </span>
                                                     </div>
                                                     <div className="progress-track">
@@ -279,10 +280,10 @@ export function StudentProfilePage() {
                                 )}
                             </Card>
 
-                            <Card title="Riwayat setoran">
+                            <Card title={t('Riwayat setoran')}>
                                 {logs.length === 0 ? (
                                     <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                                        Belum ada setoran yang tercatat.
+                                        {t('Belum ada setoran yang tercatat.')}
                                     </p>
                                 ) : (
                                     <div>
@@ -319,8 +320,8 @@ export function StudentProfilePage() {
                                                         >
                                                             {formatDayMonth(log.loggedOn)}
                                                             {log.fluency ? ` · ${log.fluency.name}` : ''}
-                                                            {log.mistakeCount !== null ? ` · salah ${log.mistakeCount}` : ''}
-                                                            {log.voided ? ' · dibatalkan' : ''}
+                                                            {log.mistakeCount !== null ? t(' · salah {0}', log.mistakeCount) : ''}
+                                                            {log.voided ? t(' · dibatalkan') : ''}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -330,10 +331,10 @@ export function StudentProfilePage() {
                                 )}
                             </Card>
 
-                            <Card title="Penilaian terakhir">
+                            <Card title={t('Penilaian terakhir')}>
                                 {progress.assessments.latest.length === 0 ? (
                                     <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                                        Belum ada penilaian yang tercatat.
+                                        {t('Belum ada penilaian yang tercatat.')}
                                     </p>
                                 ) : (
                                     <div className="stack-sm">
@@ -358,7 +359,7 @@ export function StudentProfilePage() {
                                                     <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
                                                         {formatDate(a.assessedAt)}
                                                         {a.grade ? ` · ${a.grade}` : ''}
-                                                        {a.passed === true ? ' · lulus' : a.passed === false ? ' · belum lulus' : ''}
+                                                        {a.passed === true ? t(' · lulus') : a.passed === false ? t(' · belum lulus') : ''}
                                                     </div>
                                                 </div>
                                             </Link>
@@ -394,25 +395,25 @@ export function StudentProfilePage() {
                         open={archiveConfirm}
                         onClose={() => setArchiveConfirm(false)}
                         closeDisabled={busy}
-                        title={detail.archived ? `Aktifkan kembali ${detail.name}?` : `Tandai ${detail.name} sudah keluar?`}
+                        title={detail.archived ? t('Aktifkan kembali {0}?', detail.name) : t('Tandai {0} sudah keluar?', detail.name)}
                         maxWidth={400}
                         actions={
                             <>
-                                <Button variant="ghost" onClick={() => setArchiveConfirm(false)} disabled={busy}>Batal</Button>
+                                <Button variant="ghost" onClick={() => setArchiveConfirm(false)} disabled={busy}>{t('Batal')}</Button>
                                 <Button
                                     variant={detail.archived ? 'primary' : 'destructive'}
                                     onClick={() => void handleArchiveToggle()}
                                     disabled={busy}
                                 >
-                                    {busy ? 'Memproses…' : detail.archived ? 'Aktifkan kembali' : 'Tandai keluar'}
+                                    {busy ? t('Memproses…') : detail.archived ? t('Aktifkan kembali') : t('Tandai keluar')}
                                 </Button>
                             </>
                         }
                     >
                         <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
                             {detail.archived
-                                ? 'Santri akan muncul kembali di daftar aktif dan dapat dimasukkan ke kelompok halaqah.'
-                                : 'Santri akan dikeluarkan dari kelompok halaqah aktif. Riwayat setoran dan penilaian tetap tersimpan.'}
+                                ? t('Santri akan muncul kembali di daftar aktif dan dapat dimasukkan ke kelompok halaqah.')
+                                : t('Santri akan dikeluarkan dari kelompok halaqah aktif. Riwayat setoran dan penilaian tetap tersimpan.')}
                         </p>
                     </Dialog>
                 </>

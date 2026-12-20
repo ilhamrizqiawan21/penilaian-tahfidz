@@ -27,6 +27,7 @@ import {
 } from '../../components/ui';
 import { describeApiError, errorText } from '../../lib/errors';
 import { formatDate, formatDecimal } from '../../lib/format';
+import { t } from '../../i18n';
 
 export function RubricsPage() {
     const { dataVersion } = useApp();
@@ -96,7 +97,7 @@ export function RubricsPage() {
     const handleCreate = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!newName.trim()) {
-            setFormError('Nama kriteria nilai wajib diisi.');
+            setFormError(t('Nama kriteria nilai wajib diisi.'));
             return;
         }
         setBusy(true);
@@ -176,24 +177,24 @@ export function RubricsPage() {
     const deductionCriteria = currentVersion?.criteria.filter((c) => c.method === 'deduction') ?? [];
 
     return (
-        <AppShell crumbs={[{ label: 'Persiapan' }, { label: 'Kriteria nilai' }]} showGroupPicker={false}>
+        <AppShell crumbs={[{ label: t('Persiapan') }, { label: t('Kriteria nilai') }]} showGroupPicker={false}>
             <PageHeader
-                title="Kriteria nilai"
-                subtitle="Nilai mulai dari 100, lalu dikurangi poin setiap kesalahan."
+                title={t('Kriteria nilai')}
+                subtitle={t('Nilai mulai dari 100, lalu dikurangi poin setiap kesalahan.')}
             />
 
             {loading && (
                 <section className="card card-flush">
-                    <SkeletonRows count={5} label="Memuat kriteria nilai…" />
+                    <SkeletonRows count={5} label={t('Memuat kriteria nilai…')} />
                 </section>
             )}
             {error && !loading && (
-                <ErrorState title="Kriteria nilai gagal dimuat" message={error} onRetry={() => void loadList()} />
+                <ErrorState title={t('Kriteria nilai gagal dimuat')} message={error} onRetry={() => void loadList()} />
             )}
 
             {!loading && !error && (
                 <div className="split-master" style={{ flex: 1 }}>
-                    <Card title="Kriteria nilai" className="stack-sm">
+                    <Card title={t('Kriteria nilai')} className="stack-sm">
                         <div className="stack-sm" style={{ gap: 2 }}>
                             {list.map((r) => (
                                 <button
@@ -208,7 +209,7 @@ export function RubricsPage() {
                                     <div>
                                         <div className="side-list-item-title">{r.name}</div>
                                         <div className="side-list-item-meta tnum">
-                                            versi {r.latestVersion} · {r.latestStatus === 'published' ? 'terbit' : 'draf'}
+                                            {t('versi')} {r.latestVersion} · {r.latestStatus === 'published' ? t('terbit') : t('draf')}
                                         </div>
                                     </div>
                                 </button>
@@ -224,7 +225,7 @@ export function RubricsPage() {
                                     setCreateOpen(true);
                                 }}
                             >
-                                Buat kriteria baru
+                                {t('Buat kriteria baru')}
                             </Button>
                         </div>
                     </Card>
@@ -232,21 +233,21 @@ export function RubricsPage() {
                     {!detail || !currentVersion ? (
                         <EmptyState
                             icon={<ListChecks size={20} strokeWidth={1.75} />}
-                            title="Belum ada kriteria nilai"
-                            description="Buat kriteria nilai awal untuk mulai menilai ujian atau tasmi’."
+                            title={t('Belum ada kriteria nilai')}
+                            description={t('Buat kriteria nilai awal untuk mulai menilai ujian atau tasmi’.')}
                             action={
                                 <Button
                                     variant="secondary"
                                     icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
                                     onClick={() => setCreateOpen(true)}
                                 >
-                                    Buat kriteria baru
+                                    {t('Buat kriteria baru')}
                                 </Button>
                             }
                         />
                     ) : (
                         <Card
-                            title={`${detail.name} · versi ${currentVersion.version}`}
+                            title={t('{0} · versi {1}', detail.name, currentVersion.version)}
                             right={
                                 <div className="row-inline" style={{ gap: 8 }}>
                                     {currentVersion.status === 'draft' && (
@@ -256,11 +257,11 @@ export function RubricsPage() {
                                             disabled={busy}
                                             onClick={() => void handlePublish(currentVersion)}
                                         >
-                                            Terbitkan versi {currentVersion.version}
+                                            {t('Terbitkan versi')} {currentVersion.version}
                                         </Button>
                                     )}
                                     <Button variant="secondary" size="sm" onClick={() => void openEditor(currentVersion)} disabled={busy}>
-                                        Ubah kriteria
+                                        {t('Ubah kriteria')}
                                     </Button>
                                 </div>
                             }
@@ -268,17 +269,17 @@ export function RubricsPage() {
                             {actionError && <InfoBanner tone="error">{actionError}</InfoBanner>}
                             <InfoBanner>
                                 {currentVersion.status === 'published'
-                                    ? `Versi ${currentVersion.version} terbit ${formatDate(currentVersion.publishedAt)}. Mengubah kriteria membuat versi baru; nilai yang sudah selesai tetap memakai versi lama.`
-                                    : `Versi ${currentVersion.version} masih berupa draf. Periksa poin potongannya, lalu terbitkan.`}
+                                    ? t('Versi {0} terbit {1}. Mengubah kriteria membuat versi baru; nilai yang sudah selesai tetap memakai versi lama.', currentVersion.version, formatDate(currentVersion.publishedAt))
+                                    : t('Versi {0} masih berupa draf. Periksa poin potongannya, lalu terbitkan.', currentVersion.version)}
                             </InfoBanner>
 
                             <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
                                 <table className="data-table">
                                     <thead>
                                         <tr>
-                                            <th>Kriteria</th>
-                                            <th style={{ width: 210 }}>Cara menilai</th>
-                                            <th className="col-right" style={{ width: 96 }}>Nilai awal</th>
+                                            <th>{t('Kriteria')}</th>
+                                            <th style={{ width: 210 }}>{t('Cara menilai')}</th>
+                                            <th className="col-right" style={{ width: 96 }}>{t('Nilai awal')}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -287,8 +288,8 @@ export function RubricsPage() {
                                                 <td className="col-name">{c.name}</td>
                                                 <td>
                                                     {c.method === 'deduction'
-                                                        ? 'dipotong tiap kesalahan'
-                                                        : `diisi langsung ${formatDecimal(c.minScore, { trimZeros: true })}–${formatDecimal(c.maxScore, { trimZeros: true })}`}
+                                                        ? t('dipotong tiap kesalahan')
+                                                        : t('diisi langsung {0}–{1}', formatDecimal(c.minScore, { trimZeros: true }), formatDecimal(c.maxScore, { trimZeros: true }))}
                                                 </td>
                                                 <td className="col-right tnum">
                                                     {c.method === 'deduction' ? formatDecimal(c.maxScore, { trimZeros: true }) : '—'}
@@ -305,8 +306,8 @@ export function RubricsPage() {
                                         <table className="data-table">
                                             <thead>
                                                 <tr>
-                                                    <th>Potongan pada {dc.name}</th>
-                                                    <th className="col-right" style={{ width: 70 }}>Poin</th>
+                                                    <th>{t('Potongan pada')} {dc.name}</th>
+                                                    <th className="col-right" style={{ width: 70 }}>{t('Poin')}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -327,8 +328,8 @@ export function RubricsPage() {
                                     <table className="data-table">
                                         <thead>
                                             <tr>
-                                                <th>Predikat</th>
-                                                <th style={{ width: 130 }}>Rentang nilai</th>
+                                                <th>{t('Predikat')}</th>
+                                                <th style={{ width: 130 }}>{t('Rentang nilai')}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -346,7 +347,7 @@ export function RubricsPage() {
                             </div>
 
                             <p className="helper-footer tnum">
-                                Batas lulus: {formatDecimal(currentVersion.passThreshold, { trimZeros: true })}.
+                                {t('Batas lulus:')} {formatDecimal(currentVersion.passThreshold, { trimZeros: true })}.
                             </p>
                         </Card>
                     )}
@@ -357,32 +358,32 @@ export function RubricsPage() {
                 open={createOpen}
                 onClose={() => setCreateOpen(false)}
                 closeDisabled={busy}
-                title="Buat kriteria nilai baru"
+                title={t('Buat kriteria nilai baru')}
                 maxWidth={440}
                 actions={
                     <>
-                        <Button variant="ghost" onClick={() => setCreateOpen(false)} disabled={busy}>Batal</Button>
+                        <Button variant="ghost" onClick={() => setCreateOpen(false)} disabled={busy}>{t('Batal')}</Button>
                         <Button type="submit" form="rubric-create-form" variant="primary" disabled={busy}>
-                            {busy ? 'Membuat…' : 'Buat kriteria'}
+                            {busy ? t('Membuat…') : t('Buat kriteria')}
                         </Button>
                     </>
                 }
             >
                 <form id="rubric-create-form" className="stack-md" onSubmit={(e) => void handleCreate(e)}>
                     {formError && <InfoBanner tone="error">{formError}</InfoBanner>}
-                    <Field label="Nama kriteria nilai" htmlFor="rb-name">
-                        <TextInput id="rb-name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Mis. Tahfidz dasar" />
+                    <Field label={t('Nama kriteria nilai')} htmlFor="rb-name">
+                        <TextInput id="rb-name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('Mis. Tahfidz dasar')} />
                     </Field>
-                    <Field label="Mulai dari">
+                    <Field label={t('Mulai dari')}>
                         <SegmentedControl
-                            ariaLabel="Isi awal kriteria nilai"
+                            ariaLabel={t('Isi awal kriteria nilai')}
                             fullWidth
                             size="lg"
                             value={preset}
                             onChange={setPreset}
                             options={[
-                                { value: 'tahfidz_basic', label: 'Tahfidz dasar (bisa diubah)' },
-                                { value: 'blank', label: 'Kosong' },
+                                { value: 'tahfidz_basic', label: t('Tahfidz dasar (bisa diubah)') },
+                                { value: 'blank', label: t('Kosong') },
                             ]}
                         />
                     </Field>
@@ -393,13 +394,13 @@ export function RubricsPage() {
                 open={editOpen}
                 onClose={() => setEditOpen(false)}
                 closeDisabled={busy}
-                title="Ubah kriteria nilai (draf)"
+                title={t('Ubah kriteria nilai (draf)')}
                 maxWidth={560}
                 actions={
                     <>
-                        <Button variant="ghost" onClick={() => setEditOpen(false)} disabled={busy}>Batal</Button>
+                        <Button variant="ghost" onClick={() => setEditOpen(false)} disabled={busy}>{t('Batal')}</Button>
                         <Button type="submit" form="rubric-edit-form" variant="primary" disabled={busy}>
-                            {busy ? 'Menyimpan…' : 'Simpan draf'}
+                            {busy ? t('Menyimpan…') : t('Simpan draf')}
                         </Button>
                     </>
                 }
@@ -408,10 +409,10 @@ export function RubricsPage() {
                     <form id="rubric-edit-form" className="stack-md" onSubmit={(e) => void handleSaveDraft(e)}>
                         {formError && <InfoBanner tone="error">{formError}</InfoBanner>}
                         <div className="form-grid-2">
-                            <Field label="Nama" htmlFor="rbe-name">
+                            <Field label={t('Nama')} htmlFor="rbe-name">
                                 <TextInput id="rbe-name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
                             </Field>
-                            <Field label="Batas lulus" htmlFor="rbe-pass">
+                            <Field label={t('Batas lulus')} htmlFor="rbe-pass">
                                 <TextInput
                                     id="rbe-pass"
                                     className="tnum"
@@ -422,7 +423,7 @@ export function RubricsPage() {
                         </div>
                         <div className="stack-sm">
                             <div className="row-between">
-                                <span style={{ fontSize: 13, fontWeight: 500 }}>Daftar kriteria</span>
+                                <span style={{ fontSize: 13, fontWeight: 500 }}>{t('Daftar kriteria')}</span>
                                 <Button
                                     variant="ghost"
                                     size="sm"
@@ -433,7 +434,7 @@ export function RubricsPage() {
                                                 ...draft.criteria,
                                                 {
                                                     id: `new:${Date.now()}`,
-                                                    name: 'Kriteria baru',
+                                                    name: t('Kriteria baru'),
                                                     description: null,
                                                     method: 'direct',
                                                     minScore: '0',
@@ -446,7 +447,7 @@ export function RubricsPage() {
                                         })
                                     }
                                 >
-                                    + Tambah kriteria
+                                    {t('+ Tambah kriteria')}
                                 </Button>
                             </div>
                             {draft.criteria.map((c, idx) => (
@@ -462,7 +463,7 @@ export function RubricsPage() {
                                                     criteria: draft.criteria.map((x, i) => (i === idx ? { ...x, name: val } : x)),
                                                 });
                                             }}
-                                            aria-label={`Nama kriteria ${idx + 1}`}
+                                            aria-label={t('Nama kriteria {0}', idx + 1)}
                                         />
                                         <Select
                                             controlSize="sm"
@@ -474,10 +475,10 @@ export function RubricsPage() {
                                                     criteria: draft.criteria.map((x, i) => (i === idx ? { ...x, method: val } : x)),
                                                 });
                                             }}
-                                            aria-label={`Metode ${idx + 1}`}
+                                            aria-label={t('Metode {0}', idx + 1)}
                                         >
-                                            <option value="direct">Langsung</option>
-                                            <option value="deduction">Potongan</option>
+                                            <option value="direct">{t('Langsung')}</option>
+                                            <option value="deduction">{t('Potongan')}</option>
                                         </Select>
                                     </div>
                                 </div>

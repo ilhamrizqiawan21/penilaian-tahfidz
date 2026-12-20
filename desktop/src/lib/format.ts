@@ -1,12 +1,45 @@
-/* Utilitas format tanggal, waktu, angka, dan kunci ayat (Bahasa Indonesia) */
+/* Utilitas format tanggal, waktu, angka, dan kunci ayat (mengikuti bahasa aplikasi) */
 
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-const MONTHS_LONG = [
-    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
-const WEEKDAYS_SHORT = ['Ahd', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-const WEEKDAYS_LONG = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+import { getLanguage, t, type Language } from '../i18n/index.ts';
+
+type LocaleFormat = {
+    monthsShort: string[];
+    monthsLong: string[];
+    weekdaysShort: string[];
+    weekdaysLong: string[];
+    decimal: string;
+    thousands: string;
+    clock: string;
+};
+
+const LOCALES: Record<Language, LocaleFormat> = {
+    id: {
+        monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+        monthsLong: [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+        ],
+        weekdaysShort: ['Ahd', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
+        weekdaysLong: ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
+        decimal: ',',
+        thousands: '.',
+        clock: '.',
+    },
+    ms: {
+        monthsShort: ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'],
+        monthsLong: [
+            'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun',
+            'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember',
+        ],
+        weekdaysShort: ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'],
+        weekdaysLong: ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'],
+        decimal: '.',
+        thousands: ',',
+        clock: ':',
+    },
+};
+
+const locale = () => LOCALES[getLanguage()];
 
 function zoneFormatter(timeZone: string): Intl.DateTimeFormat {
     return new Intl.DateTimeFormat('en-US', {
@@ -36,7 +69,7 @@ export function setTimeZone(timeZone: string): void {
 function zoned(instant: Date): { date: string; time: string } | null {
     if (Number.isNaN(instant.getTime())) return null;
     const part = Object.fromEntries(zone.formatToParts(instant).map((p) => [p.type, p.value]));
-    return { date: `${part.year}-${part.month}-${part.day}`, time: `${part.hour}.${part.minute}` };
+    return { date: `${part.year}-${part.month}-${part.day}`, time: `${part.hour}${locale().clock}${part.minute}` };
 }
 
 function calendarISO(date: Date): string {
@@ -74,7 +107,7 @@ export function shiftMonth(ym: string, delta: number): string {
 
 export function monthLabel(ym: string): string {
     const [y, m] = ym.split('-').map(Number);
-    return `${MONTHS_LONG[(m || 1) - 1]} ${y}`;
+    return `${locale().monthsLong[(m || 1) - 1]} ${y}`;
 }
 
 /** Tanggal setempat: stempel waktu dikonversi ke zona waktu pengaturan, tanggal polos dipakai apa adanya. */
@@ -87,7 +120,7 @@ export function formatDate(iso: string | null | undefined): string {
     if (!iso) return '—';
     const dt = parseLocalDate(localDatePart(iso));
     if (Number.isNaN(dt.getTime())) return '—';
-    return `${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]} ${dt.getFullYear()}`;
+    return `${dt.getDate()} ${locale().monthsShort[dt.getMonth()]} ${dt.getFullYear()}`;
 }
 
 /** Contoh: "Sab, 19 Des 2026" */
@@ -95,17 +128,17 @@ export function formatDateShortDay(iso: string | null | undefined): string {
     if (!iso) return '—';
     const dt = parseLocalDate(localDatePart(iso));
     if (Number.isNaN(dt.getTime())) return '—';
-    return `${WEEKDAYS_SHORT[dt.getDay()]}, ${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]} ${dt.getFullYear()}`;
+    return `${locale().weekdaysShort[dt.getDay()]}, ${dt.getDate()} ${locale().monthsShort[dt.getMonth()]} ${dt.getFullYear()}`;
 }
 
 /** Contoh: "Sab, 19 Des" */
 export function formatDayMonth(iso: string | null | undefined, todayIso?: string): string {
     if (!iso) return '—';
     const part = localDatePart(iso);
-    if (todayIso && part === todayIso) return 'Hari ini';
+    if (todayIso && part === todayIso) return t('Hari ini');
     const dt = parseLocalDate(part);
     if (Number.isNaN(dt.getTime())) return '—';
-    return `${WEEKDAYS_SHORT[dt.getDay()]}, ${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}`;
+    return `${locale().weekdaysShort[dt.getDay()]}, ${dt.getDate()} ${locale().monthsShort[dt.getMonth()]}`;
 }
 
 /** Contoh: "Sabtu, 19 Desember 2026" */
@@ -113,14 +146,14 @@ export function formatDateLong(iso: string | null | undefined): string {
     if (!iso) return '—';
     const dt = parseLocalDate(localDatePart(iso));
     if (Number.isNaN(dt.getTime())) return '—';
-    return `${WEEKDAYS_LONG[dt.getDay()]}, ${dt.getDate()} ${MONTHS_LONG[dt.getMonth()]} ${dt.getFullYear()}`;
+    return `${locale().weekdaysLong[dt.getDay()]}, ${dt.getDate()} ${locale().monthsLong[dt.getMonth()]} ${dt.getFullYear()}`;
 }
 
 /** Contoh: "19 Des" */
 export function formatCompactDayMonth(iso: string): string {
     const dt = parseLocalDate(localDatePart(iso));
     if (Number.isNaN(dt.getTime())) return '—';
-    return `${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}`;
+    return `${dt.getDate()} ${locale().monthsShort[dt.getMonth()]}`;
 }
 
 /** Contoh: "06.52" dari ISO timestamp UTC atau Date */
@@ -143,7 +176,7 @@ export function formatDateTimeShort(ts: string | null | undefined): string {
     return at ? `${formatCompactDayMonth(at.date)}, ${at.time}` : '—';
 }
 
-/** Format desimal string ke koma Indonesia, mis. "87.50" -> "87,50", trimZeros: "87.50" -> "87,5" */
+/** Format desimal string menurut bahasa aplikasi, dalam Bahasa Indonesia mis. "87.50" -> "87,50", trimZeros: "87.50" -> "87,5" */
 export function formatDecimal(val: string | number | null | undefined, options?: { trimZeros?: boolean; decimals?: number }): string {
     if (val === null || val === undefined || val === '') return '—';
     const str = typeof val === 'number' ? String(val) : val.trim();
@@ -158,8 +191,8 @@ export function formatDecimal(val: string | number | null | undefined, options?:
     const [intPart, decPart] = normalized.split('.');
     const sign = intPart.startsWith('-') ? '−' : '';
     const digits = intPart.replace(/^-/, '');
-    const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return decPart !== undefined && decPart !== '' ? `${sign}${grouped},${decPart}` : `${sign}${grouped}`;
+    const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, locale().thousands);
+    return decPart !== undefined && decPart !== '' ? `${sign}${grouped}${locale().decimal}${decPart}` : `${sign}${grouped}`;
 }
 
 export function formatInteger(val: number | null | undefined): string {
@@ -170,7 +203,7 @@ export function formatInteger(val: number | null | undefined): string {
 /** Perkiraan halaman, selalu memakai tanda ≈ */
 export function formatApproxPages(pages: string | null | undefined): string {
     if (!pages) return '—';
-    return `≈ ${formatDecimal(pages, { trimZeros: true })} hlm`;
+    return t('≈ {0} hlm', formatDecimal(pages, { trimZeros: true }));
 }
 
 /** Parse kunci ayat "2:255" -> { surah: 2, ayah: 255 } */
@@ -220,18 +253,18 @@ export function periodLabel(from: string, to: string): string {
     const b = parseLocalDate(to);
     if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) {
         if (a.getDate() === b.getDate()) return formatDate(from);
-        return `${a.getDate()}–${b.getDate()} ${MONTHS_SHORT[b.getMonth()]} ${b.getFullYear()}`;
+        return `${a.getDate()}–${b.getDate()} ${locale().monthsShort[b.getMonth()]} ${b.getFullYear()}`;
     }
     if (a.getFullYear() === b.getFullYear()) {
-        return `${a.getDate()} ${MONTHS_SHORT[a.getMonth()]} – ${b.getDate()} ${MONTHS_SHORT[b.getMonth()]} ${b.getFullYear()}`;
+        return `${a.getDate()} ${locale().monthsShort[a.getMonth()]} – ${b.getDate()} ${locale().monthsShort[b.getMonth()]} ${b.getFullYear()}`;
     }
     return `${formatDate(from)} – ${formatDate(to)}`;
 }
 
 export function weekdayName(isoWeekday: number): string {
     // ISO 1=Senin .. 7=Ahad
-    const map: Record<number, string> = { 1: 'Senin', 2: 'Selasa', 3: 'Rabu', 4: 'Kamis', 5: 'Jumat', 6: 'Sabtu', 7: 'Ahad' };
-    return map[isoWeekday] ?? '—';
+    if (isoWeekday < 1 || isoWeekday > 7) return '—';
+    return locale().weekdaysLong[isoWeekday % 7];
 }
 
 /** Urutan hari ISO (1=Senin .. 7=Ahad) mulai dari awal pekan pilihan guru. */

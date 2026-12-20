@@ -2,14 +2,15 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { AppShell } from '../../components/layout/AppShell';
 import { PageHeader } from '../../components/ui';
+import { msg, t } from '../../i18n';
 
 export type SettingsTabKey = 'general' | 'kinds' | 'audit' | 'about';
 
 const TABS: { key: SettingsTabKey; to: string; label: string }[] = [
-    { key: 'general', to: '/settings/general', label: 'Umum' },
-    { key: 'kinds', to: '/settings/kinds', label: 'Setoran dan kelancaran' },
-    { key: 'audit', to: '/settings/audit', label: 'Riwayat perubahan' },
-    { key: 'about', to: '/settings/about', label: 'Tentang aplikasi' },
+    { key: 'general', to: '/settings/general', label: msg('Umum') },
+    { key: 'kinds', to: '/settings/kinds', label: msg('Setoran dan kelancaran') },
+    { key: 'audit', to: '/settings/audit', label: msg('Riwayat perubahan') },
+    { key: 'about', to: '/settings/about', label: msg('Tentang aplikasi') },
 ];
 
 export function SettingsLayout({
@@ -19,26 +20,26 @@ export function SettingsLayout({
     active: SettingsTabKey;
     children: ReactNode;
 }) {
-    const activeLabel = TABS.find((t) => t.key === active)?.label ?? 'Pengaturan';
+    const activeLabel = t(TABS.find((tab) => tab.key === active)?.label ?? msg('Pengaturan'));
     return (
         <AppShell
             crumbs={[
-                { label: 'Lainnya' },
-                { label: 'Pengaturan', to: '/settings/general' },
+                { label: t('Lainnya') },
+                { label: t('Pengaturan'), to: '/settings/general' },
                 { label: activeLabel },
             ]}
             showGroupPicker={false}
         >
-            <PageHeader title="Pengaturan" subtitle="Berlaku untuk seluruh aplikasi di komputer ini." />
-            <nav className="tabs-bar" aria-label="Tab pengaturan">
-                {TABS.map((t) => (
+            <PageHeader title={t('Pengaturan')} subtitle={t('Berlaku untuk seluruh aplikasi di komputer ini.')} />
+            <nav className="tabs-bar" aria-label={t('Tab pengaturan')}>
+                {TABS.map((tab) => (
                     <Link
-                        key={t.key}
-                        to={t.to}
-                        className={t.key === active ? 'tab-link is-active' : 'tab-link'}
-                        aria-current={t.key === active ? 'page' : undefined}
+                        key={tab.key}
+                        to={tab.to}
+                        className={tab.key === active ? 'tab-link is-active' : 'tab-link'}
+                        aria-current={tab.key === active ? 'page' : undefined}
                     >
-                        {t.label}
+                        {t(tab.label)}
                     </Link>
                 ))}
             </nav>
