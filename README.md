@@ -56,7 +56,6 @@ Tulis di [halaman Issues](https://github.com/ilhamrizqiawan21/penilaian-tahfidz/
 ## Untuk pengembang
 
 - [desktop/](desktop/README.md): aplikasi desktop (Tauri, Rust, React).
-- [docs/WEB.md](docs/WEB.md): versi web (Laravel), tidak termasuk dalam unduhan.
 - [docs/PRD.md](docs/PRD.md): cakupan dan perilaku aplikasi.
 
 ## Lisensi

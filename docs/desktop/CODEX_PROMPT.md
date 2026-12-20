@@ -1,5 +1,7 @@
 # Prompt untuk Codex — backend Mutaba'ah Tahfidz Desktop
 
+> Arsip: instruksi port backend, Desember 2026. Folder `app/`, `database/`, dan `tests/` yang disebut di sini sekarang hanya ada di cabang `arsip/web-laravel`.
+
 Salin seluruh blok di bawah ke Codex, dijalankan dari root repo `penilaian-tahfidz`, branch `feat/desktop-tauri`.
 
 ---
