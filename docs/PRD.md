@@ -166,7 +166,7 @@ Multi-lembaga, billing, portal santri/wali, ranking publik, banyak penguji, reka
 | ID | Keputusan | Dampak / kapan perlu |
 |---|---|---|
 | D-01 | Pengguna memilih Madinah, Hafs ‘an ‘Asim. Teks Uthmani Tanzil v1.1 CC BY 3.0 telah diunduh dari sumber resmi, diverifikasi checksum, dan diaktifkan untuk tampilan ayat adaptif. Layout/font cetak 604 halaman dan cetakan fisik spesifik masih terbuka; lihat [status sumber F2](MUSHAF_SOURCE.md). | Penilaian berbasis ayat/kata dapat berjalan; mode halaman yang mengklaim reproduksi Mushaf Madinah tetap diblokir sampai validasi visual selesai |
-| D-02 | Diputuskan pada F1: Laravel 13, Inertia 3, React 19/TypeScript, PHP 8.5, Node 24/npm 11, MySQL 8.4 | MySQL `penilaian_tahfidz` untuk aplikasi dan `penilaian_tahfidz_testing` untuk test; versi paket tepat ada di lockfile |
+| D-02 | Diputuskan 19 Desember 2026: Tauri 2, Rust, SQLite, React 19/TypeScript. Versi web Laravel dihapus 20 Desember 2026 | Lihat [keputusan desktop](decisions/2026-12-19-desktop-tauri.md); kode web terakhir ada di cabang `arsip/web-laravel` |
 | D-03 | Rubrik nyata pertama dan daftar kesalahan guru | Template ilustrasi cukup untuk development, perlu validasi sebelum pilot |
 | D-04 | Perangkat utama dan rencana hosting | Ukur UI/performa pada perangkat yang disepakati sebelum rilis |
 
@@ -182,4 +182,3 @@ Ditelaah pada percakapan 21 September 2026; verifikasi ulang akses dan lisensi s
 - [Tanzil: metadata](https://tanzil.net/docs/Quran_Metadata): struktur surah/juz/halaman sesuai sumber.
 - [Juknis MHQ Kota Batu 2022](https://batukota.kemenag.go.id/phocadownload/userupload/humas/Juknis%20MTQ%20TINGKAT%20KOTA%20BATU%20TAHUN%202022%20R.pdf): contoh aspek penilaian, bukan standar universal.
 - [Tarteel: riwayat kesalahan](https://tarteel.ai/blog/so-youve-made-a-mistake-now-what/): pembanding alur tindak lanjut hafalan, bukan validasi kebutuhan pengguna ini.
-- [Laravel starter kits](https://github.com/laravel/docs/blob/13.x/starter-kits.md): referensi usulan stack; belum dependency proyek.

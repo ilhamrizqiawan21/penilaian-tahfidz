@@ -58,7 +58,7 @@ Pemetaan pilihan teknis (versi dipastikan lewat dokumentasi saat D0):
 - Isi awal (jenis kegiatan, tingkat kelancaran, kriteria nilai) dibuat menurut bahasa terpilih. Setelah persiapan selesai, nama itu milik guru dan tidak ikut berubah.
 - Teks Indonesia menjadi kunci terjemahan; kamusnya di `desktop/src/i18n/ms`. Uji `src/i18n/i18n.test.mjs` gagal bila ada teks layar atau galat tanpa terjemahan.
 - Zona waktu dipilih di persiapan awal (terisi dari zona waktu komputer) dan di Pengaturan, karena menentukan jam dan tanggal "hari ini". Pemasangan lama tetap memakai zona yang tersimpan sampai guru menggantinya.
-- Belum termasuk: bahasa rekap yang berbeda dari bahasa aplikasi, dan aplikasi web Laravel.
+- Belum termasuk: bahasa rekap yang berbeda dari bahasa aplikasi.
 
 ## Fase
 
@@ -78,7 +78,7 @@ Fitur di luar cakupan (tetap): multi-pengguna, sinkronisasi antar perangkat, aku
 
 ## Keputusan pemilik (19 Desember 2026)
 
-1. **Lokasi kode**: folder `desktop/` di repo ini, branch `feat/desktop-tauri`. Versi Laravel tetap ada sampai D4 setara, lalu dihapus.
+1. **Lokasi kode**: folder `desktop/` di repo ini, branch `feat/desktop-tauri`. Versi Laravel dihapus 20 Desember 2026 setelah rilis 1.0.0; kode terakhirnya ada di cabang `arsip/web-laravel`.
 2. **Nama aplikasi**: "Mutaba'ah Tahfidz"; identifier `id.tahfidz.mutabaah`.
 3. **Data lama**: tidak dipindahkan; data MySQL dianggap data demo.
 4. **PIN pembuka aplikasi**: tidak ada.

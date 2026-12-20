@@ -1,5 +1,7 @@
 # ERD — Model Data Logis
 
+> Model data logis. Skema yang dipakai aplikasi desktop ada di [DATABASE](desktop/DATABASE.md) dan [schema.sql](desktop/schema.sql).
+
 Versi 0.4 · 21 September 2026. Tabel master F3, referensi ayat minimal, program, enrollment, rubrik F4, serta fondasi edisi/sesi F5 sudah memiliki migration. Tabel tata letak halaman/baris dan impor mushaf produksi masih rancangan F2. Kontrak perilaku: [PRD](PRD.md). Nama tabel berbahasa Inggris; UI berbahasa Indonesia.
 
 ## Konvensi

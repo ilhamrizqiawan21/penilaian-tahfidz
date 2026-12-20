@@ -1,5 +1,7 @@
 # Sumber mushaf F2
 
+> Perintah `php artisan` dan skrip `scripts/*.py` di bawah berasal dari versi web dan sekarang hanya ada di cabang `arsip/web-laravel`. Aplikasi desktop memuat teks Tanzil dari `desktop/src-tauri/resources/quran`.
+
 ## Sumber teks operasional (22 September 2026)
 
 Aplikasi kini memakai **Tanzil Quran Text, Uthmani, versi 1.1** untuk tampilan ayat adaptif. Berkas diunduh langsung dari `https://tanzil.net/pub/download/` dan metadata dari `https://tanzil.net/res/text/metadata/quran-data.xml`. Lisensi teks adalah **Creative Commons Attribution 3.0** dengan syarat salinan verbatim tidak diubah, sumber Tanzil ditampilkan, tautan ke Tanzil tersedia, dan pemberitahuan hak cipta dipertahankan.

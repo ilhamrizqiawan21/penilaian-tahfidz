@@ -11,7 +11,7 @@ React (desktop/src)  ──invoke("cmd", {input})──▶  src-tauri  ──▶
 
 - **`desktop/core`** (crate `tahfidz_core`): semua aturan domain, query SQL, impor Al-Qur'an, mutaba'ah, laporan, backup. **Tidak bergantung pada Tauri.** Seluruh test ditulis di sini.
 - **`desktop/src-tauri`**: adapter tipis. Satu fungsi `#[tauri::command]` per baris di API.md yang hanya mengurai `input`, memanggil `core`, dan memetakan hasil ke DTO dan error ke `AppError`. Tidak ada SQL dan tidak ada aturan bisnis di sini.
-- **Versi web Laravel** (`app/`, `resources/js/`) adalah **rujukan perilaku**. Saat ragu, perilaku PHP plus test PHP yang menang, kecuali bila DATABASE.md atau API.md menyatakan perbedaan.
+- Versi web Laravel, rujukan perilaku saat port, sudah dihapus. Kode dan test PHP terakhirnya ada di cabang `arsip/web-laravel`. Sekarang API.md, DATABASE.md, dan test Rust yang menjadi acuan.
 
 ## Yang sudah ada (jangan ditulis ulang)
 
@@ -91,5 +91,4 @@ B10 adalah serah terima ke Gemini. Frontend tidak boleh memanggil `invoke` di lu
 
 - Mengubah UI di `desktop/src/pages`, `layouts`, atau `styles` (wilayah Gemini). Pengecualian: `src/api/`.
 - Menambah login, akun, telemetri, atau koneksi jaringan apa pun. Aplikasi sepenuhnya offline.
-- Mengubah `scoring.rs` tanpa menambah kasus uji silang terhadap PHP.
-- Menghapus versi web Laravel. Penghapusan diputuskan pemilik setelah fitur setara.
+- Mengubah `scoring.rs` tanpa menambah kasus uji sesuai kontrak CAP-04.

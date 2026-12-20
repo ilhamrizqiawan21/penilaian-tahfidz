@@ -4,7 +4,7 @@
 
 - Aktor utama: guru tahfidz pribadi, banyak santri, kelompok opsional.
 - Penilaian gabungan berarti metode dipilih per kriteria: nilai langsung atau pengurangan. Anotasi tanpa potongan diperbolehkan.
-- F1 sudah memiliki scaffold aplikasi, login pemilik, dan dashboard awal. Jangan menganggap modul F2–F8 sebagai fitur yang sudah tersedia.
+- Repo ini hanya berisi aplikasi desktop (Tauri 2 + Rust + React). Rencana dan status fitur ada di [DESKTOP_PLAN](docs/DESKTOP_PLAN.md).
 - Tidak membuat SaaS multi-lembaga, billing, portal wali, AI penilai, atau sistem ujian banyak penguji tanpa permintaan lanjutan.
 - Instruksi eksplisit pengguna mengungguli pedoman proyek. Bila mengubah kontrak domain, selaraskan dokumentasi dan pengujian.
 
@@ -21,25 +21,21 @@ Jika terjadi konflik, jangan menebak diam-diam. Jelaskan konflik, gunakan arahan
 
 1. Aktifkan direktori proyek yang benar dengan Serena; baca initial instructions dan periksa onboarding. Pada fase dokumentasi tidak ada simbol aplikasi untuk diindeks.
 2. Sebelum mengubah kode aplikasi, gunakan overview, symbol lookup, dan reference lookup Serena untuk memahami jalur yang terdampak. Baca file penuh hanya bila perlu.
-3. Pilih skill ECC sesuai pekerjaan: product-capability untuk kontrak, tdd-workflow untuk logika domain, security-review untuk autentikasi/otorisasi, laravel-verification untuk verifikasi Laravel. Baca skill sebelum menggunakannya; jangan memasang salinan ECC baru.
+3. Pilih skill ECC sesuai pekerjaan: product-capability untuk kontrak, tdd-workflow untuk logika domain, security-review untuk autentikasi/otorisasi. Baca skill sebelum menggunakannya; jangan memasang salinan ECC baru.
 4. Untuk API/library/framework/CLI, resolve library lalu query dokumentasi Context7 per konsep. Bila tidak tersedia, gunakan dokumentasi resmi dan laporkan batasannya.
 5. Implementasikan irisan fitur beserta verifikasi sesuai risiko. Jangan menambah unit test yang hanya menyalin markup untuk perubahan kosmetik.
 6. Tinjau keamanan, konsistensi PRD–ERD, dan regresi. Perbarui TODO hanya berdasarkan bukti aktual.
 7. Laporkan apa yang selesai, yang diuji, hasil, dan keterbatasan. Bedakan tool terkonfigurasi dengan tool yang benar-benar dipakai.
 
-## Lerd dan lingkungan
+## Lingkungan desktop
 
-- Gunakan path absolut proyek bila sesi dimulai dari `/home/ilhamzp/Projects`.
-- Discover `site action=list` sebelum operasi situs. Proyek ini terdaftar sebagai `penilaian-tahfidz` pada Lerd lokal.
-- Baca `diag action=status` untuk DNS/TLD; jangan mengasumsikan domain atau TLS. Jangan menawarkan TLS jika managed DNS nonaktif.
-- Gunakan Lerd untuk PHP, Composer, Artisan, database/service, dan logs; semua grouped tool wajib memiliki `action`.
-- Discover `worker action=list` sebelum start; `exec action=vendor_bins` sebelum `vendor_run`; `logs action=sources` sebelum fetch.
-- Tentukan engine database secara eksplisit. Untuk bootstrap clone Laravel yang dipindah dari SQLite: `db set`, `env setup`, kemudian wajib `framework setup`.
-- Jangan menyunting file environment secara manual untuk wiring layanan. Override lokal milik `.lerd.local.yaml` tetap lokal.
-- Deteksi package manager dari pin/lockfile. Jangan mengasumsikan npm, versi PHP/Node, atau nama worker.
-- Jangan memanggil test yang memigrasi database sebelum memastikan database test terpisah dari data aplikasi, termasuk host/nama database dan config cache.
-- Setelah perubahan request/database: aktifkan capture dumps, akses route relevan, lalu `optimize_route`; tindak lanjuti N+1. Laporkan jika route belum dapat diakses atau tool tidak tersedia.
-- Verifikasi browser dengan Playwright pada domain Lerd aktual. Browser QA menggunakan akun/data test, bukan menghapus data guru.
+- Aplikasi ada di `desktop/`: `core/` (Rust: domain, SQLite, laporan, cadangan), `src-tauri/` (adapter command), `src/` (React + TypeScript). Struktur dan aturannya di [ARCHITECTURE](docs/desktop/ARCHITECTURE.md); kontrak command di [API](docs/desktop/API.md).
+- Jalankan dari `desktop/`: `npm ci`, `npm run tauri dev`, `npm run check` (lint, typecheck, build), dan `node --test 'src/**/*.test.mjs'`.
+- Uji Rust: `cargo test --manifest-path core/Cargo.toml`, lalu `cargo test --manifest-path src-tauri/Cargo.toml`. Keduanya berbagi satu folder build, jadi jalankan berurutan. Jalankan juga clippy dengan `--all-targets -- -D warnings`.
+- Teks layar atau galat baru wajib punya terjemahan Melayu di `desktop/src/i18n/ms`.
+- Untuk mencoba aplikasi tanpa menyentuh data guru di Linux, jalankan dengan `XDG_DATA_HOME="$(mktemp -d)"`.
+- Installer Windows dan Linux dibuat oleh `.github/workflows/desktop.yml`.
+- Versi web Laravel sudah dihapus dari repo ini; kode terakhirnya ada di cabang `arsip/web-laravel`. Jangan menambahkan PHP atau Laravel kembali tanpa permintaan pemilik.
 
 ## Batas perubahan
 
