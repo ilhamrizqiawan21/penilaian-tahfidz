@@ -1,11 +1,12 @@
 import type { StudentProgress } from '../../api/types';
 import { formatCompactDayMonth } from '../../lib/format';
+import { t } from '../../i18n';
 
 export function WeeklyChart({ weekly }: { weekly: StudentProgress['weekly'] }) {
     if (weekly.length === 0) {
         return (
             <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                Belum ada riwayat setoran pekanan untuk ditampilkan.
+                {t('Belum ada riwayat setoran pekanan untuk ditampilkan.')}
             </p>
         );
     }
@@ -15,7 +16,7 @@ export function WeeklyChart({ weekly }: { weekly: StudentProgress['weekly'] }) {
     return (
         <div
             role="img"
-            aria-label="Grafik jumlah ayat ziyadah tiap pekan"
+            aria-label={t('Grafik jumlah ayat ziyadah tiap pekan')}
             style={{
                 display: 'grid',
                 gridTemplateColumns: `repeat(${weekly.length}, minmax(0, 1fr))`,
@@ -47,7 +48,7 @@ export function WeeklyChart({ weekly }: { weekly: StudentProgress['weekly'] }) {
                                 whiteSpace: 'nowrap',
                             }}
                         >
-                            {isHolidayOnly ? 'libur' : w.ziyadahAyahs}
+                            {isHolidayOnly ? t('libur') : w.ziyadahAyahs}
                         </span>
                         <div
                             style={{

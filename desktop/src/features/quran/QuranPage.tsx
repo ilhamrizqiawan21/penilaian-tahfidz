@@ -14,6 +14,7 @@ import {
     TextInput,
 } from '../../components/ui';
 import { describeApiError } from '../../lib/errors';
+import { t } from '../../i18n';
 
 export function QuranPage() {
     const { surahs, settings, saveSettings } = useApp();
@@ -115,8 +116,8 @@ export function QuranPage() {
     return (
         <AppShell
             crumbs={[
-                { label: 'Halaqah' },
-                { label: 'Al-Qur’an' },
+                { label: t('Halaqah') },
+                { label: t('Al-Qur’an') },
                 ...(currentSurah ? [{ label: currentSurah.nameLocal }] : []),
             ]}
             showGroupPicker={false}
@@ -124,14 +125,14 @@ export function QuranPage() {
             <div className="split-master" style={{ flex: 1 }}>
                 <Card compact className="stack-sm">
                     <SegmentedControl
-                        ariaLabel="Navigasi Al-Qur’an"
+                        ariaLabel={t('Navigasi Al-Qur’an')}
                         fullWidth
                         value={browseMode}
                         onChange={setBrowseMode}
                         options={[
-                            { value: 'surah', label: 'Surah' },
-                            { value: 'juz', label: 'Juz' },
-                            { value: 'page', label: 'Halaman' },
+                            { value: 'surah', label: t('Surah') },
+                            { value: 'juz', label: t('Juz') },
+                            { value: 'page', label: t('Halaman') },
                         ]}
                     />
 
@@ -141,9 +142,9 @@ export function QuranPage() {
                                 size="sm"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Cari surah"
+                                placeholder={t('Cari surah')}
                                 icon={<Search size={16} strokeWidth={1.75} aria-hidden="true" />}
-                                aria-label="Cari surah"
+                                aria-label={t('Cari surah')}
                             />
                             <div style={{ maxHeight: 520, overflowY: 'auto' }}>
                                 {filteredSurahs.map((s) => (
@@ -163,7 +164,7 @@ export function QuranPage() {
                                             </span>
                                         </span>
                                         <span className="tnum" style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>
-                                            {s.ayahCount} ayat
+                                            {s.ayahCount} {t('ayat')}
                                         </span>
                                     </button>
                                 ))}
@@ -182,10 +183,10 @@ export function QuranPage() {
                                     onClick={() => void jumpToJuz(j.start)}
                                 >
                                     <span style={{ fontSize: 13, fontWeight: j.number === currentJuz ? 600 : 500 }}>
-                                        Juz {j.number}
+                                        {t('Juz')} {j.number}
                                     </span>
                                     <span className="tnum" style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>
-                                        {j.ayahCount} ayat
+                                        {j.ayahCount} {t('ayat')}
                                     </span>
                                 </button>
                             ))}
@@ -203,9 +204,9 @@ export function QuranPage() {
                                     const n = Number(e.target.value);
                                     if (n >= 1 && n <= 604) setPageNum(n);
                                 }}
-                                aria-label="Nomor halaman mushaf (1–604)"
+                                aria-label={t('Nomor halaman mushaf (1–604)')}
                             />
-                            <p className="helper-footer">Masukkan nomor halaman 1 sampai 604.</p>
+                            <p className="helper-footer">{t('Masukkan nomor halaman 1 sampai 604.')}</p>
                         </div>
                     )}
                 </Card>
@@ -214,44 +215,44 @@ export function QuranPage() {
                     <div className="toolbar" style={{ paddingBottom: 12, borderBottom: '1px solid var(--border)' }}>
                         <div>
                             <h1 style={{ fontSize: 16, fontWeight: 600 }}>
-                                {currentSurah ? currentSurah.nameLocal : `Halaman ${pageNum}`}
+                                {currentSurah ? currentSurah.nameLocal : t('Halaman {0}', pageNum)}
                             </h1>
                             {currentSurah && (
                                 <p className="tnum" style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                                    Surah ke-{currentSurah.number} · {currentSurah.ayahCount} ayat ·{' '}
-                                    {currentSurah.revelation === 'meccan' ? 'Makkiyah' : 'Madaniyah'} · juz {currentJuz}
+                                    {t('Surah ke-')}{currentSurah.number} · {currentSurah.ayahCount} {t('ayat ·')}{' '}
+                                    {currentSurah.revelation === 'meccan' ? t('Makkiyah') : t('Madaniyah')} {t('· juz')} {currentJuz}
                                 </p>
                             )}
                         </div>
                         <div className="row-inline" style={{ gap: 12 }}>
                             <div className="row-inline" style={{ gap: 6 }}>
-                                <IconButton label="Halaman sebelumnya" disabled={pageNum <= 1} onClick={() => setPageNum((p) => p - 1)}>
+                                <IconButton label={t('Halaman sebelumnya')} disabled={pageNum <= 1} onClick={() => setPageNum((p) => p - 1)}>
                                     <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
                                 </IconButton>
                                 <span className="tnum" style={{ fontSize: 13, fontWeight: 600, minWidth: 88, textAlign: 'center' }}>
-                                    Halaman {pageNum}
+                                    {t('Halaman')} {pageNum}
                                 </span>
-                                <IconButton label="Halaman berikutnya" disabled={pageNum >= 604} onClick={() => setPageNum((p) => p + 1)}>
+                                <IconButton label={t('Halaman berikutnya')} disabled={pageNum >= 604} onClick={() => setPageNum((p) => p + 1)}>
                                     <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
                                 </IconButton>
                             </div>
                             <div className="row-inline" style={{ gap: 6 }}>
-                                <IconButton label="Perkecil huruf Arab" disabled={quranSize <= 22} onClick={() => changeFontSize(-2)}>
+                                <IconButton label={t('Perkecil huruf Arab')} disabled={quranSize <= 22} onClick={() => changeFontSize(-2)}>
                                     <Minus size={16} strokeWidth={1.75} aria-hidden="true" />
                                 </IconButton>
                                 <span className="tnum" style={{ fontSize: 13, color: 'var(--muted-foreground)', minWidth: 24, textAlign: 'center' }}>
                                     {quranSize}
                                 </span>
-                                <IconButton label="Perbesar huruf Arab" disabled={quranSize >= 40} onClick={() => changeFontSize(2)}>
+                                <IconButton label={t('Perbesar huruf Arab')} disabled={quranSize >= 40} onClick={() => changeFontSize(2)}>
                                     <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                                 </IconButton>
                             </div>
                         </div>
                     </div>
 
-                    {loading && <SkeletonRows count={8} label="Memuat halaman mushaf…" />}
+                    {loading && <SkeletonRows count={8} label={t('Memuat halaman mushaf…')} />}
                     {error && !loading && (
-                        <ErrorState title="Halaman Al-Qur’an gagal dimuat" message={error} onRetry={() => void loadPage(pageNum)} />
+                        <ErrorState title={t('Halaman Al-Qur’an gagal dimuat')} message={error} onRetry={() => void loadPage(pageNum)} />
                     )}
                     {!loading && !error && pageData && (
                         <div className="stack-md" lang="ar" dir="rtl">

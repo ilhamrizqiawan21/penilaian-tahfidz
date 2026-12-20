@@ -21,6 +21,7 @@ import { describeApiError } from '../../lib/errors';
 import { parseTodayShortcut } from '../../lib/shortcuts';
 import { HolidayView } from './HolidayView';
 import { TodayForm, type TodayFormHandle } from './TodayForm';
+import { t } from '../../i18n';
 
 type FilterMode = 'all' | 'pending' | 'done';
 
@@ -33,11 +34,11 @@ function rowStatusBadge(row: TodayBoard['rows'][number]) {
     }
     const latest = row.todayLogs.find((l) => !l.voided) ?? row.todayLogs[0];
     if (!latest) {
-        return <StatusBadge kind="ziyadah" label="Sudah setor" />;
+        return <StatusBadge kind="ziyadah" label={t('Sudah setor')} />;
     }
     const detail = latest.kind === 'murajaah'
         ? `· ${formatApproxPages(latest.summary.pageCount)}`
-        : `· ${latest.summary.ayahCount} ayat`;
+        : t('· {0} ayat', latest.summary.ayahCount);
     return <StatusBadge kind={latest.kind} detail={detail} />;
 }
 
@@ -190,32 +191,32 @@ export function TodayPage() {
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [filteredRows, selectedRow]);
 
-    const groupName = groups.find((g) => g.id === activeGroupId)?.name ?? 'Semua halaqah';
+    const groupName = groups.find((g) => g.id === activeGroupId)?.name ?? t('Semua halaqah');
     const isDense = (board?.rows.length ?? 0) > 14;
 
     const subtitle = board
         ? board.isOffDay
-            ? `${formatDateLong(board.date)} · ${board.offDayLabel || 'libur'}`
-            : `${formatDateLong(board.date)} · ${board.totals.done} dari ${board.totals.students} santri sudah setor`
+            ? `${formatDateLong(board.date)} · ${board.offDayLabel || t('libur')}`
+            : t('{0} · {1} dari {2} santri sudah setor', formatDateLong(board.date), board.totals.done, board.totals.students)
         : formatDateLong(activeDate);
 
     return (
         <AppShell
-            crumbs={[{ label: 'Halaqah' }, { label: 'Hari ini' }]}
+            crumbs={[{ label: t('Halaqah') }, { label: t('Hari ini') }]}
             showDatePicker
             onShiftDate={(delta) => setActiveDate(addDays(activeDate, delta))}
         >
-            <PageHeader title={activeDate === localTodayISO() ? 'Hari ini' : 'Setoran harian'} subtitle={subtitle} />
+            <PageHeader title={activeDate === localTodayISO() ? t('Hari ini') : t('Setoran harian')} subtitle={subtitle} />
 
             {loading && !board && (
                 <section className="card card-flush">
-                    <SkeletonRows count={8} label="Memuat daftar setoran hari ini…" />
+                    <SkeletonRows count={8} label={t('Memuat daftar setoran hari ini…')} />
                 </section>
             )}
 
             {error && !loading && (
                 <ErrorState
-                    title="Daftar hari ini gagal dimuat"
+                    title={t('Daftar hari ini gagal dimuat')}
                     message={error}
                     onRetry={() => void loadBoard()}
                 />
@@ -234,15 +235,15 @@ export function TodayPage() {
             {board && (!board.isOffDay || recordOnHoliday) && board.rows.length === 0 && (
                 <EmptyState
                     icon={<Users size={20} strokeWidth={1.75} />}
-                    title={activeGroupId ? `${groupName} belum punya santri` : 'Belum ada santri terdaftar'}
-                    description="Tambahkan santri agar bisa mulai mencatat setoran harian."
+                    title={activeGroupId ? t('{0} belum punya santri', groupName) : t('Belum ada santri terdaftar')}
+                    description={t('Tambahkan santri agar bisa mulai mencatat setoran harian.')}
                     action={
                         <Button
                             variant="secondary"
                             icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
                             onClick={() => navigate('/students')}
                         >
-                            Tambah santri
+                            {t('Tambah santri')}
                         </Button>
                     }
                 />
@@ -250,20 +251,20 @@ export function TodayPage() {
 
             {board && (!board.isOffDay || recordOnHoliday) && board.rows.length > 0 && (
                 <div className="split-today">
-                    <section className="card card-flush" aria-label="Daftar halaqah">
+                    <section className="card card-flush" aria-label={t('Daftar halaqah')}>
                         <div className="toolbar toolbar-bordered">
                             <SegmentedControl
-                                ariaLabel="Filter status setoran"
+                                ariaLabel={t('Filter status setoran')}
                                 value={filter}
                                 onChange={setFilter}
                                 options={[
-                                    { value: 'all', label: `Semua ${board.totals.students}` },
+                                    { value: 'all', label: t('Semua {0}', board.totals.students) },
                                     {
                                         value: 'pending',
-                                        label: `Belum setor ${board.totals.pending}`,
+                                        label: t('Belum setor {0}', board.totals.pending),
                                         icon: <CircleDashed size={15} strokeWidth={1.75} style={{ color: 'var(--accent-attention)' }} aria-hidden="true" />,
                                     },
-                                    { value: 'done', label: `Sudah setor ${board.totals.done}` },
+                                    { value: 'done', label: t('Sudah setor {0}', board.totals.done) },
                                 ]}
                             />
                             <div style={{ width: 220, maxWidth: '100%' }}>
@@ -272,27 +273,27 @@ export function TodayPage() {
                                     size="sm"
                                     value={query}
                                     onChange={(e) => setQuery(e.target.value)}
-                                    placeholder="Cari santri"
+                                    placeholder={t('Cari santri')}
                                     icon={<Search size={16} strokeWidth={1.75} aria-hidden="true" />}
-                                    aria-label="Cari santri"
+                                    aria-label={t('Cari santri')}
                                 />
                             </div>
                         </div>
 
                         {filteredRows.length === 0 ? (
                             <div style={{ padding: 24, textAlign: 'center', color: 'var(--muted-foreground)', fontSize: 13 }}>
-                                Tidak ada santri yang cocok dengan filter ini.
+                                {t('Tidak ada santri yang cocok dengan filter ini.')}
                             </div>
                         ) : (
                             <div className="table-wrap">
                                 <table className={isDense ? 'data-table is-dense' : 'data-table'}>
                                     <thead>
                                         <tr>
-                                            <th className="col-right" style={{ width: 42 }}>No</th>
-                                            <th>Santri</th>
-                                            <th style={{ width: 152 }}>Hafalan terakhir</th>
-                                            <th className="col-pita" style={{ width: 128 }}>Hafalan 30 juz</th>
-                                            <th style={{ width: 168 }}>Setoran hari ini</th>
+                                            <th className="col-right" style={{ width: 42 }}>{t('No')}</th>
+                                            <th>{t('Santri')}</th>
+                                            <th style={{ width: 152 }}>{t('Hafalan terakhir')}</th>
+                                            <th className="col-pita" style={{ width: 128 }}>{t('Hafalan 30 juz')}</th>
+                                            <th style={{ width: 168 }}>{t('Setoran hari ini')}</th>
                                         </tr>
                                     </thead>
                                     <tbody>

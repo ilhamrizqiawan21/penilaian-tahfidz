@@ -4,6 +4,7 @@ use crate::{
     decimal,
     error::{CoreError, Result, invalid},
     ids,
+    language::Language,
     quran::ranges::{self, AyahRange, Pages},
     settings, students, time,
 };

@@ -19,6 +19,7 @@ import {
 import { formatDayMonth, formatDecimal, localTodayISO } from '../../lib/format';
 import { describeApiError, errorText } from '../../lib/errors';
 import { StartAssessmentDialog } from './StartAssessmentDialog';
+import { t } from '../../i18n';
 
 const SEARCH_DELAY_MS = 180;
 
@@ -96,7 +97,7 @@ export function AssessmentsListPage() {
             const path = await pick_save_path('csv', `penilaian-${localTodayISO()}.csv`);
             if (path === null) return;
             const res = await reports_export_csv({ path });
-            setExportNote({ tone: 'info', text: `${res.rows} penilaian selesai tersimpan di ${res.path}` });
+            setExportNote({ tone: 'info', text: t('{0} penilaian selesai tersimpan di {1}', res.rows, res.path) });
         } catch (err) {
             setExportNote({ tone: 'error', text: errorText(err) });
         } finally {
@@ -107,10 +108,10 @@ export function AssessmentsListPage() {
     const draftCount = items.filter((i) => i.status === 'draft').length;
 
     return (
-        <AppShell crumbs={[{ label: 'Halaqah' }, { label: 'Penilaian' }]} showGroupPicker={false}>
+        <AppShell crumbs={[{ label: t('Halaqah') }, { label: t('Penilaian') }]} showGroupPicker={false}>
             <PageHeader
-                title="Penilaian"
-                subtitle="Ujian dan tasmi’ yang dinilai dengan kriteria nilai. Setoran harian dicatat di Hari ini."
+                title={t('Penilaian')}
+                subtitle={t('Ujian dan tasmi’ yang dinilai dengan kriteria nilai. Setoran harian dicatat di Hari ini.')}
                 actions={
                     <>
                         <Button
@@ -119,14 +120,14 @@ export function AssessmentsListPage() {
                             icon={<Download size={16} strokeWidth={1.75} aria-hidden="true" />}
                             onClick={() => void handleExport()}
                         >
-                            {exportBusy ? 'Menyimpan…' : 'Unduh CSV'}
+                            {exportBusy ? t('Menyimpan…') : t('Unduh CSV')}
                         </Button>
                         <Button
                             variant="primary"
                             icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
                             onClick={() => setStartOpen(true)}
                         >
-                            Mulai penilaian
+                            {t('Mulai penilaian')}
                         </Button>
                     </>
                 }
@@ -138,14 +139,14 @@ export function AssessmentsListPage() {
 
             <div className="toolbar">
                 <SegmentedControl
-                    ariaLabel="Filter status penilaian"
+                    ariaLabel={t('Filter status penilaian')}
                     value={tab}
                     onChange={setTab}
                     options={[
-                        { value: 'all', label: 'Semua' },
-                        { value: 'draft', label: draftCount > 0 ? `Belum selesai ${draftCount}` : 'Belum selesai' },
-                        { value: 'final', label: 'Selesai' },
-                        { value: 'cancelled', label: 'Dibatalkan' },
+                        { value: 'all', label: t('Semua') },
+                        { value: 'draft', label: draftCount > 0 ? t('Belum selesai {0}', draftCount) : t('Belum selesai') },
+                        { value: 'final', label: t('Selesai') },
+                        { value: 'cancelled', label: t('Dibatalkan') },
                     ]}
                 />
                 <div style={{ width: 240, maxWidth: '100%' }}>
@@ -154,22 +155,22 @@ export function AssessmentsListPage() {
                         size="sm"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Cari santri"
+                        placeholder={t('Cari santri')}
                         icon={<Search size={16} strokeWidth={1.75} aria-hidden="true" />}
-                        aria-label="Cari penilaian"
+                        aria-label={t('Cari penilaian')}
                     />
                 </div>
             </div>
 
             {loading && (
                 <section className="card card-flush">
-                    <SkeletonRows count={6} label="Memuat daftar penilaian…" />
+                    <SkeletonRows count={6} label={t('Memuat daftar penilaian…')} />
                 </section>
             )}
 
             {error && !loading && (
                 <ErrorState
-                    title="Daftar penilaian gagal dimuat"
+                    title={t('Daftar penilaian gagal dimuat')}
                     message={error}
                     onRetry={() => void loadList()}
                 />
@@ -178,11 +179,11 @@ export function AssessmentsListPage() {
             {!loading && !error && items.length === 0 && search && (
                 <EmptyState
                     icon={<Search size={20} strokeWidth={1.75} />}
-                    title="Tidak ada penilaian yang cocok"
-                    description={`Tidak ada santri atau kegiatan yang cocok dengan “${search}” pada filter ini.`}
+                    title={t('Tidak ada penilaian yang cocok')}
+                    description={t('Tidak ada santri atau kegiatan yang cocok dengan “{0}” pada filter ini.', search)}
                     action={
                         <Button variant="secondary" onClick={() => setQuery('')}>
-                            Hapus pencarian
+                            {t('Hapus pencarian')}
                         </Button>
                     }
                 />
@@ -191,15 +192,15 @@ export function AssessmentsListPage() {
             {!loading && !error && items.length === 0 && !search && (
                 <EmptyState
                     icon={<ClipboardCheck size={20} strokeWidth={1.75} />}
-                    title="Belum ada penilaian"
-                    description="Mulai penilaian untuk mencatat ujian atau tasmi’ menggunakan kriteria nilai."
+                    title={t('Belum ada penilaian')}
+                    description={t('Mulai penilaian untuk mencatat ujian atau tasmi’ menggunakan kriteria nilai.')}
                     action={
                         <Button
                             variant="secondary"
                             icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
                             onClick={() => setStartOpen(true)}
                         >
-                            Mulai penilaian
+                            {t('Mulai penilaian')}
                         </Button>
                     }
                 />
@@ -211,12 +212,12 @@ export function AssessmentsListPage() {
                         <table className="data-table">
                             <thead>
                                 <tr>
-                                    <th style={{ width: 112 }}>Tanggal</th>
-                                    <th>Santri</th>
-                                    <th style={{ width: 140 }}>Kegiatan</th>
-                                    <th style={{ width: 180 }}>Rentang</th>
-                                    <th className="col-right" style={{ width: 72 }}>Nilai</th>
-                                    <th style={{ width: 148 }}>Predikat</th>
+                                    <th style={{ width: 112 }}>{t('Tanggal')}</th>
+                                    <th>{t('Santri')}</th>
+                                    <th style={{ width: 140 }}>{t('Kegiatan')}</th>
+                                    <th style={{ width: 180 }}>{t('Rentang')}</th>
+                                    <th className="col-right" style={{ width: 72 }}>{t('Nilai')}</th>
+                                    <th style={{ width: 148 }}>{t('Predikat')}</th>
                                     <th className="col-right" style={{ width: 112 }}></th>
                                 </tr>
                             </thead>
@@ -235,7 +236,7 @@ export function AssessmentsListPage() {
                                             </td>
                                             <td>
                                                 {isDraft ? (
-                                                    <StatusBadge kind="belum" label={item.currentFinalId ? 'Revisi belum selesai' : 'Belum selesai'} />
+                                                    <StatusBadge kind="belum" label={item.currentFinalId ? t('Revisi belum selesai') : t('Belum selesai')} />
                                                 ) : isCancelled ? (
                                                     <span style={{ color: 'var(--muted-foreground)' }}>—</span>
                                                 ) : (
@@ -245,19 +246,19 @@ export function AssessmentsListPage() {
                                                             color: item.passed === false ? 'var(--accent-attention)' : 'var(--foreground)',
                                                         }}
                                                     >
-                                                        {item.grade ?? (item.passed ? 'Lulus' : 'Belum lulus')}
+                                                        {item.grade ?? (item.passed ? t('Lulus') : t('Belum lulus'))}
                                                     </span>
                                                 )}
                                             </td>
                                             <td className="col-right">
                                                 {isCancelled && item.status === 'cancelled' ? (
-                                                    <span style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>Dibatalkan</span>
+                                                    <span style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>{t('Dibatalkan')}</span>
                                                 ) : (
                                                     <Link
                                                         to={`/assessments/${item.assessmentId}`}
                                                         className="btn-link"
                                                     >
-                                                        {isDraft ? 'Lanjutkan' : item.voided ? 'Dibatalkan' : 'Lihat'}
+                                                        {isDraft ? t('Lanjutkan') : item.voided ? t('Dibatalkan') : t('Lihat')}
                                                     </Link>
                                                 )}
                                             </td>
@@ -275,7 +276,7 @@ export function AssessmentsListPage() {
                                 disabled={loadingMore}
                                 onClick={() => void loadList(nextCursor)}
                             >
-                                {loadingMore ? 'Memuat…' : 'Muat lebih banyak'}
+                                {loadingMore ? t('Memuat…') : t('Muat lebih banyak')}
                             </Button>
                         </div>
                     )}

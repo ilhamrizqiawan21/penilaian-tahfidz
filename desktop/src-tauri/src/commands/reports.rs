@@ -28,8 +28,11 @@ pub async fn reports_export_csv<R: Runtime>(app: AppHandle<R>, input: Value) -> 
     let v: ExportInput = decode(input, "input")?;
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
-        let rows = reports::csv_rows(&*state.conn()?, &v.filter)?;
-        Ok(reports::export(&v.path, rows)?)
+        let (rows, language) = {
+            let conn = state.conn()?;
+            (reports::csv_rows(&conn, &v.filter)?, tahfidz_core::settings::get(&conn)?.language)
+        };
+        Ok(reports::export(&v.path, rows, language)?)
     })
     .await
     .map_err(|_| AppError::Locked)?

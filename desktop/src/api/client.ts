@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { documentDir, homeDir, join } from '@tauri-apps/api/path';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import type * as T from './types';
+import { translateMessage } from '../i18n/index.ts';
 
 export type { AppInfo } from './types';
 
@@ -12,11 +13,13 @@ export class ApiError extends Error {
     readonly command: string;
 
     constructor(command: string, body: T.ApiErrorBody) {
-        super(body.message);
+        super(translateMessage(body.message));
         this.name = 'ApiError';
         this.command = command;
         this.code = body.code;
-        this.fields = body.fields;
+        this.fields = body.fields && Object.fromEntries(
+            Object.entries(body.fields).map(([field, message]) => [field, translateMessage(message)]),
+        );
         this.current = body.current;
     }
 }

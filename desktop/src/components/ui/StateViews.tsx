@@ -4,6 +4,7 @@ import { ChevronLeft, CircleAlert, CloudCheck, LoaderCircle, RotateCcw, Triangle
 import { Button } from './Button';
 import type { SaveStatus } from '../../lib/saveState';
 import { formatSaveStatusText } from '../../lib/saveState';
+import { t } from '../../i18n';
 
 export function PageHeader({
     title,
@@ -63,7 +64,7 @@ export function Card({
     );
 }
 
-export function SkeletonRows({ count = 6, label = 'Memuat data…' }: { count?: number; label?: string }) {
+export function SkeletonRows({ count = 6, label = t('Memuat data…') }: { count?: number; label?: string }) {
     return (
         <div className="skeleton-list" role="status" aria-label={label}>
             <span className="sr-only">{label}</span>
@@ -121,7 +122,7 @@ export function ErrorState({
             {detail && <p className="error-state-desc">{detail}</p>}
             {onRetry && (
                 <Button variant="secondary" size="sm" icon={<RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={onRetry}>
-                    Coba lagi
+                    {t('Coba lagi')}
                 </Button>
             )}
         </div>
@@ -186,7 +187,7 @@ export function SaveIndicator({
                     <>
                         <span aria-hidden="true">·</span>
                         <button type="button" className="btn-link" style={{ color: 'var(--foreground)' }} onClick={onRetry}>
-                            Coba lagi
+                            {t('Coba lagi')}
                         </button>
                     </>
                 )}
@@ -202,7 +203,7 @@ export function SaveIndicator({
                     <>
                         <span aria-hidden="true">·</span>
                         <button type="button" className="btn-link" onClick={onCompare}>
-                            Bandingkan
+                            {t('Bandingkan')}
                         </button>
                     </>
                 )}

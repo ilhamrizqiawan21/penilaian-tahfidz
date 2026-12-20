@@ -21,8 +21,10 @@ import {
     Users,
 } from 'lucide-react';
 import { BrandMark, IconButton } from '../ui';
+import { LanguageSwitch } from './LanguageSwitch';
 import { useApp } from '../../state/AppContext';
 import { addDays, diffDays, formatDateShortDay, formatDateTimeShort, localDatePart, localTodayISO } from '../../lib/format';
+import { msg, t } from '../../i18n';
 
 export type Crumb = { label: string; to?: string };
 
@@ -31,34 +33,34 @@ type NavGroup = { label: string; items: NavItem[] };
 
 const NAV_GROUPS: NavGroup[] = [
     {
-        label: 'Halaqah',
+        label: msg('Halaqah'),
         items: [
-            { to: '/today', label: 'Hari ini', icon: <CalendarCheck size={16} strokeWidth={1.75} aria-hidden="true" /> },
-            { to: '/students', label: 'Santri', icon: <Users size={16} strokeWidth={1.75} aria-hidden="true" /> },
-            { to: '/assessments', label: 'Penilaian', icon: <ClipboardCheck size={16} strokeWidth={1.75} aria-hidden="true" /> },
-            { to: '/quran', label: 'Al-Qur’an', icon: <BookMarked size={16} strokeWidth={1.75} aria-hidden="true" /> },
+            { to: '/today', label: msg('Hari ini'), icon: <CalendarCheck size={16} strokeWidth={1.75} aria-hidden="true" /> },
+            { to: '/students', label: msg('Santri'), icon: <Users size={16} strokeWidth={1.75} aria-hidden="true" /> },
+            { to: '/assessments', label: msg('Penilaian'), icon: <ClipboardCheck size={16} strokeWidth={1.75} aria-hidden="true" /> },
+            { to: '/quran', label: msg('Al-Qur’an'), icon: <BookMarked size={16} strokeWidth={1.75} aria-hidden="true" /> },
         ],
     },
     {
-        label: 'Laporan',
+        label: msg('Laporan'),
         items: [
-            { to: '/reports/recap', label: 'Rekap hafalan', icon: <ChartColumn size={16} strokeWidth={1.75} aria-hidden="true" />, matchPrefix: '/reports' },
+            { to: '/reports/recap', label: msg('Rekap hafalan'), icon: <ChartColumn size={16} strokeWidth={1.75} aria-hidden="true" />, matchPrefix: '/reports' },
         ],
     },
     {
-        label: 'Persiapan',
+        label: msg('Persiapan'),
         items: [
-            { to: '/groups', label: 'Kelompok halaqah', icon: <Layers size={16} strokeWidth={1.75} aria-hidden="true" /> },
-            { to: '/programs', label: 'Kurikulum hafalan', icon: <RouteIcon size={16} strokeWidth={1.75} aria-hidden="true" /> },
-            { to: '/rubrics', label: 'Kriteria nilai', icon: <ListChecks size={16} strokeWidth={1.75} aria-hidden="true" /> },
-            { to: '/calendar', label: 'Kalender libur', icon: <CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" /> },
+            { to: '/groups', label: msg('Kelompok halaqah'), icon: <Layers size={16} strokeWidth={1.75} aria-hidden="true" /> },
+            { to: '/programs', label: msg('Kurikulum hafalan'), icon: <RouteIcon size={16} strokeWidth={1.75} aria-hidden="true" /> },
+            { to: '/rubrics', label: msg('Kriteria nilai'), icon: <ListChecks size={16} strokeWidth={1.75} aria-hidden="true" /> },
+            { to: '/calendar', label: msg('Kalender libur'), icon: <CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" /> },
         ],
     },
     {
-        label: 'Lainnya',
+        label: msg('Lainnya'),
         items: [
-            { to: '/settings/general', label: 'Pengaturan', icon: <Settings size={16} strokeWidth={1.75} aria-hidden="true" />, matchPrefix: '/settings' },
-            { to: '/backups', label: 'Cadangan data', icon: <HardDriveDownload size={16} strokeWidth={1.75} aria-hidden="true" /> },
+            { to: '/settings/general', label: msg('Pengaturan'), icon: <Settings size={16} strokeWidth={1.75} aria-hidden="true" />, matchPrefix: '/settings' },
+            { to: '/backups', label: msg('Cadangan data'), icon: <HardDriveDownload size={16} strokeWidth={1.75} aria-hidden="true" /> },
         ],
     },
 ];
@@ -117,14 +119,14 @@ export function AppShell({
     const backupDateStr = lastBackup?.completedAt ? localDatePart(lastBackup.completedAt) : null;
     const backupOverdue = reminderDays !== null && (!backupDateStr || diffDays(backupDateStr, localTodayISO()) >= reminderDays);
     const backupLabel = lastBackup?.completedAt
-        ? `Dicadangkan ${formatDateTimeShort(lastBackup.completedAt)}`
-        : 'Belum pernah dicadangkan';
+        ? t('Dicadangkan {0}', formatDateTimeShort(lastBackup.completedAt))
+        : t('Belum pernah dicadangkan');
 
     const totalStudents = groups.reduce((acc, g) => acc + g.memberCount, 0);
 
     return (
         <div className={sidebarCollapsed ? 'app-shell is-collapsed' : 'app-shell'}>
-            <aside className="sidebar" aria-label="Menu samping">
+            <aside className="sidebar" aria-label={t('Menu samping')}>
                 <Link
                     to="/today"
                     className="sidebar-brand"
@@ -135,13 +137,13 @@ export function AppShell({
                     {!sidebarCollapsed && <span>Mutaba’ah Tahfidz</span>}
                 </Link>
 
-                <nav id="main-nav" className="sidebar-nav" aria-label="Navigasi utama">
+                <nav id="main-nav" className="sidebar-nav" aria-label={t('Navigasi utama')}>
                     {NAV_GROUPS.map((group, idx) => (
                         <div key={group.label} className="nav-group">
                             {sidebarCollapsed ? (
                                 idx > 0 ? <div className="nav-group-divider" aria-hidden="true" /> : <div style={{ height: 8 }} />
                             ) : (
-                                <p className="nav-group-label">{group.label}</p>
+                                <p className="nav-group-label">{t(group.label)}</p>
                             )}
                             {group.items.map((item) => {
                                 const active = isNavActive(pathname, item);
@@ -151,12 +153,12 @@ export function AppShell({
                                         to={item.to}
                                         className={active ? 'nav-item is-active' : 'nav-item'}
                                         aria-current={active ? 'page' : undefined}
-                                        aria-label={item.label}
-                                        title={sidebarCollapsed ? item.label : undefined}
+                                        aria-label={t(item.label)}
+                                        title={sidebarCollapsed ? t(item.label) : undefined}
                                     >
                                         <span className="nav-item-indicator" aria-hidden="true" />
                                         <span className="nav-item-icon">{item.icon}</span>
-                                        {!sidebarCollapsed && <span>{item.label}</span>}
+                                        {!sidebarCollapsed && <span>{t(item.label)}</span>}
                                     </Link>
                                 );
                             })}
@@ -168,7 +170,7 @@ export function AppShell({
                     <Link
                         to="/backups"
                         className={backupOverdue ? 'sidebar-backup-status is-overdue' : 'sidebar-backup-status'}
-                        title="Buka Cadangan data"
+                        title={t('Buka Cadangan data')}
                     >
                         {backupOverdue ? (
                             <ShieldAlert size={16} strokeWidth={1.75} style={{ flexShrink: 0 }} aria-hidden="true" />
@@ -185,11 +187,11 @@ export function AppShell({
                     onClick={toggleSidebar}
                     aria-expanded={!sidebarCollapsed}
                     aria-controls="main-nav"
-                    aria-label={sidebarCollapsed ? 'Tampilkan menu' : 'Sembunyikan menu'}
-                    title={sidebarCollapsed ? 'Tampilkan menu' : 'Sembunyikan menu'}
+                    aria-label={sidebarCollapsed ? t('Tampilkan menu') : t('Sembunyikan menu')}
+                    title={sidebarCollapsed ? t('Tampilkan menu') : t('Sembunyikan menu')}
                 >
                     <PanelLeft size={16} strokeWidth={1.75} aria-hidden="true" />
-                    {!sidebarCollapsed && <span>Sembunyikan menu</span>}
+                    {!sidebarCollapsed && <span>{t('Sembunyikan menu')}</span>}
                 </button>
             </aside>
 
@@ -220,13 +222,13 @@ export function AppShell({
                     {showGroupPicker && groups.length > 0 && (
                         <div className="topbar-group-select">
                             <Users size={16} strokeWidth={1.75} style={{ color: 'var(--muted-foreground)', flexShrink: 0 }} aria-hidden="true" />
-                            <label htmlFor="topbar-group" className="sr-only">Pilih kelompok halaqah</label>
+                            <label htmlFor="topbar-group" className="sr-only">{t('Pilih kelompok halaqah')}</label>
                             <select
                                 id="topbar-group"
                                 value={activeGroupId}
                                 onChange={(e) => setActiveGroupId(e.target.value)}
                             >
-                                <option value="">Semua halaqah ({totalStudents})</option>
+                                <option value="">{t('Semua halaqah (')}{totalStudents})</option>
                                 {groups.map((g) => (
                                     <option key={g.id} value={g.id}>
                                         {g.name} ({g.memberCount})
@@ -239,7 +241,7 @@ export function AppShell({
                     {showDatePicker && (
                         <div className="topbar-date-nav">
                             <IconButton
-                                label="Hari sebelumnya"
+                                label={t('Hari sebelumnya')}
                                 onClick={() => {
                                     if (onShiftDate) onShiftDate(-1);
                                     else {
@@ -251,7 +253,7 @@ export function AppShell({
                             </IconButton>
                             <span className="topbar-date-label tnum">{formatDateShortDay(activeDate)}</span>
                             <IconButton
-                                label="Hari berikutnya"
+                                label={t('Hari berikutnya')}
                                 disabled={activeDate >= localTodayISO()}
                                 onClick={() => {
                                     if (onShiftDate) onShiftDate(1);
@@ -265,8 +267,10 @@ export function AppShell({
                         </div>
                     )}
 
+                    <LanguageSwitch />
+
                     <IconButton
-                        label={effectiveTheme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}
+                        label={effectiveTheme === 'dark' ? t('Ganti ke tema terang') : t('Ganti ke tema gelap')}
                         onClick={() => void setTheme(effectiveTheme === 'dark' ? 'light' : 'dark')}
                     >
                         {effectiveTheme === 'dark' ? (

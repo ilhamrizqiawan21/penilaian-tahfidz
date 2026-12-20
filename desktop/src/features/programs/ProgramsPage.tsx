@@ -31,6 +31,7 @@ import {
 } from '../../components/ui';
 import { describeApiError, errorText } from '../../lib/errors';
 import { formatApproxPages, formatDate, makeAyahKey, parseAyahKey } from '../../lib/format';
+import { t } from '../../i18n';
 
 type RangeDraft = { startSurah: number; startAyah: string; endSurah: number; endAyah: string };
 
@@ -142,7 +143,7 @@ export function ProgramsPage() {
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!name.trim()) {
-            setFormError('Nama kurikulum wajib diisi.');
+            setFormError(t('Nama kurikulum wajib diisi.'));
             return;
         }
         const ayahRanges: AyahRange[] = ranges.map((r) => ({
@@ -250,19 +251,19 @@ export function ProgramsPage() {
     };
 
     return (
-        <AppShell crumbs={[{ label: 'Persiapan' }, { label: 'Kurikulum hafalan' }]} showGroupPicker={false}>
+        <AppShell crumbs={[{ label: t('Persiapan') }, { label: t('Kurikulum hafalan') }]} showGroupPicker={false}>
             {loading && (
                 <section className="card card-flush">
-                    <SkeletonRows count={5} label="Memuat kurikulum hafalan…" />
+                    <SkeletonRows count={5} label={t('Memuat kurikulum hafalan…')} />
                 </section>
             )}
             {error && !loading && (
-                <ErrorState title="Kurikulum hafalan gagal dimuat" message={error} onRetry={() => void loadPrograms()} />
+                <ErrorState title={t('Kurikulum hafalan gagal dimuat')} message={error} onRetry={() => void loadPrograms()} />
             )}
 
             {!loading && !error && (
                 <div className="split-master" style={{ flex: 1 }}>
-                    <Card title="Kurikulum hafalan" className="stack-sm">
+                    <Card title={t('Kurikulum hafalan')} className="stack-sm">
                         <div className="stack-sm" style={{ gap: 2 }}>
                             {programs.map((p) => {
                                 const latest = p.versions[0];
@@ -279,7 +280,7 @@ export function ProgramsPage() {
                                         <div>
                                             <div className="side-list-item-title">{p.name}</div>
                                             <div className="side-list-item-meta tnum">
-                                                {latest ? `versi ${latest.version} · ${latest.status === 'published' ? 'terbit' : 'draf'}` : 'draf'} · {p.activeEnrollments} santri
+                                                {latest ? t('versi {0} · {1}', latest.version, latest.status === 'published' ? t('terbit') : t('draf')) : t('draf')} · {p.activeEnrollments} {t('santri')}
                                             </div>
                                         </div>
                                     </button>
@@ -293,7 +294,7 @@ export function ProgramsPage() {
                                 icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
                                 onClick={openCreate}
                             >
-                                Buat kurikulum baru
+                                {t('Buat kurikulum baru')}
                             </Button>
                         </div>
                     </Card>
@@ -301,38 +302,38 @@ export function ProgramsPage() {
                     {!detail || !currentVersion ? (
                         <EmptyState
                             icon={<RouteIcon size={20} strokeWidth={1.75} />}
-                            title="Belum ada kurikulum hafalan"
-                            description="Buat kurikulum untuk menyusun urutan target rentang ayat bagi santri."
+                            title={t('Belum ada kurikulum hafalan')}
+                            description={t('Buat kurikulum untuk menyusun urutan target rentang ayat bagi santri.')}
                             action={
                                 <Button
                                     variant="secondary"
                                     icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
                                     onClick={openCreate}
                                 >
-                                    Buat kurikulum baru
+                                    {t('Buat kurikulum baru')}
                                 </Button>
                             }
                         />
                     ) : (
                         <Card
-                            title={`${detail.name} · versi ${currentVersion.version}${currentVersion.status === 'draft' ? ' (draf)' : ''}`}
+                            title={t('{0} · versi {1}{2}', detail.name, currentVersion.version, currentVersion.status === 'draft' ? t(' (draf)') : '')}
                             right={
                                 <div className="row-inline" style={{ gap: 6 }}>
                                     <Button variant="ghost" size="sm" onClick={() => void handleArchive()} disabled={busy}>
-                                        Arsipkan
+                                        {t('Arsipkan')}
                                     </Button>
                                     {publishedVersion && (
                                         <Button variant="ghost" size="sm" onClick={() => void openEnroll()}>
-                                            Atur peserta
+                                            {t('Atur peserta')}
                                         </Button>
                                     )}
                                     {draftVersion && (
                                         <Button variant="primary" size="sm" onClick={() => void handlePublish(draftVersion)} disabled={busy}>
-                                            Terbitkan versi {draftVersion.version}
+                                            {t('Terbitkan versi')} {draftVersion.version}
                                         </Button>
                                     )}
                                     <Button variant="secondary" size="sm" onClick={() => openEdit(currentVersion)}>
-                                        Ubah urutan
+                                        {t('Ubah urutan')}
                                     </Button>
                                 </div>
                             }
@@ -343,19 +344,19 @@ export function ProgramsPage() {
                             )}
                             <InfoBanner>
                                 {draftVersion && publishedVersion
-                                    ? `Versi ${draftVersion.version} masih draf dan belum dipakai. Peserta saat ini memakai versi ${publishedVersion.version} (terbit ${formatDate(publishedVersion.publishedAt)}). Terbitkan versi ${draftVersion.version} bila urutannya sudah benar.`
+                                    ? t('Versi {0} masih draf dan belum dipakai. Peserta saat ini memakai versi {1} (terbit {2}). Terbitkan versi {3} bila urutannya sudah benar.', draftVersion.version, publishedVersion.version, formatDate(publishedVersion.publishedAt), draftVersion.version)
                                     : draftVersion
-                                        ? `Versi ${draftVersion.version} masih berupa draf. Terbitkan agar santri dapat didaftarkan.`
-                                        : `Versi ${currentVersion.version} terbit ${formatDate(currentVersion.publishedAt)}. Mengubah urutan akan membuat versi baru; peserta tetap di versi lama sampai dipindahkan.`}
+                                        ? t('Versi {0} masih berupa draf. Terbitkan agar santri dapat didaftarkan.', draftVersion.version)
+                                        : t('Versi {0} terbit {1}. Mengubah urutan akan membuat versi baru; peserta tetap di versi lama sampai dipindahkan.', currentVersion.version, formatDate(currentVersion.publishedAt))}
                             </InfoBanner>
 
                             <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
                                 <table className="data-table">
                                     <thead>
                                         <tr>
-                                            <th className="col-right" style={{ width: 58 }}>Urutan</th>
-                                            <th>Rentang hafalan</th>
-                                            <th className="col-right" style={{ width: 90 }}>Ayat</th>
+                                            <th className="col-right" style={{ width: 58 }}>{t('Urutan')}</th>
+                                            <th>{t('Rentang hafalan')}</th>
+                                            <th className="col-right" style={{ width: 90 }}>{t('Ayat')}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -379,9 +380,9 @@ export function ProgramsPage() {
                                         })}
                                         <tr className="is-summary">
                                             <td />
-                                            <td>Jumlah</td>
+                                            <td>{t('Jumlah')}</td>
                                             <td className="col-right tnum">
-                                                {currentVersion.summary.ayahCount} ayat ({formatApproxPages(currentVersion.summary.pageCount)})
+                                                {currentVersion.summary.ayahCount} {t('ayat (')}{formatApproxPages(currentVersion.summary.pageCount)})
                                             </td>
                                         </tr>
                                     </tbody>
@@ -390,10 +391,10 @@ export function ProgramsPage() {
 
                             {detail.enrollments.filter((e) => !e.endedAt).length > 0 && (
                                 <div className="stack-sm" style={{ marginTop: 8 }}>
-                                    <h3 style={{ fontSize: 14, fontWeight: 600 }}>Peserta aktif</h3>
+                                    <h3 style={{ fontSize: 14, fontWeight: 600 }}>{t('Peserta aktif')}</h3>
                                     {detail.enrollments.filter((e) => !e.endedAt).map((en) => (
                                         <div key={en.id} className="row-between" style={{ padding: '6px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                                            <span>{en.studentName} (versi {en.version})</span>
+                                            <span>{en.studentName} {t('(versi')} {en.version})</span>
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
@@ -403,7 +404,7 @@ export function ProgramsPage() {
                                                         .catch((err) => setActionError(errorText(err)));
                                                 }}
                                             >
-                                                Akhiri
+                                                {t('Akhiri')}
                                             </Button>
                                         </div>
                                     ))}
@@ -418,49 +419,49 @@ export function ProgramsPage() {
                 open={editorOpen}
                 onClose={() => setEditorOpen(false)}
                 closeDisabled={busy}
-                title={editingVersion ? 'Ubah kurikulum hafalan' : 'Buat kurikulum baru'}
+                title={editingVersion ? t('Ubah kurikulum hafalan') : t('Buat kurikulum baru')}
                 maxWidth={540}
                 actions={
                     <>
-                        <Button variant="ghost" onClick={() => setEditorOpen(false)} disabled={busy}>Batal</Button>
+                        <Button variant="ghost" onClick={() => setEditorOpen(false)} disabled={busy}>{t('Batal')}</Button>
                         <Button type="submit" form="program-form" variant="primary" disabled={busy}>
-                            {busy ? 'Menyimpan…' : 'Simpan draf'}
+                            {busy ? t('Menyimpan…') : t('Simpan draf')}
                         </Button>
                     </>
                 }
             >
                 <form id="program-form" className="stack-md" onSubmit={(e) => void handleSave(e)}>
                     {formError && <InfoBanner tone="error">{formError}</InfoBanner>}
-                    <Field label="Nama kurikulum" htmlFor="pr-name">
-                        <TextInput id="pr-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Mis. Juz 30 untuk kelas 7" />
+                    <Field label={t('Nama kurikulum')} htmlFor="pr-name">
+                        <TextInput id="pr-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Mis. Juz 30 untuk kelas 7')} />
                     </Field>
-                    <Field label="Keterangan" htmlFor="pr-desc">
-                        <Textarea id="pr-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ringkasan target (boleh kosong)" />
+                    <Field label={t('Keterangan')} htmlFor="pr-desc">
+                        <Textarea id="pr-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('Ringkasan target (boleh kosong)')} />
                     </Field>
                     <div className="form-grid-2">
-                        <Field label="Mulai" htmlFor="pr-start">
+                        <Field label={t('Mulai')} htmlFor="pr-start">
                             <TextInput id="pr-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
                         </Field>
-                        <Field label="Target selesai" htmlFor="pr-target">
+                        <Field label={t('Target selesai')} htmlFor="pr-target">
                             <TextInput id="pr-target" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
                         </Field>
                     </div>
                     <div className="stack-sm">
                         <div className="row-between">
-                            <span style={{ fontSize: 13, fontWeight: 500 }}>Rentang ayat</span>
+                            <span style={{ fontSize: 13, fontWeight: 500 }}>{t('Rentang ayat')}</span>
                             <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setRanges((prev) => [...prev, { startSurah: 78, startAyah: '1', endSurah: 78, endAyah: '10' }])}
                             >
-                                + Tambah rentang
+                                {t('+ Tambah rentang')}
                             </Button>
                         </div>
                         {ranges.map((r, i) => (
                             <div key={i} className="stack-sm" style={{ padding: 10, border: '1px solid var(--border)', borderRadius: 6 }}>
                                 <div className="form-grid-2">
                                     <Select
-                                        aria-label={`Surah mulai ${i + 1}`}
+                                        aria-label={t('Surah mulai {0}', i + 1)}
                                         controlSize="sm"
                                         value={r.startSurah}
                                         onChange={(e) => {
@@ -474,15 +475,15 @@ export function ProgramsPage() {
                                     </Select>
                                     <TextInput
                                         size="sm"
-                                        aria-label={`Ayat mulai ${i + 1}`}
+                                        aria-label={t('Ayat mulai {0}', i + 1)}
                                         value={r.startAyah}
                                         onChange={(e) => setRanges((prev) => prev.map((x, idx) => (idx === i ? { ...x, startAyah: e.target.value.replace(/\D/g, '') } : x)))}
-                                        placeholder="Ayat mulai"
+                                        placeholder={t('Ayat mulai')}
                                     />
                                 </div>
                                 <div className="form-grid-2">
                                     <Select
-                                        aria-label={`Surah selesai ${i + 1}`}
+                                        aria-label={t('Surah selesai {0}', i + 1)}
                                         controlSize="sm"
                                         value={r.endSurah}
                                         onChange={(e) => {
@@ -497,10 +498,10 @@ export function ProgramsPage() {
                                     <div className="row-inline" style={{ gap: 6 }}>
                                         <TextInput
                                             size="sm"
-                                            aria-label={`Ayat selesai ${i + 1}`}
+                                            aria-label={t('Ayat selesai {0}', i + 1)}
                                             value={r.endAyah}
                                             onChange={(e) => setRanges((prev) => prev.map((x, idx) => (idx === i ? { ...x, endAyah: e.target.value.replace(/\D/g, '') } : x)))}
-                                            placeholder="Ayat selesai"
+                                            placeholder={t('Ayat selesai')}
                                         />
                                         {ranges.length > 1 && (
                                             <Button
@@ -508,7 +509,7 @@ export function ProgramsPage() {
                                                 size="sm"
                                                 onClick={() => setRanges((prev) => prev.filter((_, idx) => idx !== i))}
                                             >
-                                                Hapus
+                                                {t('Hapus')}
                                             </Button>
                                         )}
                                     </div>
@@ -523,13 +524,13 @@ export function ProgramsPage() {
                 open={enrollOpen}
                 onClose={() => setEnrollOpen(false)}
                 closeDisabled={busy}
-                title="Daftarkan santri ke kurikulum"
+                title={t('Daftarkan santri ke kurikulum')}
                 maxWidth={440}
                 actions={
                     <>
-                        <Button variant="ghost" onClick={() => setEnrollOpen(false)} disabled={busy}>Batal</Button>
+                        <Button variant="ghost" onClick={() => setEnrollOpen(false)} disabled={busy}>{t('Batal')}</Button>
                         <Button variant="primary" disabled={busy || enrollIds.size === 0} onClick={() => void handleEnroll()}>
-                            {busy ? 'Mendaftarkan…' : `Daftarkan (${enrollIds.size})`}
+                            {busy ? t('Mendaftarkan…') : t('Daftarkan ({0})', enrollIds.size)}
                         </Button>
                     </>
                 }

@@ -3,6 +3,7 @@ import { student_update } from '../../api/client';
 import type { Group, Student } from '../../api/types';
 import { describeApiError } from '../../lib/errors';
 import { Button, Dialog, Field, InfoBanner, Select } from '../../components/ui';
+import { t } from '../../i18n';
 
 export function TransferGroupDialog({
     open,
@@ -61,28 +62,28 @@ export function TransferGroupDialog({
             open={open}
             onClose={onClose}
             closeDisabled={busy}
-            title={`Pindahkan ${students.length} santri`}
+            title={t('Pindahkan {0} santri', students.length)}
             maxWidth={400}
             actions={
                 <>
-                    <Button variant="ghost" onClick={onClose} disabled={busy}>Batal</Button>
+                    <Button variant="ghost" onClick={onClose} disabled={busy}>{t('Batal')}</Button>
                     <Button variant="primary" onClick={() => void handleMove()} disabled={busy || groups.length === 0}>
-                        {busy ? 'Memindahkan…' : 'Pindahkan'}
+                        {busy ? t('Memindahkan…') : t('Pindahkan')}
                     </Button>
                 </>
             }
         >
             {error && <InfoBanner tone="error">{error}</InfoBanner>}
             <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                Pilih kelompok halaqah tujuan. Riwayat setoran dan penilaian santri tetap utuh.
+                {t('Pilih kelompok halaqah tujuan. Riwayat setoran dan penilaian santri tetap utuh.')}
             </p>
-            <Field label="Halaqah tujuan" htmlFor="transfer-group">
+            <Field label={t('Halaqah tujuan')} htmlFor="transfer-group">
                 <Select
                     id="transfer-group"
                     value={targetGroupId}
                     onChange={(e) => setTargetGroupId(e.target.value)}
                 >
-                    <option value="">Tanpa halaqah</option>
+                    <option value="">{t('Tanpa halaqah')}</option>
                     {groups.map((g) => (
                         <option key={g.id} value={g.id}>{g.name}</option>
                     ))}

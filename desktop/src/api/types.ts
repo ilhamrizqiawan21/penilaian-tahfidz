@@ -27,6 +27,7 @@ export type Word = { id: string; position: number; text: string; kind: 'word' | 
 export type Ayah = { key: AyahKey; surah: number; number: number; juz: number; page: number; text: string; words: Word[] };
 
 export type Settings = {
+  language: 'id' | 'ms';                        // bahasa layar, rekap, dan ekspor; default "id"
   teacherName: string; institutionName: string; timezone: string;   // default "Asia/Jakarta"
   weekStartsOn: 'monday' | 'saturday' | 'sunday';
   defaultActivityTypeId: string | null; defaultRubricId: string | null;

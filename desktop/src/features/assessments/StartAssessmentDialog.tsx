@@ -11,6 +11,7 @@ import { useApp } from '../../state/AppContext';
 import { describeApiError } from '../../lib/errors';
 import { makeAyahKey } from '../../lib/format';
 import { Button, Dialog, Field, InfoBanner, Select, TextInput } from '../../components/ui';
+import { t } from '../../i18n';
 
 export function StartAssessmentDialog({
     open,
@@ -75,13 +76,13 @@ export function StartAssessmentDialog({
         e.preventDefault();
         setError(null);
         if (!studentId || !activityId || !rubricId) {
-            setError('Pilih santri, kegiatan, dan kriteria nilai terlebih dahulu.');
+            setError(t('Pilih santri, kegiatan, dan kriteria nilai terlebih dahulu.'));
             return;
         }
         const sNum = Number(startAyah);
         const eNum = Number(endAyah);
         if (!Number.isInteger(sNum) || sNum < 1 || !Number.isInteger(eNum) || eNum < 1) {
-            setError('Isi nomor ayat yang sah.');
+            setError(t('Isi nomor ayat yang sah.'));
             return;
         }
 
@@ -90,7 +91,7 @@ export function StartAssessmentDialog({
             const rubric = await rubric_get({ id: rubricId });
             const published = rubric.versions.find((v) => v.status === 'published');
             if (!published) {
-                setError('Kriteria nilai ini belum diterbitkan. Terbitkan dulu di menu Kriteria nilai.');
+                setError(t('Kriteria nilai ini belum diterbitkan. Terbitkan dulu di menu Kriteria nilai.'));
                 setBusy(false);
                 return;
             }
@@ -116,18 +117,18 @@ export function StartAssessmentDialog({
             open={open}
             onClose={onClose}
             closeDisabled={busy}
-            title="Mulai penilaian"
+            title={t('Mulai penilaian')}
             maxWidth={460}
             actions={
                 <>
-                    <Button variant="ghost" onClick={onClose} disabled={busy}>Batal</Button>
+                    <Button variant="ghost" onClick={onClose} disabled={busy}>{t('Batal')}</Button>
                     <Button
                         type="submit"
                         form="start-assessment-form"
                         variant="primary"
                         disabled={busy || loading || students.length === 0 || activities.length === 0 || rubrics.length === 0}
                     >
-                        {busy ? 'Membuka…' : 'Buka lembar penilaian'}
+                        {busy ? t('Membuka…') : t('Buka lembar penilaian')}
                     </Button>
                 </>
             }
@@ -136,10 +137,10 @@ export function StartAssessmentDialog({
                 {error && <InfoBanner tone="error">{error}</InfoBanner>}
                 {!loading && rubrics.length === 0 && (
                     <InfoBanner tone="warning">
-                        Belum ada kriteria nilai yang diterbitkan. Buat dan terbitkan dulu di menu Kriteria nilai.
+                        {t('Belum ada kriteria nilai yang diterbitkan. Buat dan terbitkan dulu di menu Kriteria nilai.')}
                     </InfoBanner>
                 )}
-                <Field label="Santri" htmlFor="as-student">
+                <Field label={t('Santri')} htmlFor="as-student">
                     <Select id="as-student" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
                         {students.map((s) => (
                             <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
@@ -147,14 +148,14 @@ export function StartAssessmentDialog({
                     </Select>
                 </Field>
                 <div className="form-grid-2">
-                    <Field label="Kegiatan" htmlFor="as-activity">
+                    <Field label={t('Kegiatan')} htmlFor="as-activity">
                         <Select id="as-activity" value={activityId} onChange={(e) => setActivityId(e.target.value)}>
                             {activities.map((a) => (
                                 <option key={a.id} value={a.id}>{a.name}</option>
                             ))}
                         </Select>
                     </Field>
-                    <Field label="Kriteria nilai" htmlFor="as-rubric">
+                    <Field label={t('Kriteria nilai')} htmlFor="as-rubric">
                         <Select id="as-rubric" value={rubricId} onChange={(e) => setRubricId(e.target.value)}>
                             {rubrics.map((r) => (
                                 <option key={r.id} value={r.id}>{r.name}</option>
@@ -162,10 +163,10 @@ export function StartAssessmentDialog({
                         </Select>
                     </Field>
                 </div>
-                <Field label="Dari ayat">
+                <Field label={t('Dari ayat')}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 84px', gap: 8 }}>
                         <Select
-                            aria-label="Surah mulai"
+                            aria-label={t('Surah mulai')}
                             value={startSurah}
                             onChange={(e) => {
                                 const n = Number(e.target.value);
@@ -181,7 +182,7 @@ export function StartAssessmentDialog({
                             ))}
                         </Select>
                         <TextInput
-                            aria-label="Ayat mulai"
+                            aria-label={t('Ayat mulai')}
                             className="tnum"
                             inputMode="numeric"
                             value={startAyah}
@@ -189,10 +190,10 @@ export function StartAssessmentDialog({
                         />
                     </div>
                 </Field>
-                <Field label="Sampai ayat" right={endMeta ? `${endMeta.ayahCount} ayat` : undefined}>
+                <Field label={t('Sampai ayat')} right={endMeta ? t('{0} ayat', endMeta.ayahCount) : undefined}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 84px', gap: 8 }}>
                         <Select
-                            aria-label="Surah selesai"
+                            aria-label={t('Surah selesai')}
                             value={endSurah}
                             onChange={(e) => setEndSurah(Number(e.target.value))}
                         >
@@ -201,7 +202,7 @@ export function StartAssessmentDialog({
                             ))}
                         </Select>
                         <TextInput
-                            aria-label="Ayat selesai"
+                            aria-label={t('Ayat selesai')}
                             className="tnum"
                             inputMode="numeric"
                             value={endAyah}

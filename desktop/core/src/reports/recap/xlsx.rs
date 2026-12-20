@@ -11,9 +11,9 @@ pub fn render(report: &RecapReport, table: &Table) -> Result<Vec<u8>> {
 }
 fn build(report: &RecapReport, table: &Table) -> std::result::Result<Vec<u8>, XlsxError> {
     let mut book = Workbook::new();
-    book.set_properties(&DocProperties::new().set_title(format!("{TITLE} {}", report.group)));
+    book.set_properties(&DocProperties::new().set_title(format!("{} {}", title(report.language), report.group)));
     let sheet = book.add_worksheet();
-    sheet.set_name(TITLE)?;
+    sheet.set_name(title(report.language))?;
     for (i, c) in (0u16..).zip(&table.columns) {
         // Satu satuan lebar Excel sekitar 7 piksel pada 96 dpi, ditambah 5 piksel jarak tepi.
         sheet.set_column_width(i, (f64::from(c.width) / MM_PER_INCH * 96.0 - 5.0) / 7.0)?;
@@ -32,7 +32,7 @@ fn build(report: &RecapReport, table: &Table) -> std::result::Result<Vec<u8>, Xl
         sheet.merge_range(row, 0, row, last, institution, &format)?;
         row += 1;
     }
-    sheet.merge_range(row, 0, row, last, TITLE, &text(18.0, INK).set_bold())?;
+    sheet.merge_range(row, 0, row, last, title(report.language), &text(18.0, INK).set_bold())?;
     sheet.set_row_height(row, 28)?;
     row += 1;
     for (label, value) in details(report) {
@@ -41,7 +41,7 @@ fn build(report: &RecapReport, table: &Table) -> std::result::Result<Vec<u8>, Xl
         row += 1;
     }
     row = body(sheet, table, row + 1)?;
-    sheet.merge_range(row + 1, 0, row + 1, last, &summary(&report.recap), &text(10.0, INK))?;
+    sheet.merge_range(row + 1, 0, row + 1, last, &summary(&report.recap, report.language), &text(10.0, INK))?;
     let footer = report.footer.trim();
     if !footer.is_empty() {
         let format = text(10.0, MUTED)
@@ -78,7 +78,7 @@ fn body(sheet: &mut Worksheet, table: &Table, head: u32) -> std::result::Result<
             .set_text_wrap()
     };
     for (i, c) in (0u16..).zip(&table.columns) {
-        let title = if c.unit.is_empty() {
+        let heading = if c.unit.is_empty() {
             c.title.to_string()
         } else {
             format!("{}\n({})", c.title, c.unit)
@@ -87,7 +87,7 @@ fn body(sheet: &mut Worksheet, table: &Table, head: u32) -> std::result::Result<
             .set_bold()
             .set_font_color(Color::RGB(INK))
             .set_background_color(Color::RGB(HEAD));
-        sheet.write_string_with_format(head, i, title, &format)?;
+        sheet.write_string_with_format(head, i, heading, &format)?;
     }
     sheet.set_row_height(head, 34)?;
     let mut row = head + 1;
@@ -124,7 +124,9 @@ fn page_setup(sheet: &mut Worksheet, report: &RecapReport, table: &Table) {
         .set_print_center_horizontally(true)
         .set_screen_gridlines(false)
         .set_footer(format!(
-            "&L&9Dibuat {}&R&9Halaman &P dari &N",
-            report.created
+            "&L&9{} {}&R&9Halaman &P {} &N",
+            report.language.pick("Dibuat", "Dijana"),
+            report.created,
+            report.language.pick("dari", "daripada"),
         ));
 }

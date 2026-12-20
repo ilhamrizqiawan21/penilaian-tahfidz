@@ -20,6 +20,7 @@ import {
 } from '../../components/ui';
 import { formatApproxPages, formatDate, formatDecimal, localTodayISO, monthBounds, periodLabel, weekBounds } from '../../lib/format';
 import { describeApiError } from '../../lib/errors';
+import { t } from '../../i18n';
 
 export function GuardianReportPage() {
     const { studentId: routeStudentId } = useParams();
@@ -96,7 +97,7 @@ export function GuardianReportPage() {
             void loadReport();
         }, 0);
         return () => window.clearTimeout(timer);
-    }, [loadReport]);
+    }, [loadReport, settings?.language]);
 
     const handleCopyWa = async () => {
         try {
@@ -114,14 +115,14 @@ export function GuardianReportPage() {
     return (
         <AppShell
             crumbs={[
-                { label: 'Laporan', to: '/reports/recap' },
-                { label: 'Rekap untuk wali' },
+                { label: t('Laporan'), to: '/reports/recap' },
+                { label: t('Rekap untuk wali') },
             ]}
             showGroupPicker={false}
         >
             <div className="split-guardian">
-                <Card title="Rekap untuk wali" className="guardian-settings-card">
-                    <Field label="Santri" htmlFor="gr-student">
+                <Card title={t('Rekap untuk wali')} className="guardian-settings-card">
+                    <Field label={t('Santri')} htmlFor="gr-student">
                         <Select
                             id="gr-student"
                             value={selectedId}
@@ -135,36 +136,36 @@ export function GuardianReportPage() {
                             ))}
                         </Select>
                     </Field>
-                    <Field label="Periode" helper={periodLabel(bounds.from, bounds.to)}>
+                    <Field label={t('Periode')} helper={periodLabel(bounds.from, bounds.to)}>
                         <SegmentedControl
-                            ariaLabel="Periode rekap wali"
+                            ariaLabel={t('Periode rekap wali')}
                             fullWidth
                             size="lg"
                             value={mode}
                             onChange={setMode}
                             options={[
-                                { value: 'week', label: 'Pekan' },
-                                { value: 'month', label: 'Bulan' },
-                                { value: 'custom', label: 'Atur' },
+                                { value: 'week', label: t('Pekan') },
+                                { value: 'month', label: t('Bulan') },
+                                { value: 'custom', label: t('Atur') },
                             ]}
                         />
                     </Field>
                     {mode === 'custom' && (
                         <div className="stack-sm">
-                            <Field label="Dari" htmlFor="gr-from">
+                            <Field label={t('Dari')} htmlFor="gr-from">
                                 <TextInput id="gr-from" type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
                             </Field>
-                            <Field label="Sampai" htmlFor="gr-to">
+                            <Field label={t('Sampai')} htmlFor="gr-to">
                                 <TextInput id="gr-to" type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
                             </Field>
                         </div>
                     )}
                     <div className="stack-sm" style={{ gap: 2 }}>
-                        <span style={{ fontSize: 13, fontWeight: 500, marginBottom: 4 }}>Yang dimuat</span>
-                        <Checkbox label="Setoran harian" checked={showLogs} onChange={setShowLogs} />
-                        <Checkbox label="Target" checked={showTargets} onChange={setShowTargets} />
-                        <Checkbox label="Penilaian" checked={showAssessments} onChange={setShowAssessments} />
-                        <Checkbox label="Catatan guru" checked={showNote} onChange={setShowNote} />
+                        <span style={{ fontSize: 13, fontWeight: 500, marginBottom: 4 }}>{t('Yang dimuat')}</span>
+                        <Checkbox label={t('Setoran harian')} checked={showLogs} onChange={setShowLogs} />
+                        <Checkbox label={t('Target')} checked={showTargets} onChange={setShowTargets} />
+                        <Checkbox label={t('Penilaian')} checked={showAssessments} onChange={setShowAssessments} />
+                        <Checkbox label={t('Catatan guru')} checked={showNote} onChange={setShowNote} />
                     </div>
                     <div className="stack-sm" style={{ marginTop: 8 }}>
                         <Button
@@ -174,7 +175,7 @@ export function GuardianReportPage() {
                             disabled={!report}
                             onClick={() => window.print()}
                         >
-                            Cetak atau simpan PDF
+                            {t('Cetak atau simpan PDF')}
                         </Button>
                         <Button
                             variant="secondary"
@@ -183,74 +184,74 @@ export function GuardianReportPage() {
                             disabled={!waText}
                             onClick={() => void handleCopyWa()}
                         >
-                            {copied ? 'Teks disalin' : 'Salin teks WhatsApp'}
+                            {copied ? t('Teks disalin') : t('Salin teks WhatsApp')}
                         </Button>
                     </div>
                 </Card>
 
                 <div className="stack-sm" style={{ alignItems: 'center', minWidth: 0 }}>
                     <span className="no-print" style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted-foreground)' }}>
-                        Pratinjau cetak · A4
+                        {t('Pratinjau cetak · A4')}
                     </span>
                     {loading && (
                         <div className="card" style={{ width: '100%' }}>
-                            <SkeletonRows count={6} label="Menyiapkan rekap untuk wali…" />
+                            <SkeletonRows count={6} label={t('Menyiapkan rekap untuk wali…')} />
                         </div>
                     )}
                     {error && !loading && (
-                        <ErrorState title="Rekap wali gagal dimuat" message={error} onRetry={() => void loadReport()} />
+                        <ErrorState title={t('Rekap wali gagal dimuat')} message={error} onRetry={() => void loadReport()} />
                     )}
                     {!loading && !error && report && (
-                        <article className="a4-preview" aria-label="Pratinjau cetak A4">
+                        <article className="a4-preview" aria-label={t('Pratinjau cetak A4')}>
                             <div style={{ borderBottom: '1px solid #dce1dd', paddingBottom: 8 }}>
                                 <div style={{ fontSize: 14, fontWeight: 700 }}>
-                                    {report.institutionName ? `${report.institutionName} · ` : ''}Rekap Hafalan
+                                    {report.institutionName ? `${report.institutionName} · ` : ''}{t('Rekap Hafalan')}
                                 </div>
                                 <div className="tnum" style={{ fontSize: 10, color: '#565d57' }}>
-                                    Periode {periodLabel(report.period.from, report.period.to)}
+                                    {t('Periode')} {periodLabel(report.period.from, report.period.to)}
                                 </div>
                             </div>
                             <div className="row-inline" style={{ gap: 8 }}>
                                 <strong style={{ fontSize: 13 }}>{report.student.name}</strong>
                                 <span className="tnum" style={{ fontSize: 10, color: '#565d57' }}>{report.student.code}</span>
                             </div>
-                            <div style={{ fontSize: 10, fontWeight: 600 }}>Hafalan 30 juz</div>
+                            <div style={{ fontSize: 10, fontWeight: 600 }}>{t('Hafalan 30 juz')}</div>
                             <JuzStrip juzMap={report.juzMap} size="print" />
                             <div className="tnum" style={{ fontSize: 10, color: '#565d57' }}>
-                                {memorizedJuz} juz penuh
+                                {memorizedJuz} {t('juz penuh')}
                             </div>
                             <div>
                                 <div className="a4-line">
-                                    <span style={{ color: '#565d57' }}>Ziyadah</span>
+                                    <span style={{ color: '#565d57' }}>{t('Ziyadah')}</span>
                                     <strong className="tnum">
-                                        {report.totals.ziyadahAyahs} ayat ({formatApproxPages(report.totals.ziyadahPages)})
+                                        {report.totals.ziyadahAyahs} {t('ayat (')}{formatApproxPages(report.totals.ziyadahPages)})
                                     </strong>
                                 </div>
                                 <div className="a4-line">
-                                    <span style={{ color: '#565d57' }}>Murajaah</span>
+                                    <span style={{ color: '#565d57' }}>{t('Murajaah')}</span>
                                     <strong className="tnum">{formatApproxPages(report.totals.murajaahPages)}</strong>
                                 </div>
                                 <div className="a4-line">
-                                    <span style={{ color: '#565d57' }}>Hari setor</span>
+                                    <span style={{ color: '#565d57' }}>{t('Hari setor')}</span>
                                     <strong className="tnum">
-                                        {report.totals.logDays} dari {report.totals.activeDays} hari
+                                        {report.totals.logDays} {t('dari')} {report.totals.activeDays} {t('hari')}
                                     </strong>
                                 </div>
                             </div>
 
                             {showTargets && report.targets.length > 0 && (
                                 <div>
-                                    <div style={{ fontSize: 10, fontWeight: 600, marginBottom: 4 }}>Target</div>
+                                    <div style={{ fontSize: 10, fontWeight: 600, marginBottom: 4 }}>{t('Target')}</div>
                                     {report.targets.map((tp) => (
                                         <div key={tp.target.id} className="a4-line">
                                             <span style={{ color: '#565d57' }}>
-                                                {tp.target.kind === 'ziyadah' ? 'Ziyadah' : 'Murajaah'}
+                                                {tp.target.kind === 'ziyadah' ? t('Ziyadah') : t('Murajaah')}
                                             </span>
                                             <strong className="tnum">
                                                 {formatDecimal(tp.achieved, { trimZeros: true })} / {formatDecimal(tp.expected, { trimZeros: true })}{' '}
-                                                {tp.target.unit === 'ayah' ? 'ayat' : 'hlm'} ({tp.met ? 'tercapai' : 'belum tercapai'})
+                                                {tp.target.unit === 'ayah' ? t('ayat') : t('hlm')} ({tp.met ? t('tercapai') : t('belum tercapai')})
                                                 <span style={{ fontWeight: 400, color: '#565d57' }}>
-                                                    {' '}· {formatDecimal(tp.target.amount, { trimZeros: true })} {tp.target.unit === 'ayah' ? 'ayat' : 'hlm'} per {tp.target.period === 'week' ? 'pekan' : 'hari'}
+                                                    {' '}· {formatDecimal(tp.target.amount, { trimZeros: true })} {tp.target.unit === 'ayah' ? t('ayat') : t('hlm')} {t('per')} {tp.target.period === 'week' ? t('pekan') : t('hari')}
                                                 </span>
                                             </strong>
                                         </div>
@@ -260,11 +261,11 @@ export function GuardianReportPage() {
 
                             {showLogs && report.logs.length > 0 && (
                                 <div>
-                                    <div style={{ fontSize: 10, fontWeight: 600, marginBottom: 4 }}>Setoran harian</div>
+                                    <div style={{ fontSize: 10, fontWeight: 600, marginBottom: 4 }}>{t('Setoran harian')}</div>
                                     {report.logs.slice(0, 12).map((l) => (
                                         <div key={l.id} className="a4-line">
                                             <span className="tnum" style={{ color: '#565d57' }}>
-                                                {formatDate(l.loggedOn)} · {l.kind === 'ziyadah' ? 'Ziyadah' : l.kind === 'murajaah' ? 'Murajaah' : 'Tasmi’'}
+                                                {formatDate(l.loggedOn)} · {l.kind === 'ziyadah' ? t('Ziyadah') : l.kind === 'murajaah' ? t('Murajaah') : t('Tasmi’')}
                                             </span>
                                             <strong className="tnum">{l.summary.label}</strong>
                                         </div>
@@ -274,7 +275,7 @@ export function GuardianReportPage() {
 
                             {showAssessments && report.assessments.length > 0 && (
                                 <div>
-                                    <div style={{ fontSize: 10, fontWeight: 600, marginBottom: 4 }}>Penilaian</div>
+                                    <div style={{ fontSize: 10, fontWeight: 600, marginBottom: 4 }}>{t('Penilaian')}</div>
                                     {report.assessments.map((a) => (
                                         <div key={a.assessmentId} className="a4-line">
                                             <span style={{ color: '#565d57' }}>
@@ -290,7 +291,7 @@ export function GuardianReportPage() {
 
                             {showNote && (report.teacherNote || logNotes.length > 0) && (
                                 <div>
-                                    <div style={{ fontSize: 10, fontWeight: 600, marginBottom: 2 }}>Catatan guru</div>
+                                    <div style={{ fontSize: 10, fontWeight: 600, marginBottom: 2 }}>{t('Catatan guru')}</div>
                                     {report.teacherNote && <p>{report.teacherNote}</p>}
                                     {logNotes.map((l) => (
                                         <p key={l.id}>
@@ -304,7 +305,7 @@ export function GuardianReportPage() {
 
                             <div style={{ marginTop: 'auto', paddingTop: 24, display: 'flex', justifyContent: 'flex-end' }}>
                                 <div style={{ textAlign: 'center' }}>
-                                    <div style={{ fontSize: 10, color: '#565d57' }}>Guru halaqah</div>
+                                    <div style={{ fontSize: 10, color: '#565d57' }}>{t('Guru halaqah')}</div>
                                     <div style={{ height: 32 }} />
                                     <strong style={{ fontSize: 10 }}>{report.teacherName || '—'}</strong>
                                 </div>
@@ -313,7 +314,7 @@ export function GuardianReportPage() {
                     )}
                 </div>
 
-                <Card title="Teks WhatsApp" className="guardian-wa-card">
+                <Card title={t('Teks WhatsApp')} className="guardian-wa-card">
                     <pre
                         style={{
                             margin: 0,
@@ -327,10 +328,10 @@ export function GuardianReportPage() {
                             wordBreak: 'break-word',
                         }}
                     >
-                        {waText || 'Pilih santri untuk menyiapkan teks WhatsApp.'}
+                        {waText || t('Pilih santri untuk menyiapkan teks WhatsApp.')}
                     </pre>
                     <p className="helper-footer">
-                        Salin teks ini, lalu tempel di percakapan WhatsApp dengan wali. Aplikasi tidak mengirim pesan sendiri.
+                        {t('Salin teks ini, lalu tempel di percakapan WhatsApp dengan wali. Aplikasi tidak mengirim pesan sendiri.')}
                     </p>
                 </Card>
             </div>

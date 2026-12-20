@@ -51,6 +51,15 @@ Pemetaan pilihan teknis (versi dipastikan lewat dokumentasi saat D0):
 - **Laporan wali**: rekap pekanan/bulanan per santri, diekspor ke PDF dan teks siap tempel ke WhatsApp. Tanpa server dan tanpa kirim otomatis.
 - Lulus verifikasi bila guru dapat mencatat 20 setoran santri berbeda dalam satu sesi halaqah tanpa berpindah layar lebih dari sekali per santri, dan rekap pekanan sama dengan jumlah setoran tercatat.
 
+## CAP-10 — Bahasa aplikasi
+
+- Tersedia Bahasa Indonesia (bawaan) dan Bahasa Melayu (Malaysia). Pilihannya ada di topbar dan di layar persiapan awal, disimpan sebagai `settings.language`.
+- Berlaku untuk layar, pesan galat, format tanggal dan angka, rekap wali, teks WhatsApp, Excel, PDF, dan CSV. Mengganti bahasa tidak menghapus isian yang belum disimpan.
+- Isi awal (jenis kegiatan, tingkat kelancaran, kriteria nilai) dibuat menurut bahasa terpilih. Setelah persiapan selesai, nama itu milik guru dan tidak ikut berubah.
+- Teks Indonesia menjadi kunci terjemahan; kamusnya di `desktop/src/i18n/ms`. Uji `src/i18n/i18n.test.mjs` gagal bila ada teks layar atau galat tanpa terjemahan.
+- Zona waktu dipilih di persiapan awal (terisi dari zona waktu komputer) dan di Pengaturan, karena menentukan jam dan tanggal "hari ini". Pemasangan lama tetap memakai zona yang tersimpan sampai guru menggantinya.
+- Belum termasuk: bahasa rekap yang berbeda dari bahasa aplikasi, dan aplikasi web Laravel.
+
 ## Fase
 
 Setiap fase selesai hanya setelah test terkait dijalankan dan hasilnya dicatat di TODO.

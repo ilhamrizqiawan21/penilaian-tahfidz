@@ -26,7 +26,8 @@ fn settings_are_camel_case() {
     .unwrap();
     assert_eq!(v["quranFontSize"], 28);
     assert_eq!(v["weekStartsOn"], "monday");
-    assert_eq!(v.as_object().unwrap().len(), 11);
+    assert_eq!(v["language"], "id");
+    assert_eq!(v.as_object().unwrap().len(), 12);
 }
 
 #[test]

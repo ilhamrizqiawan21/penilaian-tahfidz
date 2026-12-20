@@ -1,4 +1,5 @@
 use super::*;
+use crate::language::Language;
 pub type CsvRow = [String; 11];
 
 pub fn csv_rows(c: &Connection, f: &ReportFilter) -> Result<Vec<CsvRow>> {
@@ -51,12 +52,25 @@ const ASSESSMENT_HEADER: [&str; 11] = [
     "Lulus",
     "Predikat",
 ];
-pub fn export(path: &str, data: Vec<CsvRow>) -> Result<Export> {
+const ASSESSMENT_HEADER_MS: [&str; 11] = [
+    "Tarikh",
+    "Kod pelajar",
+    "Pelajar",
+    "Kurikulum",
+    "Versi kurikulum",
+    "Aktiviti",
+    "Kriteria markah",
+    "Versi kriteria",
+    "Markah",
+    "Lulus",
+    "Gred",
+];
+pub fn export(path: &str, data: Vec<CsvRow>, language: Language) -> Result<Export> {
     if file::extension(path)? != "csv" {
         return Err(invalid("path"));
     }
     let rows = data.len();
-    let mut text = format!("\u{feff}{}\r\n", ASSESSMENT_HEADER.join(","));
+    let mut text = format!("\u{feff}{}\r\n", language.pick(ASSESSMENT_HEADER, ASSESSMENT_HEADER_MS).join(","));
     for row in data {
         text.push_str(&row.map(|v| field(&v)).join(","));
         text.push_str("\r\n");

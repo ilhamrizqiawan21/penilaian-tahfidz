@@ -1,7 +1,9 @@
 //! Susunan tabel rekap yang dipakai bersama oleh Excel dan PDF.
 use super::*;
 
-pub const TITLE: &str = "Rekap Hafalan";
+pub fn title(language: Language) -> &'static str {
+    language.pick("Rekap Hafalan", "Ringkasan Hafazan")
+}
 /// A4 tegak dalam milimeter.
 const A4: (f32, f32) = (210.0, 297.0);
 pub const MARGIN: f32 = 15.0;
@@ -57,6 +59,7 @@ pub struct Table {
     pub columns: Vec<Column>,
     pub rows: Vec<Vec<Cell>>,
     pub landscape: bool,
+    pub language: Language,
 }
 impl Table {
     /// Lebar dan tinggi halaman A4 dalam milimeter.
@@ -71,11 +74,11 @@ impl Cell {
     fn number(n: i64) -> Self {
         Self::new(Value::Number(n), Tone::Plain)
     }
-    pub fn text(&self) -> String {
+    pub fn text(&self, language: Language) -> String {
         match &self.value {
             Value::Text(t) => t.clone(),
             Value::Number(n) => n.to_string(),
-            Value::Decimal(d) => angka(d),
+            Value::Decimal(d) => angka(d, language),
         }
     }
 }
@@ -87,9 +90,9 @@ fn target(row: &mutabaah::RecapRow) -> Option<i64> {
         .filter(|t| *t > 0)
         .map(|t| i64::try_from(t).unwrap_or(i64::MAX))
 }
-fn status(row: &mutabaah::RecapRow) -> Cell {
+fn status(row: &mutabaah::RecapRow, language: Language) -> Cell {
     let (text, tone) = match target(row) {
-        None => ("Tanpa target".into(), Tone::Muted),
+        None => (language.pick("Tanpa target", "Tanpa sasaran").into(), Tone::Muted),
         Some(t) if row.ziyadah_ayahs >= t => ("Tercapai".into(), Tone::Good),
         Some(t) => (
             format!("Kurang {} ayat", t - row.ziyadah_ayahs),
@@ -100,7 +103,7 @@ fn status(row: &mutabaah::RecapRow) -> Cell {
 }
 /// Kolom target hanya hadir bila ada santri bertarget. Kertas menjadi mendatar
 /// ketika lebar wajar seluruh kolom tidak lagi muat di A4 tegak.
-pub fn table(recap: &Recap) -> Table {
+pub fn table(recap: &Recap, language: Language) -> Table {
     let targeted = recap.rows.iter().any(|r| target(r).is_some());
     let column = |title, unit: &str, width, align| Column {
         title,
@@ -110,20 +113,20 @@ pub fn table(recap: &Recap) -> Table {
     };
     let mut columns = vec![
         column("No", "", 14.0, Align::Center),
-        column("Santri", "", 55.0, Align::Left),
+        column(language.pick("Santri", "Pelajar"), "", 55.0, Align::Left),
         column("Ziyadah", "ayat", 24.0, Align::Center),
     ];
     if targeted {
-        columns.push(column("Target", "ayat", 24.0, Align::Center));
+        columns.push(column(language.pick("Target", "Sasaran"), "ayat", 24.0, Align::Center));
     }
-    let days = format!("dari {} hari", recap.working_days);
+    let days = format!("{} {} hari", language.pick("dari", "daripada"), recap.working_days);
     columns.extend([
-        column("Murajaah", "≈ halaman", 26.0, Align::Center),
-        column("Hari setor", &days, 26.0, Align::Center),
-        column("Perlu diulang", "setoran", 28.0, Align::Center),
+        column("Murajaah", language.pick("≈ halaman", "≈ muka surat"), 26.0, Align::Center),
+        column(language.pick("Hari setor", "Hari hantar"), &days, 26.0, Align::Center),
+        column("Perlu diulang", language.pick("setoran", "bacaan"), 28.0, Align::Center),
     ]);
     if targeted {
-        columns.push(column("Status target", "", 38.0, Align::Left));
+        columns.push(column(language.pick("Status target", "Status sasaran"), "", 38.0, Align::Left));
     }
     let natural = columns.iter().map(|c| c.width).sum::<f32>();
     let landscape = natural > A4.0 - 2.0 * MARGIN;
@@ -162,7 +165,7 @@ pub fn table(recap: &Recap) -> Table {
                 Cell::new(Value::Number(count(r.needs_repeat)), repeat),
             ]);
             if targeted {
-                cells.push(status(r));
+                cells.push(status(r, language));
             }
             cells
         })
@@ -171,6 +174,7 @@ pub fn table(recap: &Recap) -> Table {
         columns,
         rows,
         landscape,
+        language,
     }
 }
 /// Baris keterangan di bawah judul; isian pengaturan yang kosong dilewati.
@@ -178,29 +182,33 @@ pub fn details(report: &RecapReport) -> Vec<(&'static str, String)> {
     [
         ("Halaqah", report.group.clone()),
         ("Guru", report.teacher.trim().to_string()),
-        ("Periode", report.period.clone()),
+        (report.language.pick("Periode", "Tempoh"), report.period.clone()),
         ("Hari halaqah", format!("{} hari", report.recap.working_days)),
     ]
     .into_iter()
     .filter(|(_, value)| !value.is_empty())
     .collect()
 }
-pub fn summary(recap: &Recap) -> String {
+pub fn summary(recap: &Recap, language: Language) -> String {
     let targets = recap
         .rows
         .iter()
         .filter_map(|r| target(r).map(|t| r.ziyadah_ayahs >= t))
         .collect::<Vec<_>>();
     if targets.is_empty() {
-        return format!(
-            "{} santri. Belum ada target ziyadah pada periode ini.",
-            recap.rows.len()
+        let text = language.pick(
+            "santri. Belum ada target ziyadah pada periode ini.",
+            "pelajar. Belum ada sasaran ziyadah dalam tempoh ini.",
         );
+        return format!("{} {text}", recap.rows.len());
     }
-    format!(
-        "{} santri. {} dari {} santri bertarget sudah mencapai target ziyadah.",
-        recap.rows.len(),
-        targets.iter().filter(|met| **met).count(),
-        targets.len()
-    )
+    let (total, met, targeted) = (recap.rows.len(), targets.iter().filter(|met| **met).count(), targets.len());
+    match language {
+        Language::Id => {
+            format!("{total} santri. {met} dari {targeted} santri bertarget sudah mencapai target ziyadah.")
+        }
+        Language::Ms => {
+            format!("{total} pelajar. {met} daripada {targeted} pelajar bersasaran sudah mencapai sasaran ziyadah.")
+        }
+    }
 }

@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.ts';
+
 /* Reducer status simpan otomatis untuk Lembar penilaian (layar 04) */
 
 export type SaveStatus =
@@ -42,17 +44,17 @@ export function saveStateReducer(state: SaveStatus, event: SaveEvent): SaveStatu
 export function formatSaveStatusText(state: SaveStatus): string {
     switch (state.phase) {
         case 'idle':
-            return 'Belum ada perubahan';
+            return t('Belum ada perubahan');
         case 'dirty':
-            return 'Perubahan belum disimpan';
+            return t('Perubahan belum disimpan');
         case 'saving':
-            return 'Menyimpan…';
+            return t('Menyimpan…');
         case 'saved':
-            return `Tersimpan ${state.at}`;
+            return t('Tersimpan {0}', state.at);
         case 'error':
-            return 'Gagal menyimpan';
+            return t('Gagal menyimpan');
         case 'conflict':
-            return 'Perlu muat ulang';
+            return t('Perlu muat ulang');
     }
 }
 

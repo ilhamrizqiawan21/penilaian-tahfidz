@@ -4,6 +4,7 @@ import { backup_create, pick_save_path } from '../../api/client';
 import { describeApiError } from '../../lib/errors';
 import { localTodayISO } from '../../lib/format';
 import { Button, Dialog, Field, InfoBanner, TextInput } from '../../components/ui';
+import { t } from '../../i18n';
 
 export function BackupCreateDialog({
     open,
@@ -36,11 +37,11 @@ export function BackupCreateDialog({
         setError(null);
         setFields({});
         if (password.length < 12) {
-            setFields({ password: 'Kata sandi minimal 12 karakter.' });
+            setFields({ password: t('Kata sandi minimal 12 karakter.') });
             return;
         }
         if (password !== confirmPassword) {
-            setFields({ confirmPassword: 'Konfirmasi kata sandi tidak sama.' });
+            setFields({ confirmPassword: t('Konfirmasi kata sandi tidak sama.') });
             return;
         }
 
@@ -69,18 +70,18 @@ export function BackupCreateDialog({
             open={open}
             onClose={onClose}
             closeDisabled={busy}
-            title="Buat cadangan data"
+            title={t('Buat cadangan data')}
             maxWidth={460}
             actions={
                 <>
-                    <Button variant="ghost" onClick={onClose} disabled={busy}>Batal</Button>
+                    <Button variant="ghost" onClick={onClose} disabled={busy}>{t('Batal')}</Button>
                     <Button type="submit" form="backup-create-form" variant="primary" disabled={busy}>
                         {busy ? (
                             <>
                                 <LoaderCircle size={16} strokeWidth={1.75} className="spin" aria-hidden="true" />
-                                <span>Mencadangkan…</span>
+                                <span>{t('Mencadangkan…')}</span>
                             </>
-                        ) : 'Pilih lokasi & simpan'}
+                        ) : t('Pilih lokasi & simpan')}
                     </Button>
                 </>
             }
@@ -88,12 +89,12 @@ export function BackupCreateDialog({
             <form id="backup-create-form" className="stack-md" onSubmit={(e) => void handleSubmit(e)}>
                 {error && <InfoBanner tone="error">{error}</InfoBanner>}
                 <InfoBanner>
-                    Berkas cadangan dikunci dengan kata sandi. Aplikasi tidak menyimpan kata sandi ini, jadi catat di tempat aman. Tanpa kata sandi, cadangan tidak bisa dibuka.
+                    {t('Berkas cadangan dikunci dengan kata sandi. Aplikasi tidak menyimpan kata sandi ini, jadi catat di tempat aman. Tanpa kata sandi, cadangan tidak bisa dibuka.')}
                 </InfoBanner>
                 <Field
-                    label="Kata sandi cadangan"
+                    label={t('Kata sandi cadangan')}
                     htmlFor="bk-pass"
-                    helper="Minimal 12 karakter"
+                    helper={t('Minimal 12 karakter')}
                     error={fields.password}
                 >
                     <TextInput
@@ -107,7 +108,7 @@ export function BackupCreateDialog({
                     />
                 </Field>
                 <Field
-                    label="Ulangi kata sandi"
+                    label={t('Ulangi kata sandi')}
                     htmlFor="bk-pass-confirm"
                     error={fields.confirmPassword}
                 >

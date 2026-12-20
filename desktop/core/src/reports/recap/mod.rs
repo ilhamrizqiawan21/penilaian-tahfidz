@@ -1,5 +1,5 @@
 use super::*;
-use crate::{error::CoreError, settings, time};
+use crate::{error::CoreError, language::Language, settings, time};
 use mutabaah::{Recap, angka, rentang, tanggal};
 mod layout;
 mod pdf;
@@ -7,6 +7,7 @@ mod xlsx;
 
 /// Isi laporan rekap satu halaqah, sama dengan angka di layar.
 pub struct RecapReport {
+    pub language: Language,
     pub institution: String,
     pub teacher: String,
     pub group: String,
@@ -26,12 +27,14 @@ pub fn recap_report(c: &Connection, group: &str, from: &str, to: &str) -> Result
         .optional()?
         .ok_or(CoreError::NotFound)?;
     let settings = settings::get(c)?;
+    let language = settings.language;
     Ok(RecapReport {
+        language,
         institution: settings.institution_name,
         teacher: settings.teacher_name,
         group: name,
-        period: rentang(time::date(from, "from")?, time::date(to, "to")?),
-        created: tanggal(time::today_local(&settings.timezone)?),
+        period: rentang(time::date(from, "from")?, time::date(to, "to")?, language),
+        created: tanggal(time::today_local(&settings.timezone)?, language),
         footer: settings.report_footer,
         recap,
     })
@@ -43,7 +46,7 @@ pub fn export_recap(path: &str, report: &RecapReport) -> Result<Export> {
         "pdf" => pdf::render,
         _ => return Err(invalid("path")),
     };
-    file::save(path, &render(report, &layout::table(&report.recap))?)?;
+    file::save(path, &render(report, &layout::table(&report.recap, report.language))?)?;
     Ok(Export {
         path: path.into(),
         rows: report.recap.rows.len(),

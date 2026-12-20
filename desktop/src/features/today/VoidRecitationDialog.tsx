@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { recitation_log_void } from '../../api/client';
 import { describeApiError } from '../../lib/errors';
 import { Button, Dialog, Field, InfoBanner, Textarea } from '../../components/ui';
+import { t } from '../../i18n';
 
 /** Membatalkan satu setoran yang salah catat. Setoran tetap ada di Riwayat perubahan beserta alasannya. */
 export function VoidRecitationDialog({
@@ -35,7 +36,7 @@ export function VoidRecitationDialog({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!reason.trim()) {
-            setError('Alasan pembatalan wajib diisi.');
+            setError(t('Alasan pembatalan wajib diisi.'));
             return;
         }
         setBusy(true);
@@ -56,29 +57,29 @@ export function VoidRecitationDialog({
             open={open}
             onClose={onClose}
             closeDisabled={busy}
-            title={`Batalkan setoran ${studentName}?`}
+            title={t('Batalkan setoran {0}?', studentName)}
             maxWidth={400}
             actions={
                 <>
-                    <Button variant="ghost" onClick={onClose} disabled={busy}>Tidak jadi</Button>
+                    <Button variant="ghost" onClick={onClose} disabled={busy}>{t('Tidak jadi')}</Button>
                     <Button type="submit" form="void-recitation-form" variant="destructive" disabled={busy}>
-                        {busy ? 'Membatalkan…' : 'Batalkan setoran'}
+                        {busy ? t('Membatalkan…') : t('Batalkan setoran')}
                     </Button>
                 </>
             }
         >
             <form id="void-recitation-form" className="stack-md" onSubmit={(e) => void handleSubmit(e)}>
                 <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                    {detailLabel}. Setoran tidak lagi dihitung di rekap dan target. Bila perlu, catat ulang dengan isian yang benar.
+                    {detailLabel}{t('. Setoran tidak lagi dihitung di rekap dan target. Bila perlu, catat ulang dengan isian yang benar.')}
                 </p>
                 {error && <InfoBanner tone="error">{error}</InfoBanner>}
-                <Field label="Alasan" htmlFor="void-recitation-reason" helper="Wajib diisi, tercatat di Riwayat perubahan">
+                <Field label={t('Alasan')} htmlFor="void-recitation-reason" helper={t('Wajib diisi, tercatat di Riwayat perubahan')}>
                     <Textarea
                         id="void-recitation-reason"
                         rows={3}
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
-                        placeholder="Mis. salah pilih santri atau salah ayat"
+                        placeholder={t('Mis. salah pilih santri atau salah ayat')}
                     />
                 </Field>
             </form>

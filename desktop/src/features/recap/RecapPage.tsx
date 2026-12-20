@@ -18,6 +18,7 @@ import {
 } from '../../components/ui';
 import { formatApproxPages, localTodayISO, monthBounds, periodLabel, weekBounds } from '../../lib/format';
 import { describeApiError } from '../../lib/errors';
+import { t } from '../../i18n';
 
 type ExportFormat = 'xlsx' | 'pdf';
 type RangeMode = 'week' | 'month' | 'custom';
@@ -91,7 +92,7 @@ export function RecapPage() {
                 to: bounds.to,
                 path,
             });
-            setExportMsg(`Rekap ${res.rows} santri tersimpan di ${res.path}`);
+            setExportMsg(t('Rekap {0} santri tersimpan di {1}', res.rows, res.path));
         } catch (err) {
             setExportErr(describeApiError(err).message);
         } finally {
@@ -99,28 +100,28 @@ export function RecapPage() {
         }
     };
 
-    const groupName = groups.find((g) => g.id === effectiveGroupId)?.name ?? 'Belum ada halaqah';
+    const groupName = groups.find((g) => g.id === effectiveGroupId)?.name ?? t('Belum ada halaqah');
     const targetedRows = recap?.rows.filter((r) => r.targetAyahs !== null && r.targetAyahs > 0) ?? [];
     const metCount = targetedRows.filter((r) => r.ziyadahAyahs >= (r.targetAyahs ?? 0)).length;
 
     const exportDisabled = exporting !== null || loading || !recap || recap.rows.length === 0;
 
     return (
-        <AppShell crumbs={[{ label: 'Laporan' }, { label: 'Rekap hafalan' }]}>
+        <AppShell crumbs={[{ label: t('Laporan') }, { label: t('Rekap hafalan') }]}>
             <PageHeader
-                title="Rekap hafalan"
-                subtitle={`${groupName} · ${periodLabel(bounds.from, bounds.to)}${recap ? ` · ${recap.workingDays} hari halaqah` : ''}`}
+                title={t('Rekap hafalan')}
+                subtitle={`${groupName} · ${periodLabel(bounds.from, bounds.to)}${recap ? t(' · {0} hari halaqah', recap.workingDays) : ''}`}
                 actions={
                     <>
                         <SegmentedControl
-                            ariaLabel="Periode rekap"
+                            ariaLabel={t('Periode rekap')}
                             size="lg"
                             value={mode}
                             onChange={setMode}
                             options={[
-                                { value: 'week', label: 'Pekan ini' },
-                                { value: 'month', label: 'Bulan ini' },
-                                { value: 'custom', label: 'Atur tanggal' },
+                                { value: 'week', label: t('Pekan ini') },
+                                { value: 'month', label: t('Bulan ini') },
+                                { value: 'custom', label: t('Atur tanggal') },
                             ]}
                         />
                         <Button
@@ -129,7 +130,7 @@ export function RecapPage() {
                             icon={<FileSpreadsheet size={16} strokeWidth={1.75} aria-hidden="true" />}
                             onClick={() => void handleExport('xlsx')}
                         >
-                            {exporting === 'xlsx' ? 'Menyimpan…' : 'Unduh Excel'}
+                            {exporting === 'xlsx' ? t('Menyimpan…') : t('Unduh Excel')}
                         </Button>
                         <Button
                             variant="secondary"
@@ -137,7 +138,7 @@ export function RecapPage() {
                             icon={<FileText size={16} strokeWidth={1.75} aria-hidden="true" />}
                             onClick={() => void handleExport('pdf')}
                         >
-                            {exporting === 'pdf' ? 'Menyimpan…' : 'Unduh PDF'}
+                            {exporting === 'pdf' ? t('Menyimpan…') : t('Unduh PDF')}
                         </Button>
                     </>
                 }
@@ -148,10 +149,10 @@ export function RecapPage() {
 
             {mode === 'custom' && (
                 <div className="row-inline" style={{ gap: 12, flexWrap: 'wrap' }}>
-                    <Field label="Dari tanggal" htmlFor="rc-from">
+                    <Field label={t('Dari tanggal')} htmlFor="rc-from">
                         <TextInput id="rc-from" type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
                     </Field>
-                    <Field label="Sampai tanggal" htmlFor="rc-to">
+                    <Field label={t('Sampai tanggal')} htmlFor="rc-to">
                         <TextInput id="rc-to" type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
                     </Field>
                 </div>
@@ -160,36 +161,36 @@ export function RecapPage() {
             {!activeGroupId && groups.length > 0 && (
                 <InfoBanner>
                     <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
-                        <span>Menampilkan {groupName}. Pilih kelompok lain di bagian atas untuk membandingkan.</span>
+                        <span>{t('Menampilkan')} {groupName}{t('. Pilih kelompok lain di bagian atas untuk membandingkan.')}</span>
                         <Button variant="link" onClick={() => setActiveGroupId(groups[0].id)}>
-                            Kunci ke {groups[0].name}
+                            {t('Kunci ke')} {groups[0].name}
                         </Button>
                     </div>
                 </InfoBanner>
             )}
 
             <h2 style={{ fontSize: 16, fontWeight: 600 }}>
-                Siapa yang belum mencapai target ziyadah {mode === 'month' ? 'bulan ini' : mode === 'week' ? 'pekan ini' : 'pada periode ini'}?
+                {t('Siapa yang belum mencapai target ziyadah')} {mode === 'month' ? t('bulan ini') : mode === 'week' ? t('pekan ini') : t('pada periode ini')}?
             </h2>
 
             {loading && (
                 <section className="card card-flush">
-                    <SkeletonRows count={6} label="Memuat rekap hafalan…" />
+                    <SkeletonRows count={6} label={t('Memuat rekap hafalan…')} />
                 </section>
             )}
 
             {error && !loading && (
-                <ErrorState title="Rekap hafalan gagal dimuat" message={error} onRetry={() => void loadRecap()} />
+                <ErrorState title={t('Rekap hafalan gagal dimuat')} message={error} onRetry={() => void loadRecap()} />
             )}
 
             {!loading && !error && (!effectiveGroupId || (recap && recap.rows.length === 0)) && (
                 <EmptyState
                     icon={<ChartColumn size={20} strokeWidth={1.75} />}
-                    title={!effectiveGroupId ? 'Belum ada kelompok halaqah' : 'Belum ada data santri di halaqah ini'}
-                    description={!effectiveGroupId ? 'Buat kelompok halaqah dan tambahkan santri terlebih dahulu.' : 'Tambahkan santri ke halaqah ini untuk melihat rekap.'}
+                    title={!effectiveGroupId ? t('Belum ada kelompok halaqah') : t('Belum ada data santri di halaqah ini')}
+                    description={!effectiveGroupId ? t('Buat kelompok halaqah dan tambahkan santri terlebih dahulu.') : t('Tambahkan santri ke halaqah ini untuk melihat rekap.')}
                     action={
                         <Link to={!effectiveGroupId ? '/groups' : '/students'} className="btn btn-secondary">
-                            {!effectiveGroupId ? 'Buka Kelompok halaqah' : 'Buka Santri'}
+                            {!effectiveGroupId ? t('Buka Kelompok halaqah') : t('Buka Santri')}
                         </Link>
                     }
                 />
@@ -202,12 +203,12 @@ export function RecapPage() {
                             <table className="data-table">
                                 <thead>
                                     <tr>
-                                        <th>Santri</th>
-                                        <th style={{ width: 240 }}>Ziyadah</th>
-                                        <th className="col-right" style={{ width: 96 }}>Murajaah</th>
-                                        <th className="col-right" style={{ width: 100 }}>Hari setor</th>
-                                        <th className="col-right" style={{ width: 112 }}>Perlu diulang</th>
-                                        <th style={{ width: 150 }}>Target</th>
+                                        <th>{t('Santri')}</th>
+                                        <th style={{ width: 240 }}>{t('Ziyadah')}</th>
+                                        <th className="col-right" style={{ width: 96 }}>{t('Murajaah')}</th>
+                                        <th className="col-right" style={{ width: 100 }}>{t('Hari setor')}</th>
+                                        <th className="col-right" style={{ width: 112 }}>{t('Perlu diulang')}</th>
+                                        <th style={{ width: 150 }}>{t('Target')}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -227,7 +228,7 @@ export function RecapPage() {
                                                     {hasTarget ? (
                                                         <div className="row-inline" style={{ gap: 10 }}>
                                                             <span className="tnum" style={{ minWidth: 82, fontWeight: 500 }}>
-                                                                {r.ziyadahAyahs} / {r.targetAyahs} ayat
+                                                                {r.ziyadahAyahs} / {r.targetAyahs} {t('ayat')}
                                                             </span>
                                                             <div className="progress-track" style={{ width: 110 }}>
                                                                 <div className="progress-fill" style={{ width: `${ratio}%` }} />
@@ -235,7 +236,7 @@ export function RecapPage() {
                                                         </div>
                                                     ) : (
                                                         <span className="tnum" style={{ color: r.ziyadahAyahs > 0 ? 'var(--foreground)' : 'var(--muted-foreground)' }}>
-                                                            {r.ziyadahAyahs > 0 ? `${r.ziyadahAyahs} ayat` : '—'}
+                                                            {r.ziyadahAyahs > 0 ? t('{0} ayat', r.ziyadahAyahs) : '—'}
                                                         </span>
                                                     )}
                                                 </td>
@@ -244,7 +245,7 @@ export function RecapPage() {
                                                     className="col-right tnum"
                                                     style={lowAttendance ? { color: 'var(--accent-attention)', fontWeight: 500 } : undefined}
                                                 >
-                                                    {r.daysLogged} dari {recap.workingDays}
+                                                    {r.daysLogged} {t('dari')} {recap.workingDays}
                                                 </td>
                                                 <td
                                                     className="col-right tnum"
@@ -254,16 +255,16 @@ export function RecapPage() {
                                                 </td>
                                                 <td>
                                                     {!hasTarget ? (
-                                                        <span style={{ color: 'var(--muted-foreground)' }}>tanpa target</span>
+                                                        <span style={{ color: 'var(--muted-foreground)' }}>{t('tanpa target')}</span>
                                                     ) : ok ? (
                                                         <span className="row-inline" style={{ gap: 6, color: 'var(--success)', fontWeight: 500 }}>
                                                             <CircleCheck size={16} strokeWidth={1.75} aria-hidden="true" />
-                                                            <span>Tercapai</span>
+                                                            <span>{t('Tercapai')}</span>
                                                         </span>
                                                     ) : (
                                                         <span className="row-inline tnum" style={{ gap: 6, color: 'var(--accent-attention)', fontWeight: 500 }}>
                                                             <CircleDashed size={16} strokeWidth={1.75} aria-hidden="true" />
-                                                            <span>Kurang {(r.targetAyahs ?? 0) - r.ziyadahAyahs} ayat</span>
+                                                            <span>{t('Kurang')} {(r.targetAyahs ?? 0) - r.ziyadahAyahs} {t('ayat')}</span>
                                                         </span>
                                                     )}
                                                 </td>
@@ -276,8 +277,8 @@ export function RecapPage() {
                     </section>
                     <p className="helper-footer">
                         {targetedRows.length > 0
-                            ? `${metCount} dari ${targetedRows.length} santri bertarget sudah tercapai. Klik nama untuk membuka profil dan rekap untuk wali.`
-                            : 'Belum ada santri yang diberi target ziyadah pada periode ini. Atur target dari halaman Profil santri.'}
+                            ? t('{0} dari {1} santri bertarget sudah tercapai. Klik nama untuk membuka profil dan rekap untuk wali.', metCount, targetedRows.length)
+                            : t('Belum ada santri yang diberi target ziyadah pada periode ini. Atur target dari halaman Profil santri.')}
                     </p>
                 </>
             )}

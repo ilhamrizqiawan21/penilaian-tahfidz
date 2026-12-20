@@ -182,7 +182,7 @@ impl<'a> Composer<'a> {
         if !institution.is_empty() {
             self.paragraph(institution, 11.0, true, MUTED);
         }
-        self.paragraph(TITLE, 20.0, true, INK);
+        self.paragraph(title(report.language), 20.0, true, INK);
         self.y += 6.0;
         for (label, value) in details(report) {
             self.text(self.margin, self.y, BODY_SIZE, false, MUTED, label.into());
@@ -240,7 +240,7 @@ impl<'a> Composer<'a> {
                 match &cell.value {
                     Value::Text(t) => self.regular.wrap(&printable(t), BODY_SIZE, max),
                     // Angka tidak boleh terpecah menjadi dua baris.
-                    Value::Number(_) | Value::Decimal(_) => vec![cell.text()],
+                    Value::Number(_) | Value::Decimal(_) => vec![cell.text(table.language)],
                 }
             })
             .collect::<Vec<_>>();
@@ -271,12 +271,15 @@ impl<'a> Composer<'a> {
         });
     }
     fn page_footers(&mut self, created: &str) {
+        let language = self.table.language;
+        let of = language.pick("dari", "daripada");
+        let made = language.pick("Dibuat", "Dijana");
         let total = self.pages.len();
         let baseline = self.height - self.margin;
         for i in 0..total {
-            let number = format!("Halaman {} dari {total}", i + 1);
+            let number = format!("Halaman {} {of} {total}", i + 1);
             let right = self.width - self.margin - self.regular.width(&number, SMALL_SIZE);
-            for (x, text) in [(self.margin, format!("Dibuat {created}")), (right, number)] {
+            for (x, text) in [(self.margin, format!("{made} {created}")), (right, number)] {
                 self.pages[i].push(Shape::Text {
                     x,
                     baseline,
@@ -338,7 +341,7 @@ pub fn render(report: &RecapReport, table: &Table) -> Result<Vec<u8>> {
         composer.table_row(cells);
     }
     composer.y += 10.0;
-    composer.paragraph(&summary(&report.recap), BODY_SIZE, true, INK);
+    composer.paragraph(&summary(&report.recap, report.language), BODY_SIZE, true, INK);
     let footer = report.footer.trim();
     if !footer.is_empty() {
         composer.y += 4.0;
@@ -349,8 +352,8 @@ pub fn render(report: &RecapReport, table: &Table) -> Result<Vec<u8>> {
     let mut document = Document::new();
     document.set_metadata(
         Metadata::new()
-            .title(format!("{TITLE} {}", report.group))
-            .language("id".into()),
+            .title(format!("{} {}", title(report.language), report.group))
+            .language(report.language.code().into()),
     );
     for shapes in &composer.pages {
         let settings = PageSettings::from_wh(composer.width, composer.height)

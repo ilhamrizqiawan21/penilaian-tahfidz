@@ -1,5 +1,6 @@
 use super::*;
 use tahfidz_core::{
+    language::Language,
     programs,
     reports::{self, ReportFilter},
 };
@@ -156,18 +157,22 @@ fn csv_escapes_formula_and_quotes() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("hasil.csv");
     let data = reports::csv_rows(&c, &Default::default()).unwrap();
-    let out = reports::export(path.to_str().unwrap(), data).unwrap();
+    let out = reports::export(path.to_str().unwrap(), data.clone(), Language::Id).unwrap();
     assert_eq!(out.rows, 1);
     let csv = std::fs::read_to_string(path).unwrap();
     assert_eq!(csv.lines().count(), 2);
     assert!(csv.contains("\"'=Santri, \"\"Uji\"\"\""));
     assert!(csv.contains("100.00"));
-    assert!(reports::export("data.sqlite", vec![]).is_err());
+    let path = dir.path().join("melayu.csv");
+    reports::export(path.to_str().unwrap(), data, Language::Ms).unwrap();
+    assert!(std::fs::read_to_string(path).unwrap().contains("Tarikh,Kod pelajar,Pelajar,"));
+    assert!(reports::export("data.sqlite", vec![], Language::Id).is_err());
 }
 fn recap_report(count: usize, target: Option<u64>) -> reports::RecapReport {
     use tahfidz_core::mutabaah::{Recap, RecapRow};
     let names = ["=Ali \"Uji\"", "Budi", "Muḥammad ʿAbdurraḥmān bin Abdullah Al-Faruqi Nasution", "Citra"];
     reports::RecapReport {
+        language: Default::default(),
         institution: "Rumah Tahfidz Al-Furqan".into(),
         teacher: "Ustadz Ahmad".into(),
         group: "Halaqah Subuh".into(),

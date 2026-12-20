@@ -11,7 +11,7 @@ Kontrak ini mengikat kedua sisi. Perubahan nama, field, atau error **wajib** dip
 - Tanggal kalender `"YYYY-MM-DD"`, waktu ISO-8601 UTC. Desimal dikirim sebagai **string** (`"86.00"`, `"1.5"`), tidak pernah sebagai `number`.
 - Ayat dirujuk dengan **`AyahKey`** berupa string `"surah:ayah"` (`"2:255"`). Backend menerjemahkannya ke `ayahs.id` pada dataset aktif. ID internal ayat tidak pernah dikirim ke frontend.
 - Daftar panjang memakai `Page<T> = { items: T[]; nextCursor: string | null }`, dengan `limit` default 50 dan maksimum 200.
-- Semua teks error berbahasa Indonesia dan aman ditampilkan langsung.
+- Teks error dari Rust berbahasa Indonesia dan aman ditampilkan. Klien menerjemahkannya lewat `translateMessage` (`src/i18n`) bila bahasa aplikasi Melayu; kalimat baru wajib ditambahkan ke `src/i18n/ms/backend.ts`.
 
 ### Error
 
@@ -81,10 +81,11 @@ type Ayah = { key: AyahKey; surah: number; number: number; juz: number; page: nu
 | `off_day_set` | `{ day, label? }` | `void` |
 | `off_day_remove` | `{ day }` | `void` |
 | `weekly_off_days_set` | `{ weekdays: number[] }` (ISO 1–7) | `void` |
-| `audit_events_list` | `{ category?: 'recitation' \| 'assessment' \| 'student' \| 'backup' \| 'settings'; query?; cursor?; limit? }` | `Page<{ id; at: Timestamp; category; summary: string; subject: string \| null; reason: string \| null }>`. `subject` nama santri, halaqah, atau pengaturan yang diubah (ikut dicari oleh `query`). `summary` kalimat jadi berbahasa Indonesia, dibuat Rust (layar 16) |
+| `audit_events_list` | `{ category?: 'recitation' \| 'assessment' \| 'student' \| 'backup' \| 'settings'; query?; cursor?; limit? }` | `Page<{ id; at: Timestamp; category; summary: string; subject: string \| null; reason: string \| null }>`. `subject` nama santri, halaqah, atau pengaturan yang diubah (ikut dicari oleh `query`). `summary` kalimat jadi menurut `Settings.language`, dibuat Rust (layar 16) |
 
 ```ts
 type Settings = {
+  language: 'id' | 'ms';                        // layar, rekap, ekspor; default "id"
   teacherName: string; institutionName: string; timezone: string;   // default "Asia/Jakarta"
   weekStartsOn: 'monday' | 'saturday' | 'sunday';
   defaultActivityTypeId: string | null; defaultRubricId: string | null;

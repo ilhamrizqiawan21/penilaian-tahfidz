@@ -5,6 +5,7 @@ import type { RestorePreview } from '../../api/types';
 import { BACKUP_TABLE_LABELS } from '../../lib/backupLabels';
 import { errorText } from '../../lib/errors';
 import { Button, Dialog, Field, InfoBanner, TextInput } from '../../components/ui';
+import { t } from '../../i18n';
 
 export function RestoreDialog({
     open,
@@ -56,11 +57,11 @@ export function RestoreDialog({
         e.preventDefault();
         setError(null);
         if (!path.trim()) {
-            setError('Pilih berkas cadangan (.mtbackup) terlebih dahulu.');
+            setError(t('Pilih berkas cadangan (.mtbackup) terlebih dahulu.'));
             return;
         }
         if (!password) {
-            setError('Masukkan kata sandi cadangan.');
+            setError(t('Masukkan kata sandi cadangan.'));
             return;
         }
         setBusy(true);
@@ -103,12 +104,12 @@ export function RestoreDialog({
             open={open}
             onClose={onClose}
             closeDisabled={busy}
-            title={preview ? 'Pulihkan data dari cadangan?' : 'Pulihkan dari berkas cadangan'}
+            title={preview ? t('Pulihkan data dari cadangan?') : t('Pulihkan dari berkas cadangan')}
             maxWidth={460}
             actions={
                 preview ? (
                     <>
-                        <Button variant="ghost" onClick={onClose} disabled={busy}>Batal</Button>
+                        <Button variant="ghost" onClick={onClose} disabled={busy}>{t('Batal')}</Button>
                         <Button
                             variant="destructive"
                             disabled={busy || confirmation !== 'GANTI DATA'}
@@ -117,21 +118,21 @@ export function RestoreDialog({
                             {busy ? (
                                 <>
                                     <LoaderCircle size={16} strokeWidth={1.75} className="spin" aria-hidden="true" />
-                                    <span>Memulihkan…</span>
+                                    <span>{t('Memulihkan…')}</span>
                                 </>
-                            ) : 'Ganti data'}
+                            ) : t('Ganti data')}
                         </Button>
                     </>
                 ) : (
                     <>
-                        <Button variant="ghost" onClick={onClose} disabled={busy}>Batal</Button>
+                        <Button variant="ghost" onClick={onClose} disabled={busy}>{t('Batal')}</Button>
                         <Button type="submit" form="restore-preview-form" variant="primary" disabled={busy || !path.trim()}>
                             {busy ? (
                                 <>
                                     <LoaderCircle size={16} strokeWidth={1.75} className="spin" aria-hidden="true" />
-                                    <span>Memeriksa berkas…</span>
+                                    <span>{t('Memeriksa berkas…')}</span>
                                 </>
-                            ) : 'Periksa isi cadangan'}
+                            ) : t('Periksa isi cadangan')}
                         </Button>
                     </>
                 )
@@ -141,22 +142,22 @@ export function RestoreDialog({
 
             {!preview ? (
                 <form id="restore-preview-form" className="stack-md" onSubmit={(e) => void handlePreview(e)}>
-                    <Field label="Berkas cadangan (.mtbackup)">
+                    <Field label={t('Berkas cadangan (.mtbackup)')}>
                         <div className="row-inline" style={{ gap: 8 }}>
                             <div style={{ flex: 1, minWidth: 0 }}>
                                 <TextInput
                                     value={path}
                                     readOnly
-                                    placeholder="Belum ada berkas dipilih"
+                                    placeholder={t('Belum ada berkas dipilih')}
                                     disabled={busy}
                                 />
                             </div>
                             <Button variant="secondary" disabled={busy} onClick={() => void handlePickFile()}>
-                                Pilih…
+                                {t('Pilih…')}
                             </Button>
                         </div>
                     </Field>
-                    <Field label="Kata sandi cadangan" htmlFor="rs-pass">
+                    <Field label={t('Kata sandi cadangan')} htmlFor="rs-pass">
                         <TextInput
                             id="rs-pass"
                             type="password"
@@ -170,15 +171,15 @@ export function RestoreDialog({
             ) : (
                 <div className="stack-md">
                     <p style={{ fontSize: 13, color: 'var(--muted-foreground)', wordBreak: 'break-all' }} className="tnum">
-                        Berkas: {path} · dibuat dengan aplikasi versi {preview.manifest.appVersion}
+                        {t('Berkas:')} {path} {t('· dibuat dengan aplikasi versi')} {preview.manifest.appVersion}
                     </p>
                     <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
                         <table className="data-table">
                             <thead>
                                 <tr>
-                                    <th>Data</th>
-                                    <th className="col-right" style={{ width: 84 }}>Sekarang</th>
-                                    <th className="col-right" style={{ width: 84 }}>Dari berkas</th>
+                                    <th>{t('Data')}</th>
+                                    <th className="col-right" style={{ width: 84 }}>{t('Sekarang')}</th>
+                                    <th className="col-right" style={{ width: 84 }}>{t('Dari berkas')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -186,7 +187,7 @@ export function RestoreDialog({
                                     const changed = counts.current !== counts.incoming;
                                     return (
                                         <tr key={key}>
-                                            <td>{BACKUP_TABLE_LABELS[key] ?? key}</td>
+                                            <td>{t(BACKUP_TABLE_LABELS[key] ?? key)}</td>
                                             <td className="col-right tnum">{counts.current}</td>
                                             <td
                                                 className="col-right tnum"
@@ -201,9 +202,9 @@ export function RestoreDialog({
                         </table>
                     </div>
                     <p style={{ fontSize: 13 }}>
-                        Data sekarang akan diganti seluruhnya. Salinan data sekarang disimpan dulu di folder data sebelum proses dimulai.
+                        {t('Data sekarang akan diganti seluruhnya. Salinan data sekarang disimpan dulu di folder data sebelum proses dimulai.')}
                     </p>
-                    <Field label="Ketik GANTI DATA untuk melanjutkan" htmlFor="rs-confirm">
+                    <Field label={t('Ketik GANTI DATA untuk melanjutkan')} htmlFor="rs-confirm">
                         <TextInput
                             id="rs-confirm"
                             value={confirmation}

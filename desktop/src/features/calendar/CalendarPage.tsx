@@ -18,8 +18,9 @@ import {
 import { formatDateShortDay, isoWeekdayOf, localTodayISO, monthLabel, shiftMonth, weekdayName, weekdayOrder } from '../../lib/format';
 import { describeApiError } from '../../lib/errors';
 import { useApp } from '../../state/AppContext';
+import { msg, t } from '../../i18n';
 
-const WEEKDAY_SHORT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Ahd'];
+const WEEKDAY_SHORT = [msg('Sen'), msg('Sel'), msg('Rab'), msg('Kam'), msg('Jum'), msg('Sab'), msg('Ahd')];
 
 export function CalendarPage() {
     const { settings } = useApp();
@@ -103,14 +104,14 @@ export function CalendarPage() {
     calendar?.offDays.forEach((o) => specialMap.set(o.day, o.label));
 
     return (
-        <AppShell crumbs={[{ label: 'Persiapan' }, { label: 'Kalender libur' }]} showGroupPicker={false}>
+        <AppShell crumbs={[{ label: t('Persiapan') }, { label: t('Kalender libur') }]} showGroupPicker={false}>
             {loading && !calendar && (
                 <section className="card card-flush">
-                    <SkeletonRows count={6} label="Memuat kalender libur…" />
+                    <SkeletonRows count={6} label={t('Memuat kalender libur…')} />
                 </section>
             )}
             {error && !loading && (
-                <ErrorState title="Kalender libur gagal dimuat" message={error} onRetry={() => void loadCal()} />
+                <ErrorState title={t('Kalender libur gagal dimuat')} message={error} onRetry={() => void loadCal()} />
             )}
 
             {calendar && (
@@ -118,26 +119,26 @@ export function CalendarPage() {
                     <Card>
                         <div className="toolbar" style={{ paddingBottom: 8 }}>
                             <div className="row-inline" style={{ gap: 8 }}>
-                                <IconButton label="Bulan sebelumnya" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
+                                <IconButton label={t('Bulan sebelumnya')} onClick={() => setMonth((m) => shiftMonth(m, -1))}>
                                     <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
                                 </IconButton>
                                 <h1 style={{ fontSize: 16, fontWeight: 600, minWidth: 140, textAlign: 'center' }}>
                                     {monthLabel(month)}
                                 </h1>
-                                <IconButton label="Bulan berikutnya" onClick={() => setMonth((m) => shiftMonth(m, 1))}>
+                                <IconButton label={t('Bulan berikutnya')} onClick={() => setMonth((m) => shiftMonth(m, 1))}>
                                     <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
                                 </IconButton>
                             </div>
                             <span className="row-inline" style={{ gap: 6, fontSize: 12, color: 'var(--muted-foreground)' }}>
                                 <CalendarOff size={16} strokeWidth={1.75} style={{ color: 'var(--chart-6)' }} aria-hidden="true" />
-                                hari libur
+                                {t('hari libur')}
                             </span>
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
                             {weekdays.map((d) => (
                                 <div key={d} style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted-foreground)', textAlign: 'center', padding: '4px 0' }}>
-                                    {WEEKDAY_SHORT[d - 1]}
+                                    {t(WEEKDAY_SHORT[d - 1])}
                                 </div>
                             ))}
                             {Array.from({ length: totalCells }, (_, idx) => {
@@ -152,8 +153,8 @@ export function CalendarPage() {
                                 const isOff = isWeekly || isSpecial;
                                 const isToday = iso === today;
                                 const label = isSpecial
-                                    ? (specialMap.get(iso) || 'Libur khusus')
-                                    : isWeekly ? 'Libur pekanan' : '';
+                                    ? (specialMap.get(iso) || t('Libur khusus'))
+                                    : isWeekly ? t('Libur pekanan') : '';
                                 return (
                                     <button
                                         key={iso}
@@ -216,9 +217,9 @@ export function CalendarPage() {
                     </Card>
 
                     <div className="stack-lg">
-                        <Card title="Libur pekanan" compact>
+                        <Card title={t('Libur pekanan')} compact>
                             <p style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                                Hari halaqah tidak berjalan setiap pekan.
+                                {t('Hari halaqah tidak berjalan setiap pekan.')}
                             </p>
                             <div className="stack-sm" style={{ gap: 2 }}>
                                 {weekdays.map((isoDay) => (
@@ -232,10 +233,10 @@ export function CalendarPage() {
                             </div>
                         </Card>
 
-                        <Card title="Libur khusus" compact>
+                        <Card title={t('Libur khusus')} compact>
                             {calendar.offDays.length === 0 ? (
                                 <p style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                                    Belum ada libur khusus pada bulan ini.
+                                    {t('Belum ada libur khusus pada bulan ini.')}
                                 </p>
                             ) : (
                                 <div className="stack-sm">
@@ -246,10 +247,10 @@ export function CalendarPage() {
                                                     {formatDateShortDay(o.day)}
                                                 </div>
                                                 <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                                                    {o.label || 'Libur khusus'}
+                                                    {o.label || t('Libur khusus')}
                                                 </div>
                                             </div>
-                                            <IconButton label={`Hapus libur ${o.day}`} onClick={() => void handleRemoveOffDay(o.day)}>
+                                            <IconButton label={t('Hapus libur {0}', o.day)} onClick={() => void handleRemoveOffDay(o.day)}>
                                                 <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
                                             </IconButton>
                                         </div>
@@ -266,12 +267,12 @@ export function CalendarPage() {
                                     setAddOpen(true);
                                 }}
                             >
-                                Tambah hari libur
+                                {t('Tambah hari libur')}
                             </Button>
                         </Card>
 
                         <InfoBanner>
-                            Hari libur tidak dihitung pada hari setor, target harian, dan runtun setoran.
+                            {t('Hari libur tidak dihitung pada hari setor, target harian, dan runtun setoran.')}
                         </InfoBanner>
                     </div>
                 </div>
@@ -281,27 +282,27 @@ export function CalendarPage() {
                 open={addOpen}
                 onClose={() => setAddOpen(false)}
                 closeDisabled={busy}
-                title="Tambah hari libur khusus"
+                title={t('Tambah hari libur khusus')}
                 maxWidth={400}
                 actions={
                     <>
-                        <Button variant="ghost" onClick={() => setAddOpen(false)} disabled={busy}>Batal</Button>
+                        <Button variant="ghost" onClick={() => setAddOpen(false)} disabled={busy}>{t('Batal')}</Button>
                         <Button type="submit" form="offday-form" variant="primary" disabled={busy}>
-                            {busy ? 'Menyimpan…' : 'Simpan'}
+                            {busy ? t('Menyimpan…') : t('Simpan')}
                         </Button>
                     </>
                 }
             >
                 <form id="offday-form" className="stack-md" onSubmit={(e) => void handleAddOffDay(e)}>
-                    <Field label="Tanggal" htmlFor="od-day">
+                    <Field label={t('Tanggal')} htmlFor="od-day">
                         <TextInput id="od-day" type="date" value={newDay} onChange={(e) => setNewDay(e.target.value)} />
                     </Field>
-                    <Field label="Keterangan" htmlFor="od-label">
+                    <Field label={t('Keterangan')} htmlFor="od-label">
                         <TextInput
                             id="od-label"
                             value={newLabel}
                             onChange={(e) => setNewLabel(e.target.value)}
-                            placeholder="Mis. Ujian semester atau libur hari raya"
+                            placeholder={t('Mis. Ujian semester atau libur hari raya')}
                         />
                     </Field>
                 </form>

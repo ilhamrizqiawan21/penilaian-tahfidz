@@ -2292,7 +2292,7 @@ dependencies = [
 
 [[package]]
 name = "mutabaah-tahfidz"
-version = "0.2.0"
+version = "1.0.0"
 dependencies = [
  "log",
  "serde",
@@ -3713,7 +3713,7 @@ dependencies = [
 
 [[package]]
 name = "tahfidz_core"
-version = "0.2.0"
+version = "1.0.0"
 dependencies = [
  "argon2",
  "chacha20poly1305",

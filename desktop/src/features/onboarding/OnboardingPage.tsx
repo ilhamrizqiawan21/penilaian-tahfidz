@@ -14,15 +14,18 @@ import {
 import type { Rubric, Settings } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { describeApiError } from '../../lib/errors';
-import { BrandMark, Button, Checkbox, Field, InfoBanner, SegmentedControl, TextInput } from '../../components/ui';
+import { deviceTimeZone } from '../../lib/timeZones';
+import { BrandMark, Button, Checkbox, Field, InfoBanner, SegmentedControl, TextInput, TimeZoneSelect } from '../../components/ui';
+import { LanguageSwitch } from '../../components/layout/LanguageSwitch';
+import { msg, t, translateMessage } from '../../i18n';
 
 type StepMeta = { num: number; title: string; desc: string };
 
 const STEPS: StepMeta[] = [
-    { num: 1, title: 'Menyiapkan mushaf', desc: '114 surah dan 6.236 ayat diperiksa' },
-    { num: 2, title: 'Nama guru dan lembaga', desc: 'Dipakai di rekap untuk wali' },
-    { num: 3, title: 'Pengingat cadangan', desc: 'Jadwal pengingat pencadangan data' },
-    { num: 4, title: 'Halaqah pertama', desc: 'Nama halaqah dan santri awal' },
+    { num: 1, title: msg('Menyiapkan mushaf'), desc: msg('114 surah dan 6.236 ayat diperiksa') },
+    { num: 2, title: msg('Nama guru dan lembaga'), desc: msg('Dipakai di rekap untuk wali') },
+    { num: 3, title: msg('Pengingat cadangan'), desc: msg('Jadwal pengingat pencadangan data') },
+    { num: 4, title: msg('Halaqah pertama'), desc: msg('Nama halaqah dan santri awal') },
 ];
 
 export function OnboardingPage() {
@@ -33,6 +36,9 @@ export function OnboardingPage() {
     const [teacherName, setTeacherName] = useState(settings?.teacherName ?? '');
     const [institutionName, setInstitutionName] = useState(settings?.institutionName ?? '');
     const [weekStartsOn, setWeekStartsOn] = useState<Settings['weekStartsOn']>(settings?.weekStartsOn ?? 'monday');
+    const [timezone, setTimezone] = useState<string>(() =>
+        setup?.onboardingCompleted && settings ? settings.timezone : deviceTimeZone(),
+    );
     const [backupReminderDays, setBackupReminderDays] = useState<string>(
         settings?.backupReminderDays === null ? 'none' : String(settings?.backupReminderDays ?? 7),
     );
@@ -87,7 +93,7 @@ export function OnboardingPage() {
         setError(null);
         setFields({});
         if (!teacherName.trim()) {
-            setFields({ teacherName: 'Nama guru wajib diisi.' });
+            setFields({ teacherName: t('Nama guru wajib diisi.') });
             return;
         }
         setBusy(true);
@@ -96,6 +102,7 @@ export function OnboardingPage() {
                 teacherName: teacherName.trim(),
                 institutionName: institutionName.trim(),
                 weekStartsOn,
+                timezone,
             });
             setStep(3);
         } catch (err) {
@@ -152,7 +159,7 @@ export function OnboardingPage() {
 
     const publishBasicRubric = async () => {
         if (!createBasicRubric) return;
-        saved.current.rubric ??= await rubric_create({ name: 'Tahfidz dasar', preset: 'tahfidz_basic' });
+        saved.current.rubric ??= await rubric_create({ name: t('Tahfidz dasar'), preset: 'tahfidz_basic' });
         const draft = saved.current.rubric.versions.find((v) => v.status === 'draft');
         if (!draft) return;
         await rubric_version_publish({ rubricId: saved.current.rubric.id, versionId: draft.id });
@@ -204,8 +211,9 @@ export function OnboardingPage() {
                     <span style={{ fontSize: 16, fontWeight: 700 }}>Mutaba’ah Tahfidz</span>
                 </div>
                 <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                    Persiapan ini cukup sekali di awal.
+                    {t('Persiapan ini cukup sekali di awal.')}
                 </p>
+                <LanguageSwitch />
 
                 <ol className="stack-sm" style={{ marginTop: 8 }}>
                     {STEPS.map((s) => {
@@ -252,9 +260,9 @@ export function OnboardingPage() {
                                             color: isNow || isDone ? 'var(--foreground)' : 'var(--muted-foreground)',
                                         }}
                                     >
-                                        {s.title}
+                                        {t(s.title)}
                                     </div>
-                                    <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{s.desc}</div>
+                                    <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{t(s.desc)}</div>
                                 </div>
                             </li>
                         );
@@ -281,40 +289,40 @@ export function OnboardingPage() {
                         <>
                             <div>
                                 <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted-foreground)' }}>
-                                    Langkah 1 dari 4
+                                    {t('Langkah 1 dari 4')}
                                 </p>
-                                <h1 className="page-title" style={{ marginTop: 4 }}>Menyiapkan mushaf</h1>
+                                <h1 className="page-title" style={{ marginTop: 4 }}>{t('Menyiapkan mushaf')}</h1>
                             </div>
                             {setup?.quran === 'failed' ? (
                                 <div className="stack-md">
                                     <InfoBanner tone="error" icon={<CircleAlert size={16} strokeWidth={1.75} style={{ flexShrink: 0 }} />}>
                                         <div className="stack-sm">
-                                            <strong>Teks Al-Qur’an gagal disiapkan.</strong>
-                                            <span>{setup.quranError ?? 'Berkas mushaf belum dapat dibaca.'}</span>
+                                            <strong>{t('Teks Al-Qur’an gagal disiapkan.')}</strong>
+                                            <span>{setup.quranError ? translateMessage(setup.quranError) : t('Berkas mushaf belum dapat dibaca.')}</span>
                                         </div>
                                     </InfoBanner>
                                     <Button variant="primary" onClick={() => void handleRetryStatus()}>
-                                        Periksa lagi
+                                        {t('Periksa lagi')}
                                     </Button>
                                 </div>
                             ) : setup?.quran === 'ready' ? (
                                 <div className="stack-md">
                                     <InfoBanner>
-                                        Mushaf lengkap 114 surah dan 6.236 ayat sudah siap dibaca tanpa internet.
+                                        {t('Mushaf lengkap 114 surah dan 6.236 ayat sudah siap dibaca tanpa internet.')}
                                     </InfoBanner>
                                     <div className="row-between">
                                         <span />
-                                        <Button variant="primary" onClick={() => setStep(2)}>Lanjut</Button>
+                                        <Button variant="primary" onClick={() => setStep(2)}>{t('Lanjut')}</Button>
                                     </div>
                                 </div>
                             ) : (
                                 <div className="card">
                                     <div className="row-inline" role="status">
                                         <LoaderCircle size={18} strokeWidth={1.75} className="spin" aria-hidden="true" />
-                                        <span>Sedang memuat dan memeriksa teks Al-Qur’an…</span>
+                                        <span>{t('Sedang memuat dan memeriksa teks Al-Qur’an…')}</span>
                                     </div>
                                     <p className="helper-footer">
-                                        Hanya dilakukan sekali, saat aplikasi pertama dibuka.
+                                        {t('Hanya dilakukan sekali, saat aplikasi pertama dibuka.')}
                                     </p>
                                 </div>
                             )}
@@ -331,50 +339,58 @@ export function OnboardingPage() {
                         >
                             <div>
                                 <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted-foreground)' }}>
-                                    Langkah 2 dari 4
+                                    {t('Langkah 2 dari 4')}
                                 </p>
-                                <h1 className="page-title" style={{ marginTop: 4 }}>Nama guru dan lembaga</h1>
+                                <h1 className="page-title" style={{ marginTop: 4 }}>{t('Nama guru dan lembaga')}</h1>
                                 <p className="page-subtitle" style={{ marginTop: 6 }}>
-                                    Nama ini tertulis di rekap hafalan yang dikirim ke wali santri. Bisa diubah nanti di Pengaturan.
+                                    {t('Nama ini tertulis di rekap hafalan yang dikirim ke wali santri. Bisa diubah nanti di Pengaturan.')}
                                 </p>
                             </div>
-                            <Field label="Nama guru" htmlFor="ob-teacher" error={fields.teacherName}>
+                            <Field label={t('Nama guru')} htmlFor="ob-teacher" error={fields.teacherName}>
                                 <TextInput
                                     id="ob-teacher"
                                     value={teacherName}
                                     onChange={(e) => setTeacherName(e.target.value)}
-                                    placeholder="Ust. / Ustadzah"
+                                    placeholder={t('Ust. / Ustadzah')}
                                     hasError={Boolean(fields.teacherName)}
                                     autoFocus
                                 />
                             </Field>
-                            <Field label="Nama pondok atau sekolah" htmlFor="ob-inst" error={fields.institutionName}>
+                            <Field label={t('Nama pondok atau sekolah')} htmlFor="ob-inst" error={fields.institutionName}>
                                 <TextInput
                                     id="ob-inst"
                                     value={institutionName}
                                     onChange={(e) => setInstitutionName(e.target.value)}
-                                    placeholder="Boleh dikosongkan"
+                                    placeholder={t('Boleh dikosongkan')}
                                     hasError={Boolean(fields.institutionName)}
                                 />
                             </Field>
-                            <Field label="Awal pekan">
+                            <Field
+                                label={t('Zona waktu')}
+                                htmlFor="onb-timezone"
+                                helper={t('Menentukan jam dan tanggal hari ini di aplikasi.')}
+                                error={fields.timezone}
+                            >
+                                <TimeZoneSelect id="onb-timezone" value={timezone} hasError={Boolean(fields.timezone)} onChange={setTimezone} />
+                            </Field>
+                            <Field label={t('Awal pekan')}>
                                 <SegmentedControl
-                                    ariaLabel="Awal pekan"
+                                    ariaLabel={t('Awal pekan')}
                                     fullWidth
                                     size="lg"
                                     value={weekStartsOn}
                                     onChange={setWeekStartsOn}
                                     options={[
-                                        { value: 'monday', label: 'Senin' },
-                                        { value: 'saturday', label: 'Sabtu' },
-                                        { value: 'sunday', label: 'Ahad' },
+                                        { value: 'monday', label: t('Senin') },
+                                        { value: 'saturday', label: t('Sabtu') },
+                                        { value: 'sunday', label: t('Ahad') },
                                     ]}
                                 />
                             </Field>
                             <div className="row-between" style={{ paddingTop: 8 }}>
-                                <Button variant="ghost" onClick={() => setStep(1)} disabled={busy}>Kembali</Button>
+                                <Button variant="ghost" onClick={() => setStep(1)} disabled={busy}>{t('Kembali')}</Button>
                                 <Button type="submit" variant="primary" disabled={busy}>
-                                    {busy ? 'Menyimpan…' : 'Lanjut'}
+                                    {busy ? t('Menyimpan…') : t('Lanjut')}
                                 </Button>
                             </div>
                         </form>
@@ -390,34 +406,34 @@ export function OnboardingPage() {
                         >
                             <div>
                                 <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted-foreground)' }}>
-                                    Langkah 3 dari 4
+                                    {t('Langkah 3 dari 4')}
                                 </p>
-                                <h1 className="page-title" style={{ marginTop: 4 }}>Pengingat cadangan</h1>
+                                <h1 className="page-title" style={{ marginTop: 4 }}>{t('Pengingat cadangan')}</h1>
                                 <p className="page-subtitle" style={{ marginTop: 6 }}>
-                                    Semua data tersimpan di komputer ini saja. Pilih kapan aplikasi mengingatkan Anda untuk mencadangkan data.
+                                    {t('Semua data tersimpan di komputer ini saja. Pilih kapan aplikasi mengingatkan Anda untuk mencadangkan data.')}
                                 </p>
                             </div>
-                            <Field label="Ingatkan mencadangkan setiap">
+                            <Field label={t('Ingatkan mencadangkan setiap')}>
                                 <SegmentedControl
-                                    ariaLabel="Pengingat cadangan"
+                                    ariaLabel={t('Pengingat cadangan')}
                                     fullWidth
                                     size="lg"
                                     value={backupReminderDays}
                                     onChange={setBackupReminderDays}
                                     options={[
-                                        { value: '3', label: '3 hari' },
-                                        { value: '7', label: '7 hari' },
-                                        { value: 'none', label: 'Tidak' },
+                                        { value: '3', label: t('3 hari') },
+                                        { value: '7', label: t('7 hari') },
+                                        { value: 'none', label: t('Tidak') },
                                     ]}
                                 />
                             </Field>
                             <InfoBanner>
-                                Anda membuat kata sandi saat mencadangkan data. Aplikasi tidak menyimpannya, jadi catat di tempat aman.
+                                {t('Anda membuat kata sandi saat mencadangkan data. Aplikasi tidak menyimpannya, jadi catat di tempat aman.')}
                             </InfoBanner>
                             <div className="row-between" style={{ paddingTop: 8 }}>
-                                <Button variant="ghost" onClick={() => setStep(2)} disabled={busy}>Kembali</Button>
+                                <Button variant="ghost" onClick={() => setStep(2)} disabled={busy}>{t('Kembali')}</Button>
                                 <Button type="submit" variant="primary" disabled={busy}>
-                                    {busy ? 'Menyimpan…' : 'Lanjut'}
+                                    {busy ? t('Menyimpan…') : t('Lanjut')}
                                 </Button>
                             </div>
                         </form>
@@ -433,32 +449,32 @@ export function OnboardingPage() {
                         >
                             <div>
                                 <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted-foreground)' }}>
-                                    Langkah 4 dari 4
+                                    {t('Langkah 4 dari 4')}
                                 </p>
-                                <h1 className="page-title" style={{ marginTop: 4 }}>Halaqah pertama</h1>
+                                <h1 className="page-title" style={{ marginTop: 4 }}>{t('Halaqah pertama')}</h1>
                                 <p className="page-subtitle" style={{ marginTop: 6 }}>
-                                    Isian di bawah boleh dikosongkan bila Anda ingin menambahkannya nanti.
+                                    {t('Isian di bawah boleh dikosongkan bila Anda ingin menambahkannya nanti.')}
                                 </p>
                             </div>
-                            <Field label="Nama halaqah" htmlFor="ob-group" error={fields.name}>
+                            <Field label={t('Nama halaqah')} htmlFor="ob-group" error={fields.name}>
                                 <TextInput
                                     id="ob-group"
                                     value={groupName}
                                     onChange={(e) => setGroupName(e.target.value)}
-                                    placeholder="Mis. Halaqah 1 atau Halaqah Subuh"
+                                    placeholder={t('Mis. Halaqah 1 atau Halaqah Subuh')}
                                     autoFocus
                                 />
                             </Field>
                             <div className="form-grid-2">
-                                <Field label="Nama santri pertama" htmlFor="ob-student">
+                                <Field label={t('Nama santri pertama')} htmlFor="ob-student">
                                     <TextInput
                                         id="ob-student"
                                         value={studentName}
                                         onChange={(e) => setStudentName(e.target.value)}
-                                        placeholder="Sesuai buku induk"
+                                        placeholder={t('Sesuai buku induk')}
                                     />
                                 </Field>
-                                <Field label="Kode santri" htmlFor="ob-code" error={fields.code}>
+                                <Field label={t('Kode santri')} htmlFor="ob-code" error={fields.code}>
                                     <TextInput
                                         id="ob-code"
                                         value={studentCode}
@@ -468,14 +484,14 @@ export function OnboardingPage() {
                                 </Field>
                             </div>
                             <Checkbox
-                                label="Siapkan kriteria nilai awal (Tahfidz dasar, dapat diubah)"
+                                label={t('Siapkan kriteria nilai awal (Tahfidz dasar, dapat diubah)')}
                                 checked={createBasicRubric}
                                 onChange={setCreateBasicRubric}
                             />
                             <div className="row-between" style={{ paddingTop: 8 }}>
-                                <Button variant="ghost" onClick={() => setStep(3)} disabled={busy}>Kembali</Button>
+                                <Button variant="ghost" onClick={() => setStep(3)} disabled={busy}>{t('Kembali')}</Button>
                                 <Button type="submit" variant="primary" disabled={busy}>
-                                    {busy ? 'Menyiapkan…' : 'Selesai dan mulai'}
+                                    {busy ? t('Menyiapkan…') : t('Selesai dan mulai')}
                                 </Button>
                             </div>
                         </form>
