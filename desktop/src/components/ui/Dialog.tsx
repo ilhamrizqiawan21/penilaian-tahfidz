@@ -1,4 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { IconButton } from './Button';
+import { t } from '../../i18n';
 
 export function Dialog({
     open,
@@ -8,6 +11,7 @@ export function Dialog({
     actions,
     children,
     closeDisabled = false,
+    closable = false,
 }: {
     open: boolean;
     onClose: () => void;
@@ -16,6 +20,8 @@ export function Dialog({
     actions?: ReactNode;
     children: ReactNode;
     closeDisabled?: boolean;
+    /** Tampilkan tombol tutup di samping judul (lembar bawah ponsel). */
+    closable?: boolean;
 }) {
     const titleId = useId();
     const panelRef = useRef<HTMLDivElement>(null);
@@ -68,7 +74,14 @@ export function Dialog({
                 className="dialog-panel"
                 style={{ maxWidth }}
             >
-                <h2 id={titleId} className="dialog-title">{title}</h2>
+                <div className="dialog-head">
+                    <h2 id={titleId} className="dialog-title">{title}</h2>
+                    {closable && (
+                        <IconButton label={t('Tutup')} disabled={closeDisabled} onClick={onClose}>
+                            <X size={20} strokeWidth={1.75} aria-hidden="true" />
+                        </IconButton>
+                    )}
+                </div>
                 {children}
                 {actions && <div className="dialog-actions">{actions}</div>}
             </div>

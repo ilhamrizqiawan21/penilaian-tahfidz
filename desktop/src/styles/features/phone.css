@@ -1,0 +1,588 @@
+/* Tata letak ponsel (docs/DESIGN_RESPONSIVE.md bagian 6 dan 7) serta pengaturan awal */
+
+.onboard {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--background);
+}
+
+.onboard-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 32px;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+}
+
+.onboard-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+}
+
+.onboard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.onboard-actions.is-end {
+  justify-content: flex-end;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.today-actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 599px) {
+  .phone-shell,
+  .onboard {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--background);
+  }
+
+  .phone-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 64px;
+    padding: 8px 12px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .phone-bar > div:not(.row-inline) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .phone-bar h1 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.3;
+  }
+
+  .phone-bar p {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+
+  .phone-shell .workspace-body {
+    padding: 0 16px 16px;
+    overflow-x: hidden;
+  }
+
+  .phone-shell .workspace-body > * {
+    order: 2;
+    flex-shrink: 0;
+  }
+
+  .phone-shell .workspace-body > .page-header {
+    order: 0;
+    margin: 0 -16px;
+    padding: 12px 16px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .phone-shell .workspace-body > .phone-context {
+    order: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .phone-context .topbar-group-select {
+    height: 48px;
+    border-radius: 999px;
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
+
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 6px 4px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+
+  .bottom-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 52px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    text-decoration: none;
+  }
+
+  .bottom-nav-icon {
+    display: inline-flex;
+    justify-content: center;
+    width: 52px;
+    padding: 4px 0;
+    border-radius: 999px;
+  }
+
+  .bottom-nav-item.is-active {
+    color: var(--primary);
+    font-weight: 700;
+  }
+
+  .bottom-nav-item.is-active .bottom-nav-icon {
+    background: var(--tint-primary);
+  }
+
+  /* Sentuh: target 48 px dan teks isian 16 px */
+  .btn,
+  .input-wrap,
+  .input-wrap.is-sm,
+  .select-control,
+  .select-control.is-sm,
+  .segmented,
+  .segmented.is-lg {
+    height: 48px;
+  }
+
+  .input-wrap input,
+  .select-control,
+  .textarea-control {
+    font-size: 16px;
+  }
+
+  .split-today,
+  .split-master,
+  .split-assessment,
+  .split-profile,
+  .split-guardian,
+  .form-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+    flex: none;
+  }
+
+  .dialog-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .dialog-panel {
+    max-width: none !important;
+    max-height: 92dvh;
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  }
+
+  /* Hari ini */
+  .split-today > .card {
+    border: 0;
+    background: transparent;
+  }
+
+  .split-today .toolbar-bordered {
+    padding: 0 0 8px;
+    border: 0;
+  }
+
+  .split-today .toolbar > * {
+    width: 100% !important;
+  }
+
+  .split-today .segmented {
+    display: flex;
+  }
+
+  .split-today .segmented-item {
+    flex: 1;
+    min-width: 0;
+    padding: 0 4px;
+  }
+
+  .split-today .segmented-item.is-selected,
+  .phone-form .segmented-item.is-selected {
+    background: var(--tint-primary);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .split-today .segmented-item svg {
+    display: none;
+  }
+
+  .student-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .student-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    padding: 12px 14px;
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+  }
+
+  .student-card-head,
+  .student-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .student-card-head {
+    font-size: 16px;
+  }
+
+  .student-card-last {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+
+  /* Formulir setoran layar penuh */
+  .phone-form .workspace-body {
+    padding-bottom: 0;
+  }
+
+  .phone-form .today-form-card {
+    flex-shrink: 0;
+    padding: 12px 0 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .phone-form .today-form-card h2 {
+    display: none;
+  }
+
+  .phone-form .today-actions {
+    position: sticky;
+    bottom: 0;
+    flex-direction: row-reverse;
+    margin: 0 -16px;
+    padding: 12px 16px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+
+  /* Pengaturan awal */
+  .onboard > .phone-bar {
+    flex-shrink: 0;
+  }
+
+  .onboard-progress {
+    appearance: none;
+    flex-shrink: 0;
+    width: calc(100% - 32px);
+    height: 8px;
+    margin: 16px 16px 8px;
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--border);
+  }
+
+  .onboard-progress::-webkit-progress-bar {
+    background: var(--border);
+  }
+
+  .onboard-progress::-webkit-progress-value {
+    background: var(--primary);
+  }
+
+  .onboard-main {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 16px 0;
+  }
+
+  .onboard-language {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .onboard-main > .stack-lg,
+  .onboard-main form {
+    flex: 1 0 auto;
+  }
+
+  .onboard-main .onboard-actions {
+    margin-top: auto;
+  }
+
+  .onboard-main .page-title {
+    font-size: 17px;
+  }
+
+  .onboard-main .page-title ~ .page-subtitle {
+    font-size: 14px;
+  }
+
+  /* Nomor langkah sudah tampil di bilah atas, dan Kembali menjadi panah */
+  .onboard-main form > div:first-child > p:first-child,
+  .onboard-main > div > div:first-child > p:first-child {
+    display: none;
+  }
+
+  .onboard-actions {
+    position: sticky;
+    bottom: 0;
+    margin: 0 -16px;
+    padding: 12px 16px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+
+  .onboard-actions .btn-ghost {
+    display: none;
+  }
+
+  .onboard-actions .btn-primary {
+    width: 100%;
+  }
+
+  .onboard-main .segmented {
+    flex-direction: column;
+    height: auto;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .onboard-main .segmented .segmented-item {
+    flex: none;
+    width: 100%;
+    height: 48px;
+    font-size: 14px;
+    border-color: var(--border);
+    background: var(--card);
+  }
+
+  .onboard-main .segmented-item.is-selected {
+    background: var(--tint-primary);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  /* Lainnya */
+  .more-heading {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+
+  .more-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 14px;
+    color: var(--foreground);
+    text-decoration: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+  }
+
+  .more-row-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .more-row-note {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+
+  .more-row-select {
+    width: 140px;
+  }
+
+  /* Lembar bawah: pegangan dan baris pilihan */
+  .dialog-panel::before {
+    content: '';
+    flex-shrink: 0;
+    align-self: center;
+    width: 40px;
+    height: 4px;
+    margin: -12px 0 0;
+    border-radius: 2px;
+    background: var(--input);
+  }
+
+  /* Tombol aksi tetap terlihat walau isi lembar digulung */
+  .dialog-actions {
+    position: sticky;
+    bottom: -24px;
+    margin: 0 -24px -24px;
+    padding: 12px 24px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+
+  .dialog-actions > .btn-primary {
+    flex: 1;
+  }
+
+  .sheet-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .sheet-group legend {
+    margin-bottom: 8px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .sheet-option {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 14px;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--foreground);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+  }
+
+  .sheet-option:disabled {
+    opacity: 0.5;
+  }
+
+  .sheet-option > span:not(.sheet-option-points) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sheet-option.is-selected {
+    background: var(--tint-primary);
+    color: var(--primary);
+  }
+
+  .sheet-option input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--primary);
+  }
+
+  .sheet-option-points {
+    font-size: 13px;
+    color: var(--primary);
+  }
+
+  /* Lembar penilaian */
+  .phone-sheet > .phone-bar,
+  .phone-score-bar {
+    flex-shrink: 0;
+  }
+
+  .phone-sheet .workspace-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    gap: 12px;
+    padding-top: 12px;
+  }
+
+  .phone-sheet .workspace-body > .card {
+    padding: 12px;
+  }
+
+  .phone-sheet-info {
+    font-size: 14px;
+  }
+
+  .phone-sheet-hint {
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+
+  .phone-score-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+
+  .phone-score-bar > .btn-primary:only-child {
+    width: 100%;
+  }
+
+  .phone-score {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 8px 0 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--primary);
+    background: transparent;
+    border: 0;
+  }
+
+  .phone-final-score {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  .dialog-panel .card {
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+  }
+}

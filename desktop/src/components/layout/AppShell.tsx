@@ -8,6 +8,7 @@ import {
     ChevronLeft,
     ChevronRight,
     ClipboardCheck,
+    Ellipsis,
     HardDriveDownload,
     Layers,
     ListChecks,
@@ -23,6 +24,7 @@ import {
 import { BrandMark, IconButton } from '../ui';
 import { LanguageSwitch } from './LanguageSwitch';
 import { useApp } from '../../state/AppContext';
+import { usePhone } from '../../lib/usePhone';
 import { addDays, diffDays, formatDateShortDay, formatDateTimeShort, localDatePart, localTodayISO } from '../../lib/format';
 import { msg, t } from '../../i18n';
 
@@ -65,6 +67,14 @@ const NAV_GROUPS: NavGroup[] = [
     },
 ];
 
+const PHONE_TABS: NavItem[] = [
+    { to: '/today', label: msg('Hari ini'), icon: <CalendarCheck size={20} strokeWidth={1.75} aria-hidden="true" /> },
+    { to: '/students', label: msg('Santri'), icon: <Users size={20} strokeWidth={1.75} aria-hidden="true" /> },
+    { to: '/assessments', label: msg('Penilaian'), icon: <ClipboardCheck size={20} strokeWidth={1.75} aria-hidden="true" /> },
+    { to: '/quran', label: msg('Al-Qur’an'), icon: <BookMarked size={20} strokeWidth={1.75} aria-hidden="true" /> },
+    { to: '/more', label: msg('Lainnya'), icon: <Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" /> },
+];
+
 function isNavActive(pathname: string, item: NavItem): boolean {
     const prefix = item.matchPrefix ?? item.to;
     return pathname === prefix || pathname.startsWith(`${prefix}/`);
@@ -84,6 +94,7 @@ export function AppShell({
     children: ReactNode;
 }) {
     const { pathname } = useLocation();
+    const phone = usePhone();
     const {
         groups,
         activeGroupId,
@@ -123,6 +134,88 @@ export function AppShell({
         : t('Belum pernah dicadangkan');
 
     const totalStudents = groups.reduce((acc, g) => acc + g.memberCount, 0);
+
+    const groupPicker = showGroupPicker && groups.length > 0 && (
+                <div className="topbar-group-select">
+                    <Users size={16} strokeWidth={1.75} style={{ color: 'var(--muted-foreground)', flexShrink: 0 }} aria-hidden="true" />
+                    <label htmlFor="topbar-group" className="sr-only">{t('Pilih kelompok halaqah')}</label>
+                    <select
+                        id="topbar-group"
+                        value={activeGroupId}
+                        onChange={(e) => setActiveGroupId(e.target.value)}
+                    >
+                        <option value="">{t('Semua halaqah (')}{totalStudents})</option>
+                        {groups.map((g) => (
+                            <option key={g.id} value={g.id}>
+                                {g.name} ({g.memberCount})
+                            </option>
+                        ))}
+                    </select>
+                </div>
+    );
+
+    const datePicker = showDatePicker && (
+                <div className="topbar-date-nav">
+                    <IconButton
+                        label={t('Hari sebelumnya')}
+                        onClick={() => {
+                            if (onShiftDate) onShiftDate(-1);
+                            else {
+                                setActiveDate(addDays(activeDate, -1));
+                            }
+                        }}
+                    >
+                        <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+                    </IconButton>
+                    <span className="topbar-date-label tnum">{formatDateShortDay(activeDate)}</span>
+                    <IconButton
+                        label={t('Hari berikutnya')}
+                        disabled={activeDate >= localTodayISO()}
+                        onClick={() => {
+                            if (onShiftDate) onShiftDate(1);
+                            else {
+                                setActiveDate(addDays(activeDate, 1));
+                            }
+                        }}
+                    >
+                        <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                    </IconButton>
+                </div>
+    );
+
+    if (phone) {
+        const tabPaths = PHONE_TABS.slice(0, -1);
+        const inTabs = tabPaths.some((item) => isNavActive(pathname, item));
+        return (
+            <div className="phone-shell">
+                <main id="workspace-content" className="workspace-body" tabIndex={-1}>
+                    {(groupPicker || datePicker) && (
+                        <div className="phone-context">
+                            {groupPicker}
+                            {datePicker}
+                        </div>
+                    )}
+                    {children}
+                </main>
+                <nav className="bottom-nav" aria-label={t('Navigasi utama')}>
+                    {PHONE_TABS.map((item) => {
+                        const active = item.to === '/more' ? !inTabs : isNavActive(pathname, item);
+                        return (
+                            <Link
+                                key={item.to}
+                                to={item.to}
+                                className={active ? 'bottom-nav-item is-active' : 'bottom-nav-item'}
+                                aria-current={active ? 'page' : undefined}
+                            >
+                                <span className="bottom-nav-icon">{item.icon}</span>
+                                <span>{t(item.label)}</span>
+                            </Link>
+                        );
+                    })}
+                </nav>
+            </div>
+        );
+    }
 
     return (
         <div className={sidebarCollapsed ? 'app-shell is-collapsed' : 'app-shell'}>
@@ -219,53 +312,8 @@ export function AppShell({
 
                     <div className="topbar-spacer" />
 
-                    {showGroupPicker && groups.length > 0 && (
-                        <div className="topbar-group-select">
-                            <Users size={16} strokeWidth={1.75} style={{ color: 'var(--muted-foreground)', flexShrink: 0 }} aria-hidden="true" />
-                            <label htmlFor="topbar-group" className="sr-only">{t('Pilih kelompok halaqah')}</label>
-                            <select
-                                id="topbar-group"
-                                value={activeGroupId}
-                                onChange={(e) => setActiveGroupId(e.target.value)}
-                            >
-                                <option value="">{t('Semua halaqah (')}{totalStudents})</option>
-                                {groups.map((g) => (
-                                    <option key={g.id} value={g.id}>
-                                        {g.name} ({g.memberCount})
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-
-                    {showDatePicker && (
-                        <div className="topbar-date-nav">
-                            <IconButton
-                                label={t('Hari sebelumnya')}
-                                onClick={() => {
-                                    if (onShiftDate) onShiftDate(-1);
-                                    else {
-                                        setActiveDate(addDays(activeDate, -1));
-                                    }
-                                }}
-                            >
-                                <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
-                            </IconButton>
-                            <span className="topbar-date-label tnum">{formatDateShortDay(activeDate)}</span>
-                            <IconButton
-                                label={t('Hari berikutnya')}
-                                disabled={activeDate >= localTodayISO()}
-                                onClick={() => {
-                                    if (onShiftDate) onShiftDate(1);
-                                    else {
-                                        setActiveDate(addDays(activeDate, 1));
-                                    }
-                                }}
-                            >
-                                <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
-                            </IconButton>
-                        </div>
-                    )}
+                    {groupPicker}
+                    {datePicker}
 
                     <LanguageSwitch />
 

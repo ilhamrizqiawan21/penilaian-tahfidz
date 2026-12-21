@@ -8,6 +8,7 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/features/data.css';
 import './styles/features/screens.css';
+import './styles/features/phone.css';
 import { AppProvider } from './state/AppContext';
 import { App } from './App';
 

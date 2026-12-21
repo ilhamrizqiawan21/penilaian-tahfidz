@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Check, CircleAlert, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, Check, CircleAlert, LoaderCircle } from 'lucide-react';
 import {
     group_create,
     group_update,
@@ -15,7 +15,8 @@ import type { Rubric, Settings } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { describeApiError } from '../../lib/errors';
 import { deviceTimeZone } from '../../lib/timeZones';
-import { BrandMark, Button, Checkbox, Field, InfoBanner, SegmentedControl, TextInput, TimeZoneSelect } from '../../components/ui';
+import { BrandMark, Button, Checkbox, Field, IconButton, InfoBanner, SegmentedControl, TextInput, TimeZoneSelect } from '../../components/ui';
+import { usePhone } from '../../lib/usePhone';
 import { LanguageSwitch } from '../../components/layout/LanguageSwitch';
 import { msg, t, translateMessage } from '../../i18n';
 
@@ -30,6 +31,7 @@ const STEPS: StepMeta[] = [
 
 export function OnboardingPage() {
     const navigate = useNavigate();
+    const phone = usePhone();
     const { setup, settings, refreshSetup, refreshAll, refreshSurahs, setActiveGroupId } = useApp();
 
     const [step, setStep] = useState<number>(setup?.quran === 'ready' ? 2 : 1);
@@ -188,24 +190,25 @@ export function OnboardingPage() {
     };
 
     return (
-        <div
-            style={{
-                display: 'grid',
-                gridTemplateColumns: '300px minmax(0, 1fr)',
-                minHeight: '100vh',
-                background: 'var(--background)',
-            }}
-        >
-            <aside
-                style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 16,
-                    padding: 32,
-                    background: 'var(--card)',
-                    borderRight: '1px solid var(--border)',
-                }}
-            >
+        <div className="onboard">
+            {phone && (
+                <header className="phone-bar">
+                    {step > 1 && (
+                        <IconButton label={t('Kembali')} onClick={() => setStep(step - 1)} disabled={busy}>
+                            <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+                        </IconButton>
+                    )}
+                    <div>
+                        <h1>Mutaba’ah Tahfidz</h1>
+                        <p>{t('Langkah {0} dari 4', step)}</p>
+                    </div>
+                </header>
+            )}
+            {phone && (
+                <progress className="onboard-progress" max={4} value={step} aria-label={t('Langkah {0} dari 4', step)} />
+            )}
+            {!phone && (
+            <aside className="onboard-aside">
                 <div className="row-inline" style={{ gap: 10 }}>
                     <BrandMark />
                     <span style={{ fontSize: 16, fontWeight: 700 }}>Mutaba’ah Tahfidz</span>
@@ -269,16 +272,16 @@ export function OnboardingPage() {
                     })}
                 </ol>
             </aside>
+            )}
 
-            <main
-                style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: 32,
-                }}
-            >
+            <main className="onboard-main">
                 <div className="stack-lg" style={{ width: '100%', maxWidth: 480 }}>
+                    {phone && (
+                        <div className="onboard-language">
+                            <LanguageSwitch />
+                        </div>
+                    )}
+
                     {error && (
                         <InfoBanner tone="error">
                             {error}
@@ -310,8 +313,7 @@ export function OnboardingPage() {
                                     <InfoBanner>
                                         {t('Mushaf lengkap 114 surah dan 6.236 ayat sudah siap dibaca tanpa internet.')}
                                     </InfoBanner>
-                                    <div className="row-between">
-                                        <span />
+                                    <div className="onboard-actions is-end">
                                         <Button variant="primary" onClick={() => setStep(2)}>{t('Lanjut')}</Button>
                                     </div>
                                 </div>
@@ -387,7 +389,7 @@ export function OnboardingPage() {
                                     ]}
                                 />
                             </Field>
-                            <div className="row-between" style={{ paddingTop: 8 }}>
+                            <div className="onboard-actions">
                                 <Button variant="ghost" onClick={() => setStep(1)} disabled={busy}>{t('Kembali')}</Button>
                                 <Button type="submit" variant="primary" disabled={busy}>
                                     {busy ? t('Menyimpan…') : t('Lanjut')}
@@ -410,7 +412,9 @@ export function OnboardingPage() {
                                 </p>
                                 <h1 className="page-title" style={{ marginTop: 4 }}>{t('Pengingat cadangan')}</h1>
                                 <p className="page-subtitle" style={{ marginTop: 6 }}>
-                                    {t('Semua data tersimpan di komputer ini saja. Pilih kapan aplikasi mengingatkan Anda untuk mencadangkan data.')}
+                                    {phone
+                                        ? t('Semua data tersimpan di perangkat ini saja. Pilih kapan aplikasi mengingatkan Anda untuk mencadangkan data.')
+                                        : t('Semua data tersimpan di komputer ini saja. Pilih kapan aplikasi mengingatkan Anda untuk mencadangkan data.')}
                                 </p>
                             </div>
                             <Field label={t('Ingatkan mencadangkan setiap')}>
@@ -430,7 +434,7 @@ export function OnboardingPage() {
                             <InfoBanner>
                                 {t('Anda membuat kata sandi saat mencadangkan data. Aplikasi tidak menyimpannya, jadi catat di tempat aman.')}
                             </InfoBanner>
-                            <div className="row-between" style={{ paddingTop: 8 }}>
+                            <div className="onboard-actions">
                                 <Button variant="ghost" onClick={() => setStep(2)} disabled={busy}>{t('Kembali')}</Button>
                                 <Button type="submit" variant="primary" disabled={busy}>
                                     {busy ? t('Menyimpan…') : t('Lanjut')}
@@ -488,7 +492,7 @@ export function OnboardingPage() {
                                 checked={createBasicRubric}
                                 onChange={setCreateBasicRubric}
                             />
-                            <div className="row-between" style={{ paddingTop: 8 }}>
+                            <div className="onboard-actions">
                                 <Button variant="ghost" onClick={() => setStep(3)} disabled={busy}>{t('Kembali')}</Button>
                                 <Button type="submit" variant="primary" disabled={busy}>
                                     {busy ? t('Menyiapkan…') : t('Selesai dan mulai')}

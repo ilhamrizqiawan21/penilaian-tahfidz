@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { CircleDashed, Plus, Search, Users } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { ArrowLeft, ChevronRight, CircleDashed, Plus, Search, Users } from 'lucide-react';
 import { today_board } from '../../api/client';
 import type { TodayBoard } from '../../api/types';
 import { useApp } from '../../state/AppContext';
@@ -8,6 +8,7 @@ import { AppShell } from '../../components/layout/AppShell';
 import {
     Button,
     EmptyState,
+    IconButton,
     ErrorState,
     JuzStrip,
     PageHeader,
@@ -20,6 +21,7 @@ import { localTodayISO, addDays, formatApproxPages, formatDateLong } from '../..
 import { describeApiError } from '../../lib/errors';
 import { parseTodayShortcut } from '../../lib/shortcuts';
 import { HolidayView } from './HolidayView';
+import { usePhone } from '../../lib/usePhone';
 import { TodayForm, type TodayFormHandle } from './TodayForm';
 import { t } from '../../i18n';
 
@@ -44,6 +46,10 @@ function rowStatusBadge(row: TodayBoard['rows'][number]) {
 
 export function TodayPage() {
     const navigate = useNavigate();
+    const phone = usePhone();
+    // Di ponsel formulir adalah layar penuh. Santrinya disimpan di URL agar tombol kembali Android menutupnya.
+    const [params, setParams] = useSearchParams();
+    const openId = phone ? params.get('santri') : null;
     const {
         groups,
         activeGroupId,
@@ -114,6 +120,8 @@ export function TodayPage() {
         return board.rows.find((r) => r.student.id === selectedId) ?? filteredRows[0] ?? null;
     }, [board, selectedId, filteredRows]);
 
+    const openRow = openId ? board?.rows.find((r) => r.student.id === openId) ?? null : null;
+
     const handleSaved = useCallback(async (studentId: string, advanceNext: boolean) => {
         try {
             const res = await today_board({
@@ -121,7 +129,13 @@ export function TodayPage() {
                 groupId: activeGroupId || undefined,
             });
             setBoard(res);
-            if (advanceNext) {
+            if (advanceNext && phone) {
+                const from = res.rows.findIndex((r) => r.student.id === studentId);
+                const ordered = [...res.rows.slice(from + 1), ...res.rows.slice(0, from)];
+                const next = ordered.find((r) => r.status === 'pending');
+                if (next) setParams({ santri: next.student.id }, { replace: true });
+                else navigate(-1);
+            } else if (advanceNext) {
                 const idx = filteredRows.findIndex((r) => r.student.id === studentId);
                 const nextInFiltered = idx >= 0 ? filteredRows[idx + 1] : undefined;
                 if (nextInFiltered) {
@@ -134,7 +148,7 @@ export function TodayPage() {
         } catch (err) {
             setError(describeApiError(err).message);
         }
-    }, [activeDate, activeGroupId, filteredRows]);
+    }, [activeDate, activeGroupId, filteredRows, phone, navigate, setParams]);
 
     // Pintasan keyboard layar Hari ini
     useEffect(() => {
@@ -199,6 +213,33 @@ export function TodayPage() {
             ? `${formatDateLong(board.date)} · ${board.offDayLabel || t('libur')}`
             : t('{0} · {1} dari {2} santri sudah setor', formatDateLong(board.date), board.totals.done, board.totals.students)
         : formatDateLong(activeDate);
+
+    if (openRow && board) {
+        return (
+            <div className="phone-shell phone-form">
+                <header className="phone-bar">
+                    <IconButton label={t('Kembali')} onClick={() => navigate(-1)}>
+                        <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+                    </IconButton>
+                    <div>
+                        <h1>{openRow.student.name}</h1>
+                        <p className="tnum">{formatDateLong(board.date)}</p>
+                    </div>
+                </header>
+                <main className="workspace-body">
+                    <TodayForm
+                        ref={formRef}
+                        row={openRow}
+                        date={board.date}
+                        surahs={surahs}
+                        fluencyLevels={fluencyLevels}
+                        onSaved={(id, adv) => void handleSaved(id, adv)}
+                        onChanged={() => void loadBoard()}
+                    />
+                </main>
+            </div>
+        );
+    }
 
     return (
         <AppShell
@@ -284,6 +325,28 @@ export function TodayPage() {
                             <div style={{ padding: 24, textAlign: 'center', color: 'var(--muted-foreground)', fontSize: 13 }}>
                                 {t('Tidak ada santri yang cocok dengan filter ini.')}
                             </div>
+                        ) : phone ? (
+                            <ul className="student-cards">
+                                {filteredRows.map((row) => (
+                                    <li key={row.student.id}>
+                                        <button
+                                            type="button"
+                                            className="student-card"
+                                            onClick={() => setParams({ santri: row.student.id })}
+                                        >
+                                            <span className="student-card-head">
+                                                <strong>{row.student.name}</strong>
+                                                <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
+                                            </span>
+                                            <span className="student-card-last tnum">{row.lastZiyadah ? row.lastZiyadah.label : '—'}</span>
+                                            <span className="student-card-foot">
+                                                <JuzStrip juzMap={row.juzMap} size="mini" />
+                                                {rowStatusBadge(row)}
+                                            </span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
                         ) : (
                             <div className="table-wrap">
                                 <table className={isDense ? 'data-table is-dense' : 'data-table'}>
@@ -324,7 +387,7 @@ export function TodayPage() {
                         )}
                     </section>
 
-                    {selectedRow && (
+                    {selectedRow && !phone && (
                         <TodayForm
                             ref={formRef}
                             row={selectedRow}

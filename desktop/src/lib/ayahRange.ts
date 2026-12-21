@@ -1,6 +1,17 @@
 import type { AyahRange, SurahInfo } from '../api/types';
 import { makeAyahKey, parseAyahKey } from './format.ts';
 
+/** Label ringkas, mis. "Al-Mulk 1–15" atau "Al-Mulk 1 – Al-Qalam 4". */
+export function formatRange(range: AyahRange, surahs: Pick<SurahInfo, 'number' | 'nameLatin'>[]): string {
+    const start = parseAyahKey(range.start);
+    const end = parseAyahKey(range.end);
+    if (!start || !end) return '';
+    const name = (n: number) => surahs.find((s) => s.number === n)?.nameLatin ?? String(n);
+    return start.surah === end.surah
+        ? `${name(start.surah)} ${start.ayah}–${end.ayah}`
+        : `${name(start.surah)} ${start.ayah} – ${name(end.surah)} ${end.ayah}`;
+}
+
 /** Batas ayat per panggilan `quran_ayahs`. */
 export const MAX_AYAHS_PER_REQUEST = 300;
 

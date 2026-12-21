@@ -1,6 +1,18 @@
 /** Hari ini, santri, penilaian, dan Al-Qur'an. */
 export const HALAQAH: Record<string, string> = {
     // Lembar penilaian
+    'Pilihan penilaian': 'Pilihan penilaian',
+    'Batalkan penilaian': 'Batalkan penilaian',
+    'Rincian nilai': 'Butiran markah',
+    'Simpan catatan': 'Simpan catatan',
+    'Selesaikan penilaian?': 'Selesaikan penilaian?',
+    'Simpan nilai': 'Simpan markah',
+    'Nilai akhir · {0}': 'Markah akhir · {0}',
+    'Kesalahan ayat · {0}': 'Kesalahan ayat · {0}',
+    'Kesalahan kata · Ayat {0}': 'Kesalahan perkataan · Ayat {0}',
+    'Terapkan': 'Guna',
+    'Ketuk kata atau nomor ayat.': 'Ketik perkataan atau nombor ayat.',
+    'Isi nilai lewat bilah nilai di bawah.': 'Isi markah melalui bar markah di bawah.',
     'Nilai akhir': 'Markah akhir',
     'Nilai sementara': 'Markah sementara',
     'Lulus': 'Lulus',

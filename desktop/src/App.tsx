@@ -20,6 +20,7 @@ import { GeneralSettingsTab } from './features/settings/GeneralTab';
 import { KindsSettingsTab } from './features/settings/KindsTab';
 import { AuditSettingsTab } from './features/settings/AuditTab';
 import { AboutSettingsTab } from './features/settings/AboutTab';
+import { MorePage } from './features/more/MorePage';
 import { t } from './i18n';
 
 export function App() {
@@ -100,6 +101,7 @@ export function App() {
             <Route path="/programs" element={<ProgramsPage />} />
             <Route path="/rubrics" element={<RubricsPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/more" element={<MorePage />} />
             <Route path="/backups" element={<BackupsPage />} />
             <Route path="/settings/general" element={<GeneralSettingsTab />} />
             <Route path="/settings/kinds" element={<KindsSettingsTab />} />

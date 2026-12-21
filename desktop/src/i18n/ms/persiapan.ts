@@ -73,6 +73,9 @@ export const PERSIAPAN: Record<string, string> = {
     'Nama pondok atau sekolah': 'Nama maahad atau sekolah',
     'Boleh dikosongkan': 'Boleh dikosongkan',
     'Awal pekan': 'Permulaan minggu',
+    'Langkah {0} dari 4': 'Langkah {0} daripada 4',
+    'Semua data tersimpan di perangkat ini saja. Pilih kapan aplikasi mengingatkan Anda untuk mencadangkan data.':
+        'Semua data disimpan pada peranti ini sahaja. Pilih bila aplikasi mengingatkan anda untuk membuat sandaran data.',
     'Semua data tersimpan di komputer ini saja. Pilih kapan aplikasi mengingatkan Anda untuk mencadangkan data.':
         'Semua data disimpan pada komputer ini sahaja. Pilih bila aplikasi perlu mengingatkan anda untuk membuat sandaran data.',
     'Ingatkan mencadangkan setiap': 'Ingatkan membuat sandaran setiap',

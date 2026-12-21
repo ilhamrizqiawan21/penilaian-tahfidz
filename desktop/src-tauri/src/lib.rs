@@ -13,14 +13,40 @@ use crate::state::AppState;
 
 const DATABASE_FILE: &str = "tahfidz.sqlite";
 
+#[cfg(any(not(target_os = "android"), test))]
 fn import_resources(state: &AppState, dir: &std::path::Path) -> error::AppResult<()> {
     use tahfidz_core::error::CoreError;
     let read = |name: &str| std::fs::read_to_string(dir.join(name)).map_err(CoreError::from);
     let text = read("quran-uthmani.txt")?;
     let xml = read("quran-data.xml")?;
+    install_quran(state, &text, &xml)
+}
+
+// Aset APK tidak memiliki path berkas biasa untuk std::fs.
+#[cfg(any(target_os = "android", test))]
+fn import_android_resources(state: &AppState) -> error::AppResult<()> {
+    install_quran(
+        state,
+        include_str!("../resources/quran/quran-uthmani.txt"),
+        include_str!("../resources/quran/quran-data.xml"),
+    )
+}
+
+fn install_quran(state: &AppState, text: &str, xml: &str) -> error::AppResult<()> {
     // Koneksi sementara agar pembaca WAL tetap bisa memeriksa setup_status.
     let mut writer = tahfidz_core::db::open(&state.data_path)?;
-    Ok(tahfidz_core::quran::install(&mut writer, &text, &xml)?)
+    Ok(tahfidz_core::quran::install(&mut writer, text, xml)?)
+}
+
+fn import_message(error: error::AppError) -> &'static str {
+    use tahfidz_core::error::CoreError;
+    match error {
+        error::AppError::Core(CoreError::InvalidState(_)) => {
+            "Berkas teks Al-Qur’an tidak sesuai. Pasang ulang aplikasi."
+        }
+        error::AppError::Core(CoreError::Io(_)) => "Berkas teks Al-Qur’an tidak dapat dibaca.",
+        _ => "Teks Al-Qur’an gagal disimpan.",
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -40,22 +66,16 @@ pub fn run() {
                 let handle = app.handle().clone();
                 tauri::async_runtime::spawn_blocking(move || {
                     let state = handle.state::<AppState>();
+                    #[cfg(target_os = "android")]
+                    let result = import_android_resources(&state).map_err(import_message);
+                    #[cfg(not(target_os = "android"))]
                     let result = handle
                         .path()
                         .resource_dir()
                         .map_err(|_| "Folder teks Al-Qur’an tidak ditemukan. Pasang ulang aplikasi.")
                         .and_then(|dir| {
-                            import_resources(&state, &dir.join("resources/quran")).map_err(|e| {
-                                match e {
-                                    error::AppError::Core(
-                                        tahfidz_core::error::CoreError::InvalidState(_),
-                                    ) => "Berkas teks Al-Qur’an tidak sesuai. Pasang ulang aplikasi.",
-                                    error::AppError::Core(tahfidz_core::error::CoreError::Io(
-                                        _,
-                                    )) => "Berkas teks Al-Qur’an tidak dapat dibaca.",
-                                    _ => "Teks Al-Qur’an gagal disimpan.",
-                                }
-                            })
+                            import_resources(&state, &dir.join("resources/quran"))
+                                .map_err(import_message)
                         });
                     if let Err(message) = result {
                         log::error!("{message}");

@@ -6,6 +6,7 @@ export const UMUM: Record<string, string> = {
     'Zona waktu': 'Zon waktu',
     'Zona waktu lain': 'Zon waktu lain',
     'Menentukan jam dan tanggal hari ini di aplikasi.': 'Menentukan masa dan tarikh hari ini dalam aplikasi.',
+    'Bahasa': 'Bahasa',
     'Bahasa gagal disimpan. Coba lagi.': 'Bahasa gagal disimpan. Cuba lagi.',
     'Halaqah': 'Halaqah',
     'Hari ini': 'Hari ini',

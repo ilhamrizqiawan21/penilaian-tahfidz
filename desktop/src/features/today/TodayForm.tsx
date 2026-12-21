@@ -57,6 +57,13 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
     const pendingRequestId = useRef<string | null>(null);
     const endAyahRef = useRef<HTMLInputElement>(null);
 
+    const rootRef = useRef<HTMLElement>(null);
+
+    // Di ponsel pesan ada di atas formulir, jadi gulir ke sana setelah menyimpan.
+    useEffect(() => {
+        if (error || feedback) rootRef.current?.scrollIntoView({ block: 'start' });
+    }, [error, feedback]);
+
     const resetAttemptId = () => {
         pendingRequestId.current = null;
     };
@@ -245,7 +252,7 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
             : nextHint ? translateMessage(nextHint) : undefined;
 
     return (
-        <aside className="card today-form-card" aria-label={t('Formulir setoran {0}', row.student.name)}>
+        <aside ref={rootRef} className="card today-form-card" aria-label={t('Formulir setoran {0}', row.student.name)}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <h2 style={{ fontSize: 16, fontWeight: 600 }}>{row.student.name}</h2>
                 <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }} className="tnum">
@@ -438,7 +445,7 @@ export const TodayForm = forwardRef<TodayFormHandle, Props>(function TodayForm(
                 />
             </Field>
 
-            <div className="row-inline" style={{ gap: 8 }}>
+            <div className="today-actions">
                 <Button
                     variant="primary"
                     fullWidth

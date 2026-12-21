@@ -7,7 +7,6 @@ import {
     assessment_get,
     assessment_save_draft,
     assessment_work,
-    record_revise,
 } from '../../api/client';
 import type { Annotation, AssessmentResult, AssessmentWork, ScoreResultDto } from '../../api/types';
 import { useApp } from '../../state/AppContext';
@@ -33,16 +32,21 @@ import { useLeaveGuard } from '../../lib/useLeaveGuard';
 import { AssessmentScorePanel } from './AssessmentScorePanel';
 import { useAyahPages } from './useAyahPages';
 import { VoidRecordDialog } from './VoidRecordDialog';
-import { splitOpening } from '../../lib/quranText';
+import { formatRange } from '../../lib/ayahRange';
+import { usePhone } from '../../lib/usePhone';
+import { PhoneDraftSheet, PhoneFinalSheet } from './AssessmentSheetPhone';
+import { ConflictDialog } from './ConflictDialog';
+import { AyahList, type MarkTarget } from './AyahList';
+import { MistakeSheet } from './MistakeSheet';
+import { ReviseDialog } from './ReviseDialog';
 import { MistakeMenu } from './MistakeMenu';
 import { t } from '../../i18n';
-
-type MarkTarget = { anchor: HTMLElement; ayahKey: string; wordId: string | null; title: string };
 
 export function AssessmentSheetPage() {
     const { assessmentId = '' } = useParams();
     const navigate = useNavigate();
-    const { settings, saveSettings } = useApp();
+    const { settings, saveSettings, surahs } = useApp();
+    const phone = usePhone();
 
     const [mode, setMode] = useState<'loading' | 'draft' | 'final' | 'error'>('loading');
     const [work, setWork] = useState<AssessmentWork | null>(null);
@@ -73,7 +77,6 @@ export function AssessmentSheetPage() {
     const [cancelOpen, setCancelOpen] = useState(false);
     const [voidOpen, setVoidOpen] = useState(false);
     const [reviseOpen, setReviseOpen] = useState(false);
-    const [reviseReason, setReviseReason] = useState('');
     const [actionBusy, setActionBusy] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
 
@@ -333,21 +336,6 @@ export function AssessmentSheetPage() {
         }
     };
 
-    const handleRevise = async () => {
-        if (!finalResult || !reviseReason.trim()) return;
-        setActionBusy(true);
-        setActionError(null);
-        try {
-            const created = await record_revise({ recordId: finalResult.recordId, reason: reviseReason.trim() });
-            setReviseOpen(false);
-            navigate(`/assessments/${created.id}`);
-        } catch (err) {
-            setActionError(describeApiError(err).message);
-        } finally {
-            setActionBusy(false);
-        }
-    };
-
     const criteria = work?.rubric.criteria ?? [];
     const canMark = mode === 'draft' && criteria.some((c) => c.rules.length > 0);
     const hasDirect = criteria.some((c) => c.method === 'direct');
@@ -386,6 +374,259 @@ export function AssessmentSheetPage() {
             ? t('{0} · {1} (versi {2}) · selesai {3}', finalResult.activity.name, finalResult.rubric.name, finalResult.rubric.version, formatDate(finalResult.finalizedAt))
             : '';
 
+    const activeMarks = annotations.some((a) => a.active);
+    const targetKey = markTarget ? `${markTarget.ayahKey}|${markTarget.wordId ?? ''}` : '';
+    const targetRuleIds = new Set((markedMap.get(targetKey) ?? []).flatMap((a) => a.ruleId ?? []));
+
+    const ayahList = (
+        <AyahList
+            ayahs={ayahs}
+            markedMap={markedMap}
+            canMark={canMark}
+            target={markTarget}
+            ruleNames={ruleNames}
+            onMark={openMarkMenu}
+        />
+    );
+
+    const scorePanel = mode === 'draft' && work && preview ? (
+        <AssessmentScorePanel
+            work={{ rubric: work.rubric, annotations }}
+            wordTexts={wordTexts}
+            onRemoveAnnotation={handleRemoveAnnotation}
+            preview={preview}
+            direct={direct}
+            fieldErrors={fieldErrors}
+            onDirectChange={(cid, val) => {
+                const next = { ...directRef.current, [cid]: val };
+                directRef.current = next;
+                setDirect(next);
+                markDirty();
+            }}
+        />
+    ) : mode === 'final' && finalResult ? (
+        <AssessmentScorePanel
+            work={{ rubric: finalResult.rubric, annotations: finalResult.annotations }}
+            wordTexts={wordTexts}
+            preview={finalResult.result}
+            direct={finalResult.direct}
+            readOnly
+        />
+    ) : null;
+
+    const notesField = (
+        <Field label={t('Catatan penilaian')} htmlFor="assessment-notes-input">
+            <Textarea
+                id="assessment-notes-input"
+                rows={3}
+                value={notes}
+                onChange={(e) => {
+                    notesRef.current = e.target.value;
+                    setNotes(e.target.value);
+                    markDirty();
+                }}
+                placeholder={t('Catatan untuk wali atau tindak lanjut (boleh kosong)')}
+            />
+        </Field>
+    );
+
+    const banners = (
+        <>
+            {actionError && <InfoBanner tone="error">{actionError}</InfoBanner>}
+            {finalResult?.voided && (
+                <InfoBanner tone="warning">
+                    {t('Nilai ini telah dibatalkan. Alasan:')} {finalResult.voidReason || '—'}
+                </InfoBanner>
+            )}
+            {saveStatus.phase === 'conflict' && (
+                <InfoBanner tone="warning">
+                    <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+                        <span>
+                            {t('Draf ini sudah diubah di tempat lain. Isian Anda di sini tetap aman.')}
+                        </span>
+                        <Button variant="secondary" size="sm" onClick={() => setConflictDialogOpen(true)}>
+                            {t('Bandingkan dan muat ulang')}
+                        </Button>
+                    </div>
+                </InfoBanner>
+            )}
+        </>
+    );
+
+    const saveIndicator = (
+        <SaveIndicator
+            status={saveStatus}
+            onRetry={() => void performSaveRef.current()}
+            onCompare={() => setConflictDialogOpen(true)}
+        />
+    );
+
+    const fontControls = (
+        <div className="row-inline" style={{ gap: 6 }}>
+            <IconButton label={t('Perkecil huruf Arab')} onClick={() => changeFontSize(-2)} disabled={quranSize <= 22}>
+                <Minus size={16} strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
+            <IconButton label={t('Perbesar huruf Arab')} onClick={() => changeFontSize(2)} disabled={quranSize >= 40}>
+                <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
+        </div>
+    );
+
+    const dialogs = (
+        <>
+            <Dialog
+                open={leaveGuard.blocked && saveFailed}
+                onClose={leaveGuard.stay}
+                title={t('Perubahan terakhir belum tersimpan')}
+                maxWidth={480}
+                actions={
+                    <>
+                        <Button variant="destructive" onClick={leaveGuard.leave}>
+                            {t('Tinggalkan tanpa menyimpan')}
+                        </Button>
+                        <Button variant="primary" onClick={leaveGuard.stay}>
+                            {t('Tetap di halaman ini')}
+                        </Button>
+                    </>
+                }
+            >
+                <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
+                    {saveStatus.phase === 'error' || saveStatus.phase === 'conflict' ? saveStatus.message : ''} {t('Bila halaman ini ditinggalkan, perubahan yang belum tersimpan akan hilang.')}
+                </p>
+            </Dialog>
+
+            <Dialog
+                open={cancelOpen}
+                onClose={() => setCancelOpen(false)}
+                closeDisabled={actionBusy}
+                title={t('Batalkan draf penilaian ini?')}
+                maxWidth={400}
+                actions={
+                    <>
+                        <Button variant="ghost" onClick={() => setCancelOpen(false)} disabled={actionBusy}>
+                            {t('Kembali')}
+                        </Button>
+                        <Button variant="destructive" onClick={() => void handleCancelDraft()} disabled={actionBusy}>
+                            {actionBusy ? t('Membatalkan…') : t('Batalkan draf')}
+                        </Button>
+                    </>
+                }
+            >
+                <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
+                    {t('Draf penilaian yang belum selesai akan ditutup dan tidak masuk ke rekap nilai santri.')}
+                </p>
+            </Dialog>
+
+            <ConflictDialog
+                open={conflictDialogOpen}
+                mine={annotations.filter((a) => a.active).length}
+                saved={conflictCurrent?.annotations.filter((a) => a.active).length}
+                onClose={() => setConflictDialogOpen(false)}
+                onUseSaved={() => {
+                    setConflictDialogOpen(false);
+                    if (conflictCurrent) {
+                        void applyWork(conflictCurrent);
+                    } else {
+                        void loadAssessment();
+                    }
+                }}
+            />
+
+            {finalResult && (
+                <>
+                    <VoidRecordDialog
+                        open={voidOpen}
+                        onClose={() => setVoidOpen(false)}
+                        recordId={finalResult.recordId}
+                        studentName={finalResult.student.name}
+                        detailLabel={`${finalResult.activity.name} · ${formatDate(finalResult.finalizedAt)}`}
+                        onVoided={() => void loadAssessment()}
+                    />
+                    <ReviseDialog
+                        open={reviseOpen}
+                        recordId={finalResult.recordId}
+                        onClose={() => setReviseOpen(false)}
+                        onCreated={(id) => {
+                            setReviseOpen(false);
+                            navigate(`/assessments/${id}`);
+                        }}
+                    />
+                </>
+            )}
+        </>
+    );
+
+    if (phone && mode === 'draft' && work) {
+        const range = work.actual[0] ?? work.planned[0];
+        const rangeText = range ? formatRange(range, surahs) : '';
+        const moreAyahs = (
+            <>
+                {ayahList}
+                {moreError && <InfoBanner tone="error">{moreError}</InfoBanner>}
+                {hasMore && (
+                    <Button variant="ghost" disabled={loadingMore} onClick={() => void loadMore()}>
+                        {loadingMore ? t('Memuat…') : t('Muat ayat berikutnya')}
+                    </Button>
+                )}
+            </>
+        );
+        return (
+            <>
+                <PhoneDraftSheet
+                    studentName={work.student.name}
+                    info={`${work.activity.name} · ${work.rubric.name}`}
+                    hint={[rangeText, canMark ? t('Ketuk kata atau nomor ayat.') : t('Isi nilai lewat bilah nilai di bawah.')].filter(Boolean).join(' · ')}
+                    status={saveIndicator}
+                    banners={banners}
+                    ayahList={moreAyahs}
+                    preview={preview}
+                    passThreshold={work.rubric.passThreshold}
+                    scorePanel={scorePanel}
+                    notesField={notesField}
+                    fontControls={fontControls}
+                    canUndo={canMark && activeMarks}
+                    busy={actionBusy}
+                    blocked={saveStatus.phase === 'conflict'}
+                    onUndo={handleUndoAnnotation}
+                    onPrepareFinalize={() => void flushDraft()}
+                    onFinalize={handleFinalize}
+                    onCancelDraft={() => setCancelOpen(true)}
+                />
+                {markTarget && canMark && (
+                    <MistakeSheet
+                        key={targetKey}
+                        title={markTarget.wordId === null
+                            ? t('Kesalahan ayat · {0}', markTarget.title)
+                            : t('Kesalahan kata · Ayat {0}', markTarget.ayahKey.split(':')[1])}
+                        criteria={criteria}
+                        markedRuleIds={targetRuleIds}
+                        onApply={(ruleIds) => {
+                            ruleIds.forEach((ruleId) => toggleMark(markTarget.ayahKey, markTarget.wordId, ruleId));
+                            setMarkTarget(null);
+                        }}
+                        onClose={() => setMarkTarget(null)}
+                    />
+                )}
+                {dialogs}
+            </>
+        );
+    }
+
+    if (phone && mode === 'final' && finalResult) {
+        return (
+            <>
+                <PhoneFinalSheet
+                    result={finalResult}
+                    banners={banners}
+                    scorePanel={scorePanel}
+                    onRevise={() => setReviseOpen(true)}
+                    onVoid={() => setVoidOpen(true)}
+                />
+                {dialogs}
+            </>
+        );
+    }
+
     return (
         <AppShell
             crumbs={[
@@ -419,11 +660,7 @@ export function AssessmentSheetPage() {
                         actions={
                             mode === 'draft' ? (
                                 <>
-                                    <SaveIndicator
-                                        status={saveStatus}
-                                        onRetry={() => void performSaveRef.current()}
-                                        onCompare={() => setConflictDialogOpen(true)}
-                                    />
+                                    {saveIndicator}
                                     <Button variant="ghost" onClick={() => setCancelOpen(true)} disabled={actionBusy}>
                                         {t('Batalkan')}
                                     </Button>
@@ -452,24 +689,7 @@ export function AssessmentSheetPage() {
                         }
                     />
 
-                    {actionError && <InfoBanner tone="error">{actionError}</InfoBanner>}
-                    {finalResult?.voided && (
-                        <InfoBanner tone="warning">
-                            {t('Nilai ini telah dibatalkan. Alasan:')} {finalResult.voidReason || '—'}
-                        </InfoBanner>
-                    )}
-                    {saveStatus.phase === 'conflict' && (
-                        <InfoBanner tone="warning">
-                            <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-                                <span>
-                                    {t('Draf ini sudah diubah di tempat lain. Isian Anda di sini tetap aman.')}
-                                </span>
-                                <Button variant="secondary" size="sm" onClick={() => setConflictDialogOpen(true)}>
-                                    {t('Bandingkan dan muat ulang')}
-                                </Button>
-                            </div>
-                        </InfoBanner>
-                    )}
+                    {banners}
 
                     <div className="split-assessment">
                         <section className="card" aria-label={t('Lembar ayat')} style={{ gap: 12 }}>
@@ -496,7 +716,7 @@ export function AssessmentSheetPage() {
                                             size="sm"
                                             icon={<RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />}
                                             title={t('Batalkan tanda terakhir (Ctrl+Z)')}
-                                            disabled={!annotations.some((a) => a.active)}
+                                            disabled={!activeMarks}
                                             onClick={handleUndoAnnotation}
                                         >
                                             {t('Urungkan')}
@@ -514,52 +734,7 @@ export function AssessmentSheetPage() {
                                 </div>
                             </div>
 
-                            <div>
-                                {ayahs.map((ayah) => {
-                                    const ayahMarks = markedMap.get(`${ayah.key}|`) ?? [];
-                                    const { opening, body } = splitOpening(ayah.words);
-                                    return (
-                                        <div key={ayah.key} className="ayah-block" lang="ar" dir="rtl">
-                                            {opening && <div className="surah-opening">{opening}</div>}
-                                            <div className="ayah-flow">
-                                                {body.map((w) => {
-                                                    const wMarks = markedMap.get(`${ayah.key}|${w.id}`) ?? [];
-                                                    return (
-                                                        <button
-                                                            key={w.id}
-                                                            type="button"
-                                                            disabled={!canMark}
-                                                            className={wMarks.length > 0 ? 'word-token is-marked' : 'word-token'}
-                                                            onClick={(e) => openMarkMenu({
-                                                                anchor: e.currentTarget, ayahKey: ayah.key, wordId: w.id, title: w.text,
-                                                            })}
-                                                            aria-haspopup="menu"
-                                                            aria-expanded={markTarget?.ayahKey === ayah.key && markTarget.wordId === w.id}
-                                                            title={wMarks.length > 0 ? ruleNames(wMarks) : undefined}
-                                                        >
-                                                            {w.text}
-                                                        </button>
-                                                    );
-                                                })}
-                                                <button
-                                                    type="button"
-                                                    disabled={!canMark}
-                                                    className={ayahMarks.length > 0 ? 'ayah-marker is-marked' : 'ayah-marker'}
-                                                    onClick={(e) => openMarkMenu({
-                                                        anchor: e.currentTarget, ayahKey: ayah.key, wordId: null, title: t('Ayat {0}', ayah.number),
-                                                    })}
-                                                    aria-haspopup="menu"
-                                                    aria-expanded={markTarget?.ayahKey === ayah.key && markTarget.wordId === null}
-                                                    aria-label={t('Ayat {0}', ayah.number)}
-                                                    title={ayahMarks.length > 0 ? ruleNames(ayahMarks) : undefined}
-                                                >
-                                                    {ayah.number}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                            {ayahList}
 
                             {moreError && <InfoBanner tone="error">{moreError}</InfoBanner>}
                             {hasMore && (
@@ -574,47 +749,16 @@ export function AssessmentSheetPage() {
                         <div className="stack-lg">
                             {mode === 'draft' && work && preview && (
                                 <>
-                                    <AssessmentScorePanel
-                                        work={{ rubric: work.rubric, annotations }}
-                                        wordTexts={wordTexts}
-                                        onRemoveAnnotation={handleRemoveAnnotation}
-                                        preview={preview}
-                                        direct={direct}
-                                        fieldErrors={fieldErrors}
-                                        onDirectChange={(cid, val) => {
-                                            const next = { ...directRef.current, [cid]: val };
-                                            directRef.current = next;
-                                            setDirect(next);
-                                            markDirty();
-                                        }}
-                                    />
+                                    {scorePanel}
                                     <Card compact>
-                                        <Field label={t('Catatan penilaian')} htmlFor="assessment-notes-input">
-                                            <Textarea
-                                                id="assessment-notes-input"
-                                                rows={3}
-                                                value={notes}
-                                                onChange={(e) => {
-                                                    notesRef.current = e.target.value;
-                                                    setNotes(e.target.value);
-                                                    markDirty();
-                                                }}
-                                                placeholder={t('Catatan untuk wali atau tindak lanjut (boleh kosong)')}
-                                            />
-                                        </Field>
+                                        {notesField}
                                     </Card>
                                 </>
                             )}
 
                             {mode === 'final' && finalResult && (
                                 <>
-                                    <AssessmentScorePanel
-                                        work={{ rubric: finalResult.rubric, annotations: finalResult.annotations }}
-                                        wordTexts={wordTexts}
-                                        preview={finalResult.result}
-                                        direct={finalResult.direct}
-                                        readOnly
-                                    />
+                                    {scorePanel}
                                     {finalResult.notes && (
                                         <Card title={t('Catatan penilaian')} compact>
                                             <p style={{ fontSize: 13 }}>{finalResult.notes}</p>
@@ -627,14 +771,12 @@ export function AssessmentSheetPage() {
 
                     {markTarget && canMark && (
                         <MistakeMenu
-                            key={`${markTarget.ayahKey}|${markTarget.wordId ?? ''}`}
+                            key={targetKey}
                             anchor={markTarget.anchor}
                             title={markTarget.title}
                             titleIsArabic={markTarget.wordId !== null}
                             criteria={criteria}
-                            markedRuleIds={new Set(
-                                (markedMap.get(`${markTarget.ayahKey}|${markTarget.wordId ?? ''}`) ?? []).flatMap((a) => a.ruleId ?? []),
-                            )}
+                            markedRuleIds={targetRuleIds}
                             onPick={(ruleId) => {
                                 toggleMark(markTarget.ayahKey, markTarget.wordId, ruleId);
                                 setMarkTarget(null);
@@ -643,131 +785,7 @@ export function AssessmentSheetPage() {
                         />
                     )}
 
-                    <Dialog
-                        open={leaveGuard.blocked && saveFailed}
-                        onClose={leaveGuard.stay}
-                        title={t('Perubahan terakhir belum tersimpan')}
-                        maxWidth={480}
-                        actions={
-                            <>
-                                <Button variant="destructive" onClick={leaveGuard.leave}>
-                                    {t('Tinggalkan tanpa menyimpan')}
-                                </Button>
-                                <Button variant="primary" onClick={leaveGuard.stay}>
-                                    {t('Tetap di halaman ini')}
-                                </Button>
-                            </>
-                        }
-                    >
-                        <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                            {saveStatus.phase === 'error' || saveStatus.phase === 'conflict' ? saveStatus.message : ''} {t('Bila halaman ini ditinggalkan, perubahan yang belum tersimpan akan hilang.')}
-                        </p>
-                    </Dialog>
-
-                    <Dialog
-                        open={cancelOpen}
-                        onClose={() => setCancelOpen(false)}
-                        closeDisabled={actionBusy}
-                        title={t('Batalkan draf penilaian ini?')}
-                        maxWidth={400}
-                        actions={
-                            <>
-                                <Button variant="ghost" onClick={() => setCancelOpen(false)} disabled={actionBusy}>
-                                    {t('Kembali')}
-                                </Button>
-                                <Button variant="destructive" onClick={() => void handleCancelDraft()} disabled={actionBusy}>
-                                    {actionBusy ? t('Membatalkan…') : t('Batalkan draf')}
-                                </Button>
-                            </>
-                        }
-                    >
-                        <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                            {t('Draf penilaian yang belum selesai akan ditutup dan tidak masuk ke rekap nilai santri.')}
-                        </p>
-                    </Dialog>
-
-                    <Dialog
-                        open={conflictDialogOpen}
-                        onClose={() => setConflictDialogOpen(false)}
-                        title={t('Draf tersimpan berbeda dengan isian Anda')}
-                        maxWidth={500}
-                        actions={
-                            <>
-                                <Button variant="ghost" onClick={() => setConflictDialogOpen(false)}>
-                                    {t('Pertahankan isian saya')}
-                                </Button>
-                                <Button
-                                    variant="primary"
-                                    onClick={() => {
-                                        setConflictDialogOpen(false);
-                                        if (conflictCurrent) {
-                                            void applyWork(conflictCurrent);
-                                        } else {
-                                            void loadAssessment();
-                                        }
-                                    }}
-                                >
-                                    {t('Pakai draf tersimpan')}
-                                </Button>
-                            </>
-                        }
-                    >
-                        <div className="stack-sm" style={{ fontSize: 13 }}>
-                            <p style={{ color: 'var(--muted-foreground)' }}>
-                                {t('Isian Anda memiliki')} {annotations.filter((a) => a.active).length} {t('tanda kesalahan.')} {conflictCurrent && t('Draf tersimpan memiliki {0} tanda.', conflictCurrent.annotations.filter((a) => a.active).length)}
-                            </p>
-                            <p>
-                                {t('Bila memakai draf tersimpan, isian Anda di sini akan hilang.')}
-                            </p>
-                        </div>
-                    </Dialog>
-
-                    {finalResult && (
-                        <>
-                            <VoidRecordDialog
-                                open={voidOpen}
-                                onClose={() => setVoidOpen(false)}
-                                recordId={finalResult.recordId}
-                                studentName={finalResult.student.name}
-                                detailLabel={`${finalResult.activity.name} · ${formatDate(finalResult.finalizedAt)}`}
-                                onVoided={() => void loadAssessment()}
-                            />
-                            <Dialog
-                                open={reviseOpen}
-                                onClose={() => setReviseOpen(false)}
-                                closeDisabled={actionBusy}
-                                title={t('Buat revisi nilai')}
-                                maxWidth={400}
-                                actions={
-                                    <>
-                                        <Button variant="ghost" onClick={() => setReviseOpen(false)} disabled={actionBusy}>
-                                            {t('Batal')}
-                                        </Button>
-                                        <Button
-                                            variant="primary"
-                                            disabled={actionBusy || !reviseReason.trim()}
-                                            onClick={() => void handleRevise()}
-                                        >
-                                            {actionBusy ? t('Membuat…') : t('Buat draf revisi')}
-                                        </Button>
-                                    </>
-                                }
-                            >
-                                <p style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                                    {t('Nilai lama tetap berlaku sampai revisi selesai disimpan.')}
-                                </p>
-                                <Field label={t('Alasan revisi')} htmlFor="revise-reason">
-                                    <Textarea
-                                        id="revise-reason"
-                                        rows={2}
-                                        value={reviseReason}
-                                        onChange={(e) => setReviseReason(e.target.value)}
-                                        placeholder={t('Jelaskan perubahan yang diperlukan')}
-                                    />
-                                </Field>
-                            </Dialog>
-                        </>
-                    )}
+                    {dialogs}
                 </>
             )}
         </AppShell>

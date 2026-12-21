@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import type { AssessmentWork, ScoreResultDto } from '../../api/types';
 import { formatDecimal } from '../../lib/format';
+import { gradeLabel } from '../../lib/gradeLabel';
 import { Card, IconButton, TextInput } from '../../components/ui';
 import { t } from '../../i18n';
 
@@ -44,7 +45,7 @@ export function AssessmentScorePanel({
                                     : 'var(--muted-foreground)',
                         }}
                     >
-                        {preview.grade ?? (preview.complete ? (preview.passed ? t('Lulus') : t('Belum lulus')) : t('Belum lengkap'))}
+                        {gradeLabel(preview)}
                     </div>
                     <div className="tnum" style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
                         {t('batas lulus')} {formatDecimal(work.rubric.passThreshold, { trimZeros: true })}

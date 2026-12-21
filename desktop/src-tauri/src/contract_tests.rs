@@ -58,6 +58,24 @@ fn setup_status_during_write_and_after_import() {
 }
 
 #[test]
+fn android_embedded_quran_survives_reopening_database() {
+    use crate::{commands::system::status, state::AppState};
+    use tahfidz_core::{db, quran};
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("data").join(crate::DATABASE_FILE);
+    let state = AppState::new(db::open(&path).unwrap(), path.clone());
+    crate::import_android_resources(&state).unwrap();
+    drop(state);
+
+    let reopened = AppState::new(db::open(&path).unwrap(), path);
+    assert_eq!(status(&reopened).unwrap().quran, "ready");
+    let conn = reopened.conn().unwrap();
+    assert_eq!(quran::surahs(&conn).unwrap().len(), 114);
+    let last_page = quran::page(&conn, 604).unwrap();
+    assert_eq!(last_page.ayahs.last().unwrap().surah, 114);
+}
+
+#[test]
 fn setup_failure_has_a_message() {
     let state = crate::state::AppState::new(
         tahfidz_core::db::open(":memory:".as_ref()).unwrap(),
