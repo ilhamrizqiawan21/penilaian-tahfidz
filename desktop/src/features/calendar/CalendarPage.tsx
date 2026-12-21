@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarOff, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { calendar_get, off_day_remove, off_day_set, weekly_off_days_set } from '../../api/client';
 import type { Calendar } from '../../api/types';
@@ -27,6 +27,8 @@ export function CalendarPage() {
     const weekdays = weekdayOrder(settings?.weekStartsOn ?? 'monday');
     const today = localTodayISO();
     const [month, setMonth] = useState(() => today.slice(0, 7));
+    const requestedMonth = useRef(month);
+    const requestId = useRef(0);
     const [calendar, setCalendar] = useState<Calendar | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -35,17 +37,21 @@ export function CalendarPage() {
     const [newDay, setNewDay] = useState(today);
     const [newLabel, setNewLabel] = useState('');
     const [busy, setBusy] = useState(false);
+    const [savingWeekdays, setSavingWeekdays] = useState(false);
+    const savingWeekdaysRef = useRef(false);
 
     const loadCal = useCallback(async () => {
+        if (month !== requestedMonth.current) return;
+        const id = ++requestId.current;
         setLoading(true);
         setError(null);
         try {
             const res = await calendar_get({ month });
-            setCalendar(res);
+            if (id === requestId.current) setCalendar(res);
         } catch (err) {
-            setError(describeApiError(err).message);
+            if (id === requestId.current) setError(describeApiError(err).message);
         } finally {
-            setLoading(false);
+            if (id === requestId.current) setLoading(false);
         }
     }, [month]);
 
@@ -53,19 +59,33 @@ export function CalendarPage() {
         const timer = window.setTimeout(() => {
             void loadCal();
         }, 0);
-        return () => window.clearTimeout(timer);
+        return () => {
+            window.clearTimeout(timer);
+            requestId.current += 1;
+        };
     }, [loadCal]);
 
+    const navigateMonth = (offset: number) => {
+        requestedMonth.current = shiftMonth(requestedMonth.current, offset);
+        requestId.current += 1;
+        setMonth(requestedMonth.current);
+    };
+
     const handleToggleWeekday = async (isoDay: number, checked: boolean) => {
-        if (!calendar) return;
+        if (!calendar || savingWeekdaysRef.current) return;
         const next = checked
             ? [...new Set([...calendar.weeklyOffDays, isoDay])].sort((a, b) => a - b)
             : calendar.weeklyOffDays.filter((d) => d !== isoDay);
+        savingWeekdaysRef.current = true;
+        setSavingWeekdays(true);
         try {
             await weekly_off_days_set({ weekdays: next });
-            setCalendar({ ...calendar, weeklyOffDays: next });
+            setCalendar((current) => current ? { ...current, weeklyOffDays: next } : current);
         } catch (err) {
             setError(describeApiError(err).message);
+        } finally {
+            savingWeekdaysRef.current = false;
+            setSavingWeekdays(false);
         }
     };
 
@@ -119,13 +139,13 @@ export function CalendarPage() {
                     <Card>
                         <div className="toolbar" style={{ paddingBottom: 8 }}>
                             <div className="row-inline" style={{ gap: 8 }}>
-                                <IconButton label={t('Bulan sebelumnya')} onClick={() => setMonth((m) => shiftMonth(m, -1))}>
+                                <IconButton label={t('Bulan sebelumnya')} onClick={() => navigateMonth(-1)}>
                                     <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
                                 </IconButton>
                                 <h1 style={{ fontSize: 16, fontWeight: 600, minWidth: 140, textAlign: 'center' }}>
                                     {monthLabel(month)}
                                 </h1>
-                                <IconButton label={t('Bulan berikutnya')} onClick={() => setMonth((m) => shiftMonth(m, 1))}>
+                                <IconButton label={t('Bulan berikutnya')} onClick={() => navigateMonth(1)}>
                                     <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
                                 </IconButton>
                             </div>
@@ -227,6 +247,7 @@ export function CalendarPage() {
                                         key={isoDay}
                                         label={weekdayName(isoDay)}
                                         checked={calendar.weeklyOffDays.includes(isoDay)}
+                                        disabled={savingWeekdays}
                                         onChange={(checked) => void handleToggleWeekday(isoDay, checked)}
                                     />
                                 ))}
