@@ -62,6 +62,9 @@ test('dialog berkas memberi ekstensi, menghormati batal, dan membungkus kegagala
     answer = '/home/guru/lama.mtbackup';
     assert.equal(await api.pick_open_path('backup'), '/home/guru/lama.mtbackup');
     assert.equal(calls[2].command, 'plugin:dialog|open');
+    // Android: alamat dokumen tidak boleh ditempeli ekstensi
+    answer = 'content://com.android.providers.downloads.documents/document/msf%3A12';
+    assert.equal(await api.pick_save_path('backup', 'cadangan.mtbackup'), answer);
     answer = null;
     assert.equal(await api.pick_save_path('csv', 'rekap.csv'), null);
     assert.equal(await api.pick_open_path('backup'), null);

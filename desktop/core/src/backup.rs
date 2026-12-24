@@ -105,11 +105,26 @@ fn record(
     }
     Ok(row)
 }
+/// Ukuran terbesar berkas cadangan yang diterima.
+pub const MAX_FILE_BYTES: u64 = archive::LIMIT as u64;
 pub fn create(c: &mut Connection, path: &Path, password: &str) -> Result<BackupRun> {
+    let location = path.to_str().ok_or_else(|| invalid("path"))?;
+    create_delivered(c, path, location, password, || Ok(()))
+}
+/// Seperti [`create`], tetapi `deliver` memindahkan arsip dari `file` ke tempat bernama `location`.
+/// Cadangan hanya tercatat bila pengiriman berhasil.
+pub fn create_delivered(
+    c: &mut Connection,
+    file: &Path,
+    location: &str,
+    password: &str,
+    deliver: impl FnOnce() -> std::io::Result<()>,
+) -> Result<BackupRun> {
     let data = snapshot(c)?;
-    let checksum = archive::save(path, password, &data)?;
+    let checksum = archive::save(file, password, &data)?;
+    deliver()?;
     db::tx::write(c, |tx| {
-        record(tx, path, &data.manifest, &checksum, "backup")
+        record(tx, Path::new(location), &data.manifest, &checksum, "backup")
     })
 }
 pub fn preview(c: &mut Connection, path: &Path, password: &str) -> Result<Preview> {

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { IconButton } from './Button';
+import { pushLayer } from '../../lib/backStack';
 import { t } from '../../i18n';
 
 export function Dialog({
@@ -50,7 +51,11 @@ export function Dialog({
             }
         };
         document.addEventListener('keydown', onKeyDown);
+        const removeLayer = pushLayer(() => {
+            if (!closeDisabledRef.current) onCloseRef.current();
+        });
         return () => {
+            removeLayer();
             document.removeEventListener('keydown', onKeyDown);
             previous?.focus();
         };

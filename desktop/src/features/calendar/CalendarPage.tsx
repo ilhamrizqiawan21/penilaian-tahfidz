@@ -115,7 +115,7 @@ export function CalendarPage() {
             )}
 
             {calendar && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 310px', gap: 16, alignItems: 'start' }}>
+                <div className="split-calendar">
                     <Card>
                         <div className="toolbar" style={{ paddingBottom: 8 }}>
                             <div className="row-inline" style={{ gap: 8 }}>

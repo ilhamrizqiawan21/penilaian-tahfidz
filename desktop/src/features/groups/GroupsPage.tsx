@@ -311,7 +311,7 @@ export function GroupsPage() {
                                 </p>
                             ) : (
                                 <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
-                                    <table className="data-table">
+                                    <table className="data-table is-cards is-members">
                                         <thead>
                                             <tr>
                                                 <th style={{ width: 38 }}></th>

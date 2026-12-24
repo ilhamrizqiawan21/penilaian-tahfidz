@@ -3,6 +3,9 @@ mod commands;
 mod command_tests;
 #[cfg(test)]
 mod contract_tests;
+#[cfg(test)]
+mod document_tests;
+mod documents;
 mod dto;
 mod error;
 mod state;
@@ -51,9 +54,12 @@ fn import_message(error: error::AppError) -> &'static str {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_opener::init());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(documents::android::init());
+    builder
         .setup(|app| {
             let data_path = app.path().app_data_dir()?.join(DATABASE_FILE);
             let mut conn = tahfidz_core::db::open(&data_path)?;

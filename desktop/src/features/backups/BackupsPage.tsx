@@ -15,6 +15,7 @@ import {
 } from '../../components/ui';
 import { formatDateTime } from '../../lib/format';
 import { describeApiError, formatBackupErrorCode } from '../../lib/errors';
+import { fileLabel, isReopenable } from '../../lib/filePath';
 import { BackupCreateDialog } from './BackupCreateDialog';
 import { RestoreDialog } from './RestoreDialog';
 import { t } from '../../i18n';
@@ -76,7 +77,7 @@ export function BackupsPage() {
             />
 
             <Card>
-                <div className="row-inline" style={{ gap: 12, flexWrap: 'wrap' }}>
+                <div className="row-inline backup-latest">
                     {latestOk ? (
                         <ShieldCheck size={20} strokeWidth={1.75} style={{ color: 'var(--success)', flexShrink: 0 }} aria-hidden="true" />
                     ) : (
@@ -88,8 +89,8 @@ export function BackupsPage() {
                                 ? t('Data terakhir dicadangkan {0}', formatDateTime(latestOk.completedAt))
                                 : t('Belum ada cadangan data yang selesai')}
                         </div>
-                        <div style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                            {latestOk?.filePath || t('Berkas cadangan dikunci dengan kata sandi')}
+                        <div style={{ fontSize: 13, color: 'var(--muted-foreground)', overflowWrap: 'anywhere' }}>
+                            {latestOk?.filePath ? fileLabel(latestOk.filePath) : t('Berkas cadangan dikunci dengan kata sandi')}
                         </div>
                     </div>
                     <Button
@@ -102,7 +103,7 @@ export function BackupsPage() {
                 </div>
             </Card>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 380px', gap: 16, alignItems: 'start' }}>
+            <div className="split-aside">
                 <Card title={t('Riwayat cadangan')} flush={false}>
                     {loading && <SkeletonRows count={4} label={t('Memuat riwayat cadangan…')} />}
                     {error && !loading && (
@@ -126,7 +127,7 @@ export function BackupsPage() {
                     )}
                     {!loading && !error && runs.length > 0 && (
                         <div className="table-wrap" style={{ border: '1px solid var(--border)', borderRadius: 8 }}>
-                            <table className="data-table">
+                            <table className="data-table is-cards is-backups">
                                 <thead>
                                     <tr>
                                         <th>{t('Waktu')}</th>
@@ -144,7 +145,7 @@ export function BackupsPage() {
                                                 </div>
                                                 {r.filePath && (
                                                     <div style={{ fontSize: 12, color: 'var(--muted-foreground)', wordBreak: 'break-all' }}>
-                                                        {r.filePath}
+                                                        {fileLabel(r.filePath)}
                                                     </div>
                                                 )}
                                             </td>
@@ -169,7 +170,7 @@ export function BackupsPage() {
                                                     <Button
                                                         variant="link"
                                                         onClick={() => {
-                                                            setRestorePath(r.filePath ?? '');
+                                                            setRestorePath(r.filePath && isReopenable(r.filePath) ? r.filePath : '');
                                                             setRestoreOpen(true);
                                                         }}
                                                     >

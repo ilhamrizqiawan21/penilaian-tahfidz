@@ -334,7 +334,7 @@ type AssessmentResult = Omit<AssessmentWork, 'lockVersion' | 'status' | 'preview
 | `reports_overview` | `ReportFilter` | `{ summary: { sessions; passed; murajaah; students }; rows: AssessmentListItem[] }` |
 | `reports_student` | `{ studentId } & ReportFilter` | `StudentReport`, port dari `AssessmentReports::profile` |
 | `reports_export_csv` | `ReportFilter & { path: string }` | `{ path; rows: number }`. Path dari dialog simpan (`@tauri-apps/plugin-dialog`) |
-| `halaqah_recap_export` | `{ groupId; from; to; path: string }` | `{ path; rows: number }`. Isi sama dengan `halaqah_recap`; `path` berakhiran `.xlsx` (Excel) atau `.pdf` |
+| `halaqah_recap_export` | `{ groupId; from; to; path: string; format?: 'xlsx' \| 'pdf' }` | `{ path; rows: number }`. Isi sama dengan `halaqah_recap`; `path` berakhiran `.xlsx` (Excel) atau `.pdf`. `format` hanya dipakai, dan wajib, bila `path` berupa dokumen Android |
 
 ```ts
 type ReportFilter = { from?: DateString; to?: DateString; studentId?: string; programId?: string; activityTypeId?: string; rubricId?: string };
@@ -371,5 +371,7 @@ type BackupRun = { id: string; operation: 'backup' | 'restore' | 'auto'; status:
 type BackupManifest = { schemaVersion: number; appVersion: string; checksum: string; counts: Record<string, number>; sources: string[] };
 type RestorePreview = { stagingId: string; manifest: BackupManifest; counts: Record<string, { current: number; incoming: number }> };
 ```
+
+**Berkas di Android.** Pemilih berkas memberi alamat `content://`, bukan jalur. `backup_create`, `restore_preview`, `reports_export_csv`, dan `halaqah_recap_export` menerimanya: `documents.rs` memberi core berkas sementara di folder data, lalu plugin `DocumentsPlugin.kt` menyalin isinya dari atau ke dokumen. `path` dalam hasil dan riwayat berisi nama dokumen. Bila gagal, dokumen yang baru dibuat (0 byte) dihapus dan cadangan tidak tercatat; dokumen yang sudah berisi tidak dihapus. Salinan untuk pemulihan disimpan di `berkas-pulih/` dan dibuang setelah pemulihan selesai. Di desktop alamat `content://` ditolak dengan galat `validation`.
 
 Pilih nama baru berakhiran `.mtbackup`. Format arsip versi 2 mengompres JSON dengan deflate sebelum enkripsi. Berkas terenkripsi maksimal 64 MiB dan JSON setelah dekompresi maksimal 512 MiB, kira-kira 180 ribu penilaian. Arsip yang melampaui batas ditolak dengan galat validasi `path` berpesan "Arsip melebihi batas ukuran cadangan." Pratinjau berlaku 30 menit dan konfirmasi membaca ulang berkas yang sama. Cadangan otomatis memakai kata sandi pemulihan. Riwayat audit digabung menurut ID dan riwayat operasi cadangan tetap lokal. Kolom `sources` berisi identitas sumber untuk pemeriksaan kompatibilitas.

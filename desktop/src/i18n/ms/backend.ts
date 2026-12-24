@@ -49,4 +49,5 @@ export const BACKEND: Record<string, string> = {
     'Setoran tidak bisa dicatat untuk tanggal yang belum tiba.': 'Bacaan tidak boleh direkodkan untuk tarikh yang belum tiba.',
     'Setoran sudah dibatalkan.': 'Bacaan sudah dibatalkan.',
     'Target sudah berakhir.': 'Sasaran sudah tamat.',
+    'Berkas ini tidak dapat dibuka. Pilih berkas lain.': 'Fail ini tidak dapat dibuka. Pilih fail lain.',
 };

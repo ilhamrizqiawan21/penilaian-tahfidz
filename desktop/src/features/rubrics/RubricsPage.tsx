@@ -274,7 +274,7 @@ export function RubricsPage() {
                             </InfoBanner>
 
                             <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
-                                <table className="data-table">
+                                <table className="data-table is-cards is-criteria">
                                     <thead>
                                         <tr>
                                             <th>{t('Kriteria')}</th>
@@ -291,7 +291,7 @@ export function RubricsPage() {
                                                         ? t('dipotong tiap kesalahan')
                                                         : t('diisi langsung {0}–{1}', formatDecimal(c.minScore, { trimZeros: true }), formatDecimal(c.maxScore, { trimZeros: true }))}
                                                 </td>
-                                                <td className="col-right tnum">
+                                                <td className="col-right tnum" data-label={t('Nilai awal')}>
                                                     {c.method === 'deduction' ? formatDecimal(c.maxScore, { trimZeros: true }) : '—'}
                                                 </td>
                                             </tr>

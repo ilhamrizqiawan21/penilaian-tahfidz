@@ -2,13 +2,31 @@ package id.tahfidz.mutabaah
 
 import android.os.Bundle
 import android.view.View
+import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
-  // Tombol kembali Android mundur di riwayat halaman dulu, baru keluar dari aplikasi.
+  // Tombol kembali Android menutup lembar yang terbuka, lalu mundur di riwayat halaman, baru keluar dari aplikasi.
   override val handleBackNavigation: Boolean = true
+
+  override fun onWebViewCreate(webView: WebView) {
+    // Didaftarkan setelah penangan bawaan (riwayat halaman), jadi dijalankan lebih dulu.
+    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        // Fungsi ada di src/lib/backStack.ts
+        webView.evaluateJavascript("window.closeTopLayer ? window.closeTopLayer() : false") { closed ->
+          if (closed != "true") {
+            isEnabled = false
+            onBackPressedDispatcher.onBackPressed()
+            isEnabled = true
+          }
+        }
+      }
+    })
+  }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()

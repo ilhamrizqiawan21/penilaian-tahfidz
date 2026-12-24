@@ -35,7 +35,7 @@ export function AboutSettingsTab() {
 
     return (
         <SettingsLayout active="about">
-            <div style={{ display: 'grid', gridTemplateColumns: '400px minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
+            <div className="split-about">
                 <Card title={t('Aplikasi')}>
                     <div className="row-inline" style={{ gap: 12 }}>
                         <BrandMark />

@@ -1,4 +1,4 @@
-# APK percobaan Mutaba'ah Tahfidz
+# APK Mutaba'ah Tahfidz
 
 Proyek Android berada di `desktop/src-tauri/gen/android`. Aplikasi memakai React, perintah Tauri, dan core Rust yang sama dengan desktop. Data SQLite tersimpan di direktori privat aplikasi pada masing-masing perangkat. Tidak ada sinkronisasi otomatis.
 
@@ -16,6 +16,14 @@ npm run apk:debug
 ```
 
 Gradle menaruh APK di bawah `src-tauri/gen/android/app/build/outputs/apk/`. Gunakan ponsel ARM64 dengan Android 7 atau lebih baru dan WebView terkini. APK debug hanya untuk pengujian dengan data fiktif. Jangan menjalankan ulang `android init` pada proyek yang sudah dibuat karena konfigurasi Android telah disesuaikan.
+
+## APK rilis
+
+Jalankan `npm run apk:release` dari `desktop/`. Hasilnya `Mutabaah-Tahfidz-<versi>.apk` di `src-tauri/gen/android/app/build/outputs/apk/`.
+
+Gradle membaca kunci dari `~/.config/mutabaah-tahfidz/keystore.properties`, atau dari berkas yang ditunjuk `MUTABAAH_KEYSTORE_PROPERTIES`. Isinya `storeFile`, `keyAlias`, dan `password`. Tanpa berkas itu APK tidak ditandatangani dan tidak bisa dipasang. Jangan menaruh kunci atau kata sandinya di repo. Simpan salinan keduanya di tempat lain, karena pembaruan hanya bisa dipasang bila ditandatangani dengan kunci yang sama.
+
+APK debug dan rilis memakai kunci berbeda. Untuk berpindah, cadangkan data, hapus aplikasi lama, pasang yang baru, lalu pulihkan.
 
 ## Pemeriksaan di perangkat
 

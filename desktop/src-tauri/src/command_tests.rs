@@ -9,13 +9,13 @@ use tauri::{App, Manager};
 
 const DAY: &str = "2026-01-12";
 
-struct Fixture {
-    app: App<MockRuntime>,
-    dir: tempfile::TempDir,
+pub(crate) struct Fixture {
+    pub(crate) app: App<MockRuntime>,
+    pub(crate) dir: tempfile::TempDir,
 }
 
 impl Fixture {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("data").join(crate::DATABASE_FILE);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -30,17 +30,17 @@ impl Fixture {
         Self { app, dir }
     }
 
-    fn state(&self) -> tauri::State<'_, AppState> {
+    pub(crate) fn state(&self) -> tauri::State<'_, AppState> {
         self.app.state::<AppState>()
     }
 
-    fn block<T>(&self, fut: impl std::future::Future<Output = AppResult<T>>) -> AppResult<T> {
+    pub(crate) fn block<T>(&self, fut: impl std::future::Future<Output = AppResult<T>>) -> AppResult<T> {
         tauri::async_runtime::block_on(fut)
     }
 }
 
 /// Ubah hasil command menjadi JSON seperti yang diterima layar; galat ikut diserialisasi.
-fn ok<T: Serialize>(r: AppResult<T>) -> Value {
+pub(crate) fn ok<T: Serialize>(r: AppResult<T>) -> Value {
     match r {
         Ok(v) => serde_json::to_value(v).unwrap(),
         Err(e) => panic!("command gagal: {}", serde_json::to_value(e).unwrap()),
@@ -54,7 +54,7 @@ fn err_json<T>(r: AppResult<T>) -> Value {
     }
 }
 
-fn err_code<T>(r: AppResult<T>) -> String {
+pub(crate) fn err_code<T>(r: AppResult<T>) -> String {
     err_json(r)["code"].as_str().unwrap().to_owned()
 }
 
@@ -180,7 +180,7 @@ fn master_data_commands_cover_groups_activities_and_fluency() {
     assert_eq!(err_code(students::student_get(f.state(), json!({"id":"tidak-ada"}))), "not_found");
 }
 
-fn seeded_ids(f: &Fixture) -> (String, String, String) {
+pub(crate) fn seeded_ids(f: &Fixture) -> (String, String, String) {
     let student = ok(students::student_create(
         f.state(),
         json!({"code":"S01","name":"Ahmad","gender":null,"guardianName":null,

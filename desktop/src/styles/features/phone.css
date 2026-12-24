@@ -47,7 +47,8 @@
   gap: 8px;
 }
 
-@media (max-width: 599px) {
+/* Sama dengan QUERY di lib/usePhone.ts */
+@media (max-width: 599px), (max-device-height: 599px) and (pointer: coarse) {
   .phone-shell,
   .onboard {
     display: flex;
@@ -87,6 +88,14 @@
   .phone-shell .workspace-body {
     padding: 0 16px 16px;
     overflow-x: hidden;
+  }
+
+  .phone-shell .workspace-body:not(:has(> .page-header)) {
+    padding-top: 16px;
+  }
+
+  .split-master {
+    align-content: start;
   }
 
   .phone-shell .workspace-body > * {
@@ -179,6 +188,9 @@
   .split-assessment,
   .split-profile,
   .split-guardian,
+  .split-aside,
+  .split-calendar,
+  .split-about,
   .form-grid-2 {
     grid-template-columns: minmax(0, 1fr);
     flex: none;
@@ -453,6 +465,8 @@
     padding: 12px 24px;
     background: var(--card);
     border-top: 1px solid var(--border);
+    /* Tombol berlabel panjang turun ke baris baru, tidak terpotong */
+    flex-wrap: wrap;
   }
 
   .dialog-actions > .btn-primary {

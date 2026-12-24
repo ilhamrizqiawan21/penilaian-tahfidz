@@ -16,6 +16,7 @@ import {
     TextInput,
 } from '../../components/ui';
 import { describeApiError } from '../../lib/errors';
+import { usePhone } from '../../lib/usePhone';
 import { StudentDialog } from './StudentDialog';
 import { TransferGroupDialog } from './TransferGroupDialog';
 import { t } from '../../i18n';
@@ -44,6 +45,9 @@ export function StudentsPage() {
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
     const [addOpen, setAddOpen] = useState(false);
+    const phone = usePhone();
+    /** Di ponsel kotak centang baru muncul setelah guru menekan Pilih. */
+    const [picking, setPicking] = useState(false);
     const [transferOpen, setTransferOpen] = useState(false);
     const searchRef = useRef<HTMLInputElement>(null);
 
@@ -109,30 +113,40 @@ export function StudentsPage() {
         else setSelectedIds(new Set(items.map((s) => s.id)));
     };
 
+    const togglePicking = () => {
+        setSelectedIds(new Set());
+        setPicking((on) => !on);
+    };
+
+    const showChecks = tab === 'active' && (!phone || picking);
     const groupName = groups.find((g) => g.id === activeGroupId)?.name ?? t('Semua halaqah');
     const selectedStudents = items.filter((s) => selectedIds.has(s.id));
+
+    const actions = (
+        <>
+            {tab === 'active' && selectedIds.size > 0 && (
+                <Button variant="secondary" onClick={() => setTransferOpen(true)}>
+                    {t('Pindah halaqah (')}{selectedIds.size})
+                </Button>
+            )}
+            <Button
+                variant="primary"
+                icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
+                onClick={() => setAddOpen(true)}
+            >
+                {t('Tambah santri')}
+            </Button>
+        </>
+    );
 
     return (
         <AppShell crumbs={[{ label: t('Halaqah') }, { label: t('Santri') }]}>
             <PageHeader
                 title={t('Santri')}
                 subtitle={t('{0} · {1} santri {2}', groupName, items.length, tab === 'active' ? t('aktif') : t('sudah keluar'))}
-                actions={
-                    <>
-                        {tab === 'active' && selectedIds.size > 0 && (
-                            <Button variant="secondary" onClick={() => setTransferOpen(true)}>
-                                {t('Pindah halaqah (')}{selectedIds.size})
-                            </Button>
-                        )}
-                        <Button
-                            variant="primary"
-                            icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
-                            onClick={() => setAddOpen(true)}
-                        >
-                            {t('Tambah santri')}
-                        </Button>
-                    </>
-                }
+                actions={!phone ? actions : tab === 'active' && items.length > 0 ? (
+                    <Button variant="ghost" onClick={togglePicking}>{picking ? t('Batal') : t('Pilih')}</Button>
+                ) : undefined}
             />
 
             <div className="toolbar">
@@ -192,10 +206,10 @@ export function StudentsPage() {
             {!loading && !error && items.length > 0 && (
                 <section className="card card-flush">
                     <div className="table-wrap">
-                        <table className="data-table">
+                        <table className="data-table is-cards is-students">
                             <thead>
                                 <tr>
-                                    {tab === 'active' && (
+                                    {showChecks && (
                                         <th style={{ width: 38 }}>
                                             <input
                                                 type="checkbox"
@@ -218,7 +232,7 @@ export function StudentsPage() {
                             <tbody>
                                 {items.map((s, idx) => (
                                     <tr key={s.id} className={selectedIds.has(s.id) ? 'is-selected' : undefined}>
-                                        {tab === 'active' && (
+                                        {showChecks && (
                                             <td>
                                                 <input
                                                     type="checkbox"
@@ -229,7 +243,7 @@ export function StudentsPage() {
                                                 />
                                             </td>
                                         )}
-                                        <td className="col-right col-muted tnum">{idx + 1}</td>
+                                        <td className="col-right col-muted tnum phone-hide">{idx + 1}</td>
                                         <td className="col-name">
                                             <Link
                                                 to={`/students/${s.id}`}
@@ -240,7 +254,7 @@ export function StudentsPage() {
                                         </td>
                                         <td className="col-muted tnum">{s.code}</td>
                                         <td>{s.groups.map((g) => g.name).join(', ') || '—'}</td>
-                                        <td>{s.guardianName || '—'}</td>
+                                        <td className="phone-hide">{s.guardianName || '—'}</td>
                                         <td>
                                             <JuzStrip juzMap={s.juzMap} size="mini" />
                                         </td>
@@ -268,6 +282,8 @@ export function StudentsPage() {
                     )}
                 </section>
             )}
+
+            {phone && <div className="phone-actions">{actions}</div>}
 
             <StudentDialog
                 open={addOpen}

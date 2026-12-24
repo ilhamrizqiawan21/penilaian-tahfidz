@@ -209,7 +209,7 @@ export function AssessmentsListPage() {
             {!loading && !error && items.length > 0 && (
                 <section className="card card-flush">
                     <div className="table-wrap">
-                        <table className="data-table">
+                        <table className="data-table is-cards is-assessments">
                             <thead>
                                 <tr>
                                     <th style={{ width: 112 }}>{t('Tanggal')}</th>
@@ -230,11 +230,11 @@ export function AssessmentsListPage() {
                                             <td className="col-muted tnum">{formatDayMonth(item.assessedAt)}</td>
                                             <td className="col-name">{item.student.name}</td>
                                             <td>{item.activityName}</td>
-                                            <td className="tnum">{item.actualLabel ?? '—'}</td>
-                                            <td className="col-right tnum" style={{ fontWeight: 600 }}>
+                                            <td className={item.actualLabel ? 'tnum' : 'tnum phone-hide'}>{item.actualLabel ?? '—'}</td>
+                                            <td className={isDraft || isCancelled ? 'col-right tnum phone-hide' : 'col-right tnum'} style={{ fontWeight: 600 }}>
                                                 {isDraft || isCancelled ? '—' : formatDecimal(item.displayScore, { trimZeros: true })}
                                             </td>
-                                            <td>
+                                            <td className={isCancelled ? 'phone-hide' : undefined}>
                                                 {isDraft ? (
                                                     <StatusBadge kind="belum" label={item.currentFinalId ? t('Revisi belum selesai') : t('Belum selesai')} />
                                                 ) : isCancelled ? (

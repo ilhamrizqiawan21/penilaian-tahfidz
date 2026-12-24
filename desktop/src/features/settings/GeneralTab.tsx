@@ -41,7 +41,7 @@ export function GeneralSettingsTab() {
     return (
         <SettingsLayout active="general">
             {error && <InfoBanner tone="error">{error}</InfoBanner>}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 380px', gap: 16, alignItems: 'start' }}>
+            <div className="split-aside">
                 <Card title={t('Umum')}>
                     <div className="form-grid-2">
                         <Field label={t('Nama guru')} htmlFor="set-teacher">

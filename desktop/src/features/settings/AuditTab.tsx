@@ -103,7 +103,7 @@ export function AuditSettingsTab() {
             {!loading && !error && items.length > 0 && (
                 <section className="card card-flush">
                     <div className="table-wrap">
-                        <table className="data-table">
+                        <table className="data-table is-cards is-audit">
                             <thead>
                                 <tr>
                                     <th style={{ width: 148 }}>{t('Waktu')}</th>
@@ -119,7 +119,7 @@ export function AuditSettingsTab() {
                                             {ev.subject && <div style={{ fontWeight: 500 }}>{ev.subject}</div>}
                                             <div className={ev.subject ? 'col-muted' : undefined}>{ev.summary}</div>
                                         </td>
-                                        <td className="col-muted">{ev.reason || '—'}</td>
+                                        <td className={ev.reason ? 'col-muted' : 'col-muted phone-hide'}>{ev.reason || '—'}</td>
                                     </tr>
                                 ))}
                             </tbody>

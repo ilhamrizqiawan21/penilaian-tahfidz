@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { AppShell } from '../../components/layout/AppShell';
 import { PageHeader } from '../../components/ui';
@@ -20,6 +20,12 @@ export function SettingsLayout({
     active: SettingsTabKey;
     children: ReactNode;
 }) {
+    // Di ponsel tab digulung ke samping; tab yang aktif harus tetap terlihat.
+    const tabsRef = useRef<HTMLElement>(null);
+    useEffect(() => {
+        tabsRef.current?.querySelector('.is-active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }, [active]);
+
     const activeLabel = t(TABS.find((tab) => tab.key === active)?.label ?? msg('Pengaturan'));
     return (
         <AppShell
@@ -31,7 +37,7 @@ export function SettingsLayout({
             showGroupPicker={false}
         >
             <PageHeader title={t('Pengaturan')} subtitle={t('Berlaku untuk seluruh aplikasi di komputer ini.')} />
-            <nav className="tabs-bar" aria-label={t('Tab pengaturan')}>
+            <nav ref={tabsRef} className="tabs-bar" aria-label={t('Tab pengaturan')}>
                 {TABS.map((tab) => (
                     <Link
                         key={tab.key}

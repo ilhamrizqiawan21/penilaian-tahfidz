@@ -14,6 +14,16 @@ val tauriProperties = Properties().apply {
     }
 }
 
+// Kunci rilis disimpan di luar repo. Tanpa berkas ini APK rilis tidak ditandatangani.
+val releaseKey = Properties().apply {
+    val path = System.getenv("MUTABAAH_KEYSTORE_PROPERTIES")
+        ?: "${System.getProperty("user.home")}/.config/mutabaah-tahfidz/keystore.properties"
+    val propFile = File(path)
+    if (propFile.exists()) {
+        propFile.inputStream().use { load(it) }
+    }
+}
+
 android {
     compileSdk = 36
     namespace = "id.tahfidz.mutabaah"
@@ -24,6 +34,16 @@ android {
         targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+    }
+    signingConfigs {
+        if (!releaseKey.isEmpty) {
+            create("release") {
+                storeFile = File(releaseKey.getProperty("storeFile"))
+                storePassword = releaseKey.getProperty("password")
+                keyAlias = releaseKey.getProperty("keyAlias")
+                keyPassword = releaseKey.getProperty("password")
+            }
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -39,6 +59,7 @@ android {
             }
         }
         getByName("release") {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                enable = true
             }

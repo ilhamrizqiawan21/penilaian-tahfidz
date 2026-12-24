@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { ChartColumn, CircleCheck, CircleDashed, FileSpreadsheet, FileText } from 'lucide-react';
+import { ChartColumn, CircleCheck, CircleDashed, Ellipsis, FileSpreadsheet, FileText } from 'lucide-react';
 import { halaqah_recap, halaqah_recap_export, pick_save_path } from '../../api/client';
 import type { HalaqahRecap } from '../../api/types';
 import { useApp } from '../../state/AppContext';
 import { AppShell } from '../../components/layout/AppShell';
 import {
     Button,
+    Dialog,
     EmptyState,
     ErrorState,
     Field,
+    IconButton,
     InfoBanner,
     PageHeader,
     SegmentedControl,
@@ -18,6 +20,7 @@ import {
 } from '../../components/ui';
 import { formatApproxPages, localTodayISO, monthBounds, periodLabel, weekBounds } from '../../lib/format';
 import { describeApiError } from '../../lib/errors';
+import { usePhone } from '../../lib/usePhone';
 import { t } from '../../i18n';
 
 type ExportFormat = 'xlsx' | 'pdf';
@@ -35,6 +38,8 @@ export function RecapPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
+    const phone = usePhone();
+    const [menuOpen, setMenuOpen] = useState(false);
     const [exporting, setExporting] = useState<ExportFormat | null>(null);
     const [exportMsg, setExportMsg] = useState<string | null>(null);
     const [exportErr, setExportErr] = useState<string | null>(null);
@@ -91,6 +96,7 @@ export function RecapPage() {
                 from: bounds.from,
                 to: bounds.to,
                 path,
+                format,
             });
             setExportMsg(t('Rekap {0} santri tersimpan di {1}', res.rows, res.path));
         } catch (err) {
@@ -106,24 +112,38 @@ export function RecapPage() {
 
     const exportDisabled = exporting !== null || loading || !recap || recap.rows.length === 0;
 
+    const periodPicker = (
+        <SegmentedControl
+            ariaLabel={t('Periode rekap')}
+            size="lg"
+            fullWidth={phone}
+            value={mode}
+            onChange={setMode}
+            options={[
+                { value: 'week', label: t('Pekan ini') },
+                { value: 'month', label: t('Bulan ini') },
+                { value: 'custom', label: t('Atur tanggal') },
+            ]}
+        />
+    );
+
+    const saveAs = (format: ExportFormat) => {
+        setMenuOpen(false);
+        void handleExport(format);
+    };
+
     return (
         <AppShell crumbs={[{ label: t('Laporan') }, { label: t('Rekap hafalan') }]}>
             <PageHeader
                 title={t('Rekap hafalan')}
                 subtitle={`${groupName} · ${periodLabel(bounds.from, bounds.to)}${recap ? t(' · {0} hari halaqah', recap.workingDays) : ''}`}
-                actions={
+                actions={phone ? (
+                    <IconButton label={t('Unduh rekap')} disabled={exportDisabled} onClick={() => setMenuOpen(true)}>
+                        <Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" />
+                    </IconButton>
+                ) : (
                     <>
-                        <SegmentedControl
-                            ariaLabel={t('Periode rekap')}
-                            size="lg"
-                            value={mode}
-                            onChange={setMode}
-                            options={[
-                                { value: 'week', label: t('Pekan ini') },
-                                { value: 'month', label: t('Bulan ini') },
-                                { value: 'custom', label: t('Atur tanggal') },
-                            ]}
-                        />
+                        {periodPicker}
                         <Button
                             variant="secondary"
                             disabled={exportDisabled}
@@ -141,8 +161,10 @@ export function RecapPage() {
                             {exporting === 'pdf' ? t('Menyimpan…') : t('Unduh PDF')}
                         </Button>
                     </>
-                }
+                )}
             />
+
+            {phone && periodPicker}
 
             {exportErr && <InfoBanner tone="error">{exportErr}</InfoBanner>}
             {exportMsg && <InfoBanner>{exportMsg}</InfoBanner>}
@@ -200,7 +222,7 @@ export function RecapPage() {
                 <>
                     <section className="card card-flush">
                         <div className="table-wrap">
-                            <table className="data-table">
+                            <table className="data-table is-cards is-recap">
                                 <thead>
                                     <tr>
                                         <th>{t('Santri')}</th>
@@ -224,7 +246,7 @@ export function RecapPage() {
                                                         {r.name}
                                                     </Link>
                                                 </td>
-                                                <td>
+                                                <td data-label={t('Ziyadah')}>
                                                     {hasTarget ? (
                                                         <div className="row-inline" style={{ gap: 10 }}>
                                                             <span className="tnum" style={{ minWidth: 82, fontWeight: 500 }}>
@@ -240,20 +262,22 @@ export function RecapPage() {
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="col-right tnum">{formatApproxPages(r.murajaahPages)}</td>
+                                                <td className="col-right tnum" data-label={t('Murajaah')}>{formatApproxPages(r.murajaahPages)}</td>
                                                 <td
                                                     className="col-right tnum"
+                                                    data-label={t('Hari setor')}
                                                     style={lowAttendance ? { color: 'var(--accent-attention)', fontWeight: 500 } : undefined}
                                                 >
                                                     {r.daysLogged} {t('dari')} {recap.workingDays}
                                                 </td>
                                                 <td
                                                     className="col-right tnum"
+                                                    data-label={t('Perlu diulang')}
                                                     style={{ color: r.needsRepeat > 0 ? 'var(--accent-attention)' : 'var(--muted-foreground)' }}
                                                 >
                                                     {r.needsRepeat > 0 ? r.needsRepeat : '—'}
                                                 </td>
-                                                <td>
+                                                <td className="card-status">
                                                     {!hasTarget ? (
                                                         <span style={{ color: 'var(--muted-foreground)' }}>{t('tanpa target')}</span>
                                                     ) : ok ? (
@@ -282,6 +306,17 @@ export function RecapPage() {
                     </p>
                 </>
             )}
+
+            <Dialog open={menuOpen} closable onClose={() => setMenuOpen(false)} title={t('Unduh rekap')}>
+                <button type="button" className="sheet-option" onClick={() => saveAs('xlsx')}>
+                    <FileSpreadsheet size={20} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{t('Unduh Excel')}</span>
+                </button>
+                <button type="button" className="sheet-option" onClick={() => saveAs('pdf')}>
+                    <FileText size={20} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{t('Unduh PDF')}</span>
+                </button>
+            </Dialog>
         </AppShell>
     );
 }

@@ -8,7 +8,7 @@ use zeroize::Zeroizing;
 // Format 2: JSON is deflated before encryption. Format 1 was never released.
 const MAGIC: &[u8; 8] = b"MTBACK\0\x02";
 /// Maximum size of the encrypted file on disk.
-const LIMIT: usize = 64 * 1024 * 1024;
+pub(super) const LIMIT: usize = 64 * 1024 * 1024;
 /// Maximum size of the decompressed JSON, which also bounds memory on restore.
 const RAW_LIMIT: usize = 512 * 1024 * 1024;
 fn too_large() -> CoreError {

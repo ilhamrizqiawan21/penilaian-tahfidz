@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "apk:debug": "tauri android build --debug --apk --target aarch64 --ci",
+    "apk:release": "tauri android build --apk --target aarch64 --ci && mv src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk src-tauri/gen/android/app/build/outputs/apk/Mutabaah-Tahfidz-$npm_package_version.apk",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run typecheck && npm run build",

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { Archive, BookOpen, ClipboardCheck, Mic, Pencil, Plus, Repeat, RotateCcw } from 'lucide-react';
+import { Archive, BookOpen, ClipboardCheck, Ellipsis, FileText, Mic, Pencil, Plus, Repeat, RotateCcw } from 'lucide-react';
 import {
     recitation_logs_list,
     student_archive,
@@ -16,12 +16,14 @@ import {
     Card,
     Dialog,
     ErrorState,
+    IconButton,
     JuzStrip,
     PageHeader,
     SkeletonRows,
 } from '../../components/ui';
 import { formatApproxPages, formatDate, formatDayMonth, formatDecimal, formatInteger } from '../../lib/format';
 import { describeApiError } from '../../lib/errors';
+import { usePhone } from '../../lib/usePhone';
 import { StudentDialog } from './StudentDialog';
 import { TargetDialog } from './TargetDialog';
 import { WeeklyChart } from './WeeklyChart';
@@ -40,6 +42,8 @@ export function StudentProfilePage() {
 
     const [editOpen, setEditOpen] = useState(false);
     const [targetOpen, setTargetOpen] = useState(false);
+    const phone = usePhone();
+    const [menuOpen, setMenuOpen] = useState(false);
     const [archiveConfirm, setArchiveConfirm] = useState(false);
     const [busy, setBusy] = useState(false);
 
@@ -125,7 +129,11 @@ export function StudentProfilePage() {
                         backLabel={t('Santri')}
                         title={detail.name}
                         subtitle={`${detail.code} · ${groupText} · ${guardianText}${detail.archived ? t(' · Sudah keluar') : ''}`}
-                        actions={
+                        actions={phone ? (
+                            <IconButton label={t('Pilihan santri')} onClick={() => setMenuOpen(true)}>
+                                <Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" />
+                            </IconButton>
+                        ) : (
                             <>
                                 <Button
                                     variant="ghost"
@@ -162,12 +170,12 @@ export function StudentProfilePage() {
                                     </Button>
                                 )}
                             </>
-                        }
+                        )}
                     />
 
                     <div className="split-profile">
                         <div className="stack-lg" style={{ minWidth: 0 }}>
-                            <Card title={t('Hafalan 30 juz')}>
+                            <Card title={t('Hafalan 30 juz')} className="profile-summary">
                                 <div className="row-inline" style={{ gap: 36, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                                     <div>
                                         <div className="tnum" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.2 }}>
@@ -194,7 +202,7 @@ export function StudentProfilePage() {
                                         </div>
                                     </div>
                                 </div>
-                                <div style={{ overflowX: 'auto', paddingBottom: 4 }}>
+                                <div className="juz-scroll">
                                     <JuzStrip juzMap={progress.juzMap} size="large" showLegend />
                                 </div>
                             </Card>
@@ -236,6 +244,7 @@ export function StudentProfilePage() {
 
                         <div className="stack-lg">
                             <Card
+                                className="profile-target"
                                 title={t('Target')}
                                 right={
                                     !detail.archived && (
@@ -369,6 +378,44 @@ export function StudentProfilePage() {
                             </Card>
                         </div>
                     </div>
+
+                    {phone && !detail.archived && (
+                        <div className="phone-actions">
+                            <Button
+                                variant="primary"
+                                icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />}
+                                onClick={() => navigate('/today')}
+                            >
+                                {t('Catat setoran')}
+                            </Button>
+                        </div>
+                    )}
+
+                    <Dialog open={menuOpen} closable onClose={() => setMenuOpen(false)} title={t('Pilihan santri')}>
+                        <button type="button" className="sheet-option" onClick={() => navigate(`/reports/guardian/${detail.id}`)}>
+                            <FileText size={20} strokeWidth={1.75} aria-hidden="true" />
+                            <span>{t('Rekap untuk wali')}</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="sheet-option"
+                            disabled={detail.archived}
+                            onClick={() => { setMenuOpen(false); setEditOpen(true); }}
+                        >
+                            <Pencil size={20} strokeWidth={1.75} aria-hidden="true" />
+                            <span>{t('Ubah data')}</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="sheet-option"
+                            onClick={() => { setMenuOpen(false); setArchiveConfirm(true); }}
+                        >
+                            {detail.archived
+                                ? <RotateCcw size={20} strokeWidth={1.75} aria-hidden="true" />
+                                : <Archive size={20} strokeWidth={1.75} aria-hidden="true" />}
+                            <span>{detail.archived ? t('Aktifkan kembali') : t('Tandai keluar')}</span>
+                        </button>
+                    </Dialog>
 
                     <StudentDialog
                         open={editOpen}

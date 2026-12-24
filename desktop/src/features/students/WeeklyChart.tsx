@@ -31,6 +31,7 @@ export function WeeklyChart({ weekly }: { weekly: StudentProgress['weekly'] }) {
                 return (
                     <div
                         key={w.weekStart}
+                        className="week-column"
                         style={{
                             display: 'flex',
                             flexDirection: 'column',
@@ -70,7 +71,7 @@ export function WeeklyChart({ weekly }: { weekly: StudentProgress['weekly'] }) {
                             />
                         </div>
                         <span
-                            className="tnum"
+                            className="tnum week-label"
                             style={{
                                 fontSize: 11,
                                 color: 'var(--muted-foreground)',

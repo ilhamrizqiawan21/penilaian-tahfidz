@@ -120,7 +120,7 @@ Menyiapkan mushaf, lalu 4 langkah: teks Al-Qur'an siap, nama guru dan lembaga, p
 
 | Kelas | Lebar | Navigasi | Pola isi |
 | --- | --- | --- | --- |
-| **Ponsel** | < 600 px | Bottom bar 5 item: Hari ini, Santri, Penilaian, Al-Qur'an, Lainnya | Satu kolom; tabel menjadi daftar; detail jadi layar penuh |
+| **Ponsel** | < 600 px, atau ponsel yang dimiringkan (tinggi layar < 600 px dengan layar sentuh) | Bottom bar 5 item: Hari ini, Santri, Penilaian, Al-Qur'an, Lainnya | Satu kolom; tabel menjadi daftar; detail jadi layar penuh |
 | **Tablet** | 600–1023 px | Rail ikon berlabel kecil | Daftar + detail berdampingan bila muat, selain itu satu kolom |
 | **Lebar** | ≥ 1024 px | Sidebar seperti sekarang | Desktop dipertahankan |
 

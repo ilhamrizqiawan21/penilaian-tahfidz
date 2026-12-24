@@ -46,6 +46,33 @@
   align-items: start;
 }
 
+.split-aside,
+.split-calendar,
+.split-about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 16px;
+  align-items: start;
+}
+
+.split-calendar {
+  grid-template-columns: minmax(0, 1fr) 310px;
+}
+
+.split-about {
+  grid-template-columns: 400px minmax(0, 1fr);
+}
+
+.backup-latest {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.juz-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
 .split-guardian {
   display: grid;
   grid-template-columns: 272px minmax(0, 1fr) 300px;

@@ -4,6 +4,7 @@ import { pick_open_path, restore_confirm, restore_preview } from '../../api/clie
 import type { RestorePreview } from '../../api/types';
 import { BACKUP_TABLE_LABELS } from '../../lib/backupLabels';
 import { errorText } from '../../lib/errors';
+import { fileLabel } from '../../lib/filePath';
 import { Button, Dialog, Field, InfoBanner, TextInput } from '../../components/ui';
 import { t } from '../../i18n';
 
@@ -146,7 +147,7 @@ export function RestoreDialog({
                         <div className="row-inline" style={{ gap: 8 }}>
                             <div style={{ flex: 1, minWidth: 0 }}>
                                 <TextInput
-                                    value={path}
+                                    value={path && fileLabel(path)}
                                     readOnly
                                     placeholder={t('Belum ada berkas dipilih')}
                                     disabled={busy}
@@ -171,7 +172,7 @@ export function RestoreDialog({
             ) : (
                 <div className="stack-md">
                     <p style={{ fontSize: 13, color: 'var(--muted-foreground)', wordBreak: 'break-all' }} className="tnum">
-                        {t('Berkas:')} {path} {t('· dibuat dengan aplikasi versi')} {preview.manifest.appVersion}
+                        {t('Berkas:')} {fileLabel(path)} {t('· dibuat dengan aplikasi versi')} {preview.manifest.appVersion}
                     </p>
                     <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
                         <table className="data-table">

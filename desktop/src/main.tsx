@@ -9,8 +9,13 @@ import './styles/components.css';
 import './styles/features/data.css';
 import './styles/features/screens.css';
 import './styles/features/phone.css';
+import './styles/features/phone-lists.css';
 import { AppProvider } from './state/AppContext';
 import { App } from './App';
+import { closeTopLayer } from './lib/backStack';
+
+// Dipanggil MainActivity.kt saat tombol kembali Android ditekan
+Object.assign(window, { closeTopLayer });
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Elemen #root tidak ditemukan.');
